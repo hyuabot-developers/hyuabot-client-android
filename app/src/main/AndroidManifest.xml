@@ -127,6 +127,7 @@
             android:resource="@color/hanyang_blue" />
         <activity
             android:name=".ui.MainActivity"
+            android:windowSoftInputMode="adjustResize"
             android:launchMode="singleTop"
             android:exported="true" >
             <intent-filter>
