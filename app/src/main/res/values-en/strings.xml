@@ -730,18 +730,17 @@
     </plurals>
     <string name="contact_status_checking">Checking for contact updates</string>
     <string name="contact_status_downloading">Downloading new contacts · version %1$s</string>
-    <string name="contact_status_failed">Couldn\'t update contacts</string>
     <string name="contact_empty_title">No contacts for ‘%1$s’</string>
     <string name="contact_empty_description">Try an office name, a task, or the\nlast 4 digits of the number.</string>
-    <string name="contact_empty_reset">Reset search</string>
-    <string name="contact_load_failed_title">Couldn\'t load contacts</string>
-    <string name="contact_load_failed_description">Check your network connection and try again.</string>
-    <string name="contact_retry">Try again</string>
-    <string name="contact_footer_info">Contact info · %1$s</string>
     <string name="contact_footer_hint">Long-press to copy or share</string>
     <string name="contact_action_call">Call</string>
     <string name="contact_row_description">%1$s %2$s, %3$s, call</string>
-    <string name="contact_campus_description">Campus: %1$s, change in settings</string>
+    <string name="contact_back">Back, Campus</string>
+    <string name="contact_search_label">Search contacts</string>
+    <string name="contact_search_cancel">Cancel</string>
+    <string name="contact_load_failed">Couldn\'t load contacts</string>
+    <string name="contact_accessibility_copy">Copy</string>
+    <string name="contact_long_click_label">Long-press for more actions</string>
     <string name="shuttle_share_journey">Share trip</string>
     <string name="shuttle_share_journey_title">Share shuttle trip</string>
     <string name="shuttle_share_journey_format">Want to take the shuttle together?\n\nBoard  %1$s · %2$s\nGet off  %3$s · %4$s\n\nLive shuttle info is here\n%5$s</string>

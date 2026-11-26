@@ -785,18 +785,17 @@
     </plurals>
     <string name="contact_status_checking">연락처 업데이트를 확인하는 중이에요</string>
     <string name="contact_status_downloading">새 연락처를 받는 중이에요 · %1$s 버전</string>
-    <string name="contact_status_failed">연락처를 업데이트하지 못했어요</string>
     <string name="contact_empty_title">‘%1$s’ 연락처가 없어요</string>
     <string name="contact_empty_description">부서 이름, 업무, 번호 끝 4자리로\n다시 찾아보세요.</string>
-    <string name="contact_empty_reset">검색 초기화</string>
-    <string name="contact_load_failed_title">연락처를 불러오지 못했어요</string>
-    <string name="contact_load_failed_description">네트워크 연결을 확인한 뒤 다시 시도해 주세요.</string>
-    <string name="contact_retry">다시 시도</string>
-    <string name="contact_footer_info">연락처 정보 · %1$s</string>
     <string name="contact_footer_hint">길게 누르면 복사·공유할 수 있어요</string>
     <string name="contact_action_call">전화 걸기</string>
     <string name="contact_row_description">%1$s %2$s, %3$s, 전화 걸기</string>
-    <string name="contact_campus_description">캠퍼스: %1$s, 설정에서 바꾸기</string>
+    <string name="contact_back">뒤로, 캠퍼스</string>
+    <string name="contact_search_label">연락처 검색</string>
+    <string name="contact_search_cancel">취소</string>
+    <string name="contact_load_failed">연락처를 불러오지 못했어요</string>
+    <string name="contact_accessibility_copy">복사</string>
+    <string name="contact_long_click_label">길게 눌러 더 보기</string>
     <string name="shuttle_share_journey">여정 공유</string>
     <string name="shuttle_share_journey_title">셔틀 여정 공유</string>
     <string name="shuttle_share_journey_format">셔틀 같이 탈래요?\n\n승차  %1$s · %2$s\n하차  %3$s · %4$s\n\n실시간 정보는 여기서 볼 수 있어요\n%5$s</string>

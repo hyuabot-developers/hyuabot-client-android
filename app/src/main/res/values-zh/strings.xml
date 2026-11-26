@@ -708,18 +708,17 @@
     </plurals>
     <string name="contact_status_checking">正在检查联系方式更新</string>
     <string name="contact_status_downloading">正在下载新的联系方式 · 版本 %1$s</string>
-    <string name="contact_status_failed">无法更新联系方式</string>
     <string name="contact_empty_title">没有“%1$s”的联系方式</string>
     <string name="contact_empty_description">请试试部门名称、业务或\n号码后4位。</string>
-    <string name="contact_empty_reset">重置搜索</string>
-    <string name="contact_load_failed_title">无法加载联系方式</string>
-    <string name="contact_load_failed_description">请检查网络连接后重试。</string>
-    <string name="contact_retry">重试</string>
-    <string name="contact_footer_info">联系方式信息 · %1$s</string>
     <string name="contact_footer_hint">长按可复制或分享</string>
     <string name="contact_action_call">拨打电话</string>
     <string name="contact_row_description">%1$s %2$s，%3$s，拨打电话</string>
-    <string name="contact_campus_description">校区：%1$s，在设置中更改</string>
+    <string name="contact_back">返回，校区</string>
+    <string name="contact_search_label">搜索联系方式</string>
+    <string name="contact_search_cancel">取消</string>
+    <string name="contact_load_failed">无法加载联系电话</string>
+    <string name="contact_accessibility_copy">复制</string>
+    <string name="contact_long_click_label">长按查看更多操作</string>
     <string name="shuttle_share_journey">分享行程</string>
     <string name="shuttle_share_journey_title">分享校车行程</string>
     <string name="shuttle_share_journey_format">一起坐校车吗？\n\n上车  %1$s · %2$s\n下车  %3$s · %4$s\n\n实时校车信息在这里\n%5$s</string>
