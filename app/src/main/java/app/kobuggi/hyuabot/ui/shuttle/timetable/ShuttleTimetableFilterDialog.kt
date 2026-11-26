@@ -8,8 +8,8 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.os.bundleOf
 import androidx.fragment.app.DialogFragment
-import androidx.navigation.fragment.findNavController
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.databinding.DialogShuttleTimetableFilterBinding
 import app.kobuggi.hyuabot.util.UIUtility
@@ -126,7 +126,7 @@ class ShuttleTimetableFilterDialog : DialogFragment() {
         binding.confirmButton.setOnClickListener {
             AnalyticsManager.logSelect(AnalyticsItem.SHUTTLE_FILTER_CONFIRM)
             if (checkedPeriod != null) {
-                findNavController().previousBackStackEntry?.savedStateHandle?.set("period", checkedPeriod)
+                parentFragmentManager.setFragmentResult(RESULT_KEY, bundleOf(PERIOD_KEY to checkedPeriod))
             }
             dismiss()
         }
@@ -136,5 +136,10 @@ class ShuttleTimetableFilterDialog : DialogFragment() {
     override fun onResume() {
         super.onResume()
         dialog?.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+    }
+
+    companion object {
+        const val RESULT_KEY = "shuttleTimetableFilter"
+        const val PERIOD_KEY = "period"
     }
 }

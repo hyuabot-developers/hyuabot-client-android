@@ -12,6 +12,7 @@ plugins {
     alias(libs.plugins.crashlyticsPlugin) apply false
     alias(libs.plugins.apollo) apply false
     alias(libs.plugins.composeCompiler) apply false
+    alias(libs.plugins.kotlinSerialization) apply false
 }
 
 allprojects {}

@@ -9,79 +9,80 @@ import android.content.ComponentName
 import android.content.DialogInterface
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.util.Log
-import android.view.Gravity
-import android.view.LayoutInflater
-import android.view.MenuItem
-import android.view.View
-import android.view.ViewGroup
-import android.widget.FrameLayout
-import android.widget.CheckBox
 import androidx.activity.SystemBarStyle
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.appcompat.graphics.drawable.DrawerArrowDrawable
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.core.os.LocaleListCompat
-import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
-import androidx.navigation.FloatingWindow
-import androidx.navigation.NavController
-import androidx.navigation.navOptions
-import androidx.navigation.fragment.NavHostFragment
-import androidx.navigation.ui.AppBarConfiguration
-import androidx.navigation.ui.onNavDestinationSelected
-import androidx.navigation.ui.setupWithNavController
+import androidx.navigation.NavHostController
+import androidx.navigation.Navigation
+import androidx.navigation.compose.rememberNavController
+import app.kobuggi.hyuabot.BuildConfig
 import app.kobuggi.hyuabot.R
-import app.kobuggi.hyuabot.service.preferences.StartScreen
-import app.kobuggi.hyuabot.databinding.ActivityMainBinding
-import app.kobuggi.hyuabot.service.alarm.ShuttleServiceNoticeScheduler
 import app.kobuggi.hyuabot.service.InquiryPush
 import app.kobuggi.hyuabot.service.InquiryService
-import app.kobuggi.hyuabot.util.AnalyticsContentType
+import app.kobuggi.hyuabot.service.alarm.ShuttleServiceNoticeScheduler
+import app.kobuggi.hyuabot.service.preferences.StartScreen
+import app.kobuggi.hyuabot.ui.bus.realtime.BusQuickSettingsDialog
+import app.kobuggi.hyuabot.ui.bus.realtime.BusSeoulTargetStop
+import app.kobuggi.hyuabot.ui.common.applyGodoTypography
+import app.kobuggi.hyuabot.ui.common.applyPermissionDialogButtonColors
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotTheme
+import app.kobuggi.hyuabot.ui.home.HomeQuickSettingsDialog
+import app.kobuggi.hyuabot.ui.home.HomeSubwayTransferDestination
+import app.kobuggi.hyuabot.ui.map.BuildingWebViewSheet
+import app.kobuggi.hyuabot.ui.navigation.AppNavigator
+import app.kobuggi.hyuabot.ui.navigation.HyuabotApp
+import app.kobuggi.hyuabot.ui.navigation.InquiryRoute
+import app.kobuggi.hyuabot.ui.navigation.StatusBarStyle
+import app.kobuggi.hyuabot.ui.navigation.TopLevelTab
+import app.kobuggi.hyuabot.ui.navigation.analyticsScreen
+import app.kobuggi.hyuabot.ui.setting.BirthdaySheet
+import app.kobuggi.hyuabot.ui.shuttle.realtime.ShuttleAlternativeDisplayMode
+import app.kobuggi.hyuabot.ui.shuttle.realtime.ShuttleQuickSettingsDialog
+import app.kobuggi.hyuabot.ui.shuttle.via.ShuttleViaSheetDialog
 import app.kobuggi.hyuabot.util.AnalyticsItem
 import app.kobuggi.hyuabot.util.AnalyticsManager
 import app.kobuggi.hyuabot.util.AnalyticsScreen
 import app.kobuggi.hyuabot.util.AnalyticsScreenDispatcher
 import app.kobuggi.hyuabot.util.InAppReviewManager
-import app.kobuggi.hyuabot.ui.common.applyGodoTypography
-import app.kobuggi.hyuabot.ui.common.applyPermissionDialogButtonColors
-import app.kobuggi.hyuabot.ui.bus.realtime.BusQuickSettingsDialog
-import app.kobuggi.hyuabot.ui.bus.realtime.BusSeoulTargetStop
-import app.kobuggi.hyuabot.ui.home.HomeQuickSettingsDialog
-import app.kobuggi.hyuabot.ui.home.HomeSubwayTransferDestination
-import app.kobuggi.hyuabot.ui.map.BuildingWebViewSheet
-import app.kobuggi.hyuabot.ui.shuttle.realtime.ShuttleAlternativeDisplayMode
-import app.kobuggi.hyuabot.ui.shuttle.realtime.ShuttleQuickSettingsDialog
-import app.kobuggi.hyuabot.ui.shuttle.via.ShuttleViaSheetDialog
 import app.kobuggi.hyuabot.widget.ShuttleWidgetProvider
 import app.kobuggi.hyuabot.widget.refreshHyuabotWidgets
-import com.google.android.material.navigation.NavigationBarView
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.launch
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import javax.inject.Inject
-import androidx.core.content.edit
-import app.kobuggi.hyuabot.BuildConfig
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 
 @AndroidEntryPoint
-class MainActivity : AppCompatActivity(), NavigationBarView.OnItemReselectedListener, NavigationBarView.OnItemSelectedListener, DialogInterface.OnDismissListener {
-    private val binding by lazy { ActivityMainBinding.inflate(layoutInflater) }
+class MainActivity : AppCompatActivity(), DialogInterface.OnDismissListener {
     private val viewModel by viewModels<MainViewModel>()
-    private val navController: NavController by lazy {
-        val navHostFragment = supportFragmentManager.findFragmentById(binding.navHostFragment.id)!! as NavHostFragment
-        navHostFragment.navController
-    }
+
+    /** Set once the Compose [androidx.navigation.compose.NavHost] exists; navigation requests wait for it. */
+    private var navController: NavHostController? = null
+
+    /** An intent that arrived before the NavHost existed; replayed once it does. */
+    private var pendingIntent: Intent? = null
     private val analyticsScreenDispatcher = AnalyticsScreenDispatcher {
         AnalyticsManager.logScreen(it, it.id)
     }
@@ -126,26 +127,52 @@ class MainActivity : AppCompatActivity(), NavigationBarView.OnItemReselectedList
     @Inject
     lateinit var inquiryService: InquiryService
 
+    private var startTab: TopLevelTab = TopLevelTab.Shuttle
+    private var lastDestinationRoute: String? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         backgroundLocationSettingsOpened =
             savedInstanceState?.getBoolean(BACKGROUND_LOCATION_SETTINGS_OPENED_STATE) == true
         initializeLocationDisclosureSession()
-        setContentView(binding.root)
-        applyStatusBarStyle(navController.currentDestination?.id)
-        binding.bottomNavigation.apply {
-            populateBottomNavigationMenu()
-            setupWithNavController(navController)
-            updateBottomNavigationLabels()
-            setOnItemSelectedListener(this@MainActivity)
-            setOnItemReselectedListener(this@MainActivity)
-        }
-        setupTopAppBar()
-        navController.addOnDestinationChangedListener { _, destination, _ ->
-            applyStatusBarStyle(destination.id)
-            updatePrimaryNavigationItem(destination.id)
-            screenForDestination(destination.id)?.let {
-                analyticsScreenDispatcher.onDestinationChanged(it)
+        applyStatusBarStyle(StatusBarStyle.Brand)
+        // 설정의 '첫 화면'을 NavHost 시작 목적지로 쓴다. 시작한 뒤에 옮기면 셔틀 화면이 먼저 그려졌다가 바뀐다.
+        // 화면을 다시 만들 때(회전 · 테마 · 언어 · 프로세스 복원)는 처음 정한 탭을 그대로 쓴다: 복원되는 백스택의
+        // 시작 그래프와 NavHost의 시작 목적지가 달라지면 하단 탭의 popUpTo가 듣지 않아 탭이 쌓이기 때문이다.
+        lastDestinationRoute = savedInstanceState?.getString(LAST_DESTINATION_STATE)
+        startTab = savedInstanceState?.getString(START_TAB_STATE)
+            ?.let { name -> TopLevelTab.entries.firstOrNull { it.name == name } }
+            ?: if (savedInstanceState == null) configuredStartTab() else TopLevelTab.Shuttle
+        setContent {
+            HyuabotTheme {
+                val controller = rememberNavController()
+                // Hosted legacy Fragments are committed during this first composition and look the controller up
+                // in onCreate/onViewCreated, so it has to be reachable before HyuabotApp composes them.
+                remember(controller) {
+                    Navigation.setViewNavController(window.decorView, controller)
+                    attachNavigator(controller)
+                    controller
+                }
+                HyuabotApp(
+                    navController = controller,
+                    startGraph = startTab.graph,
+                    onDestinationChanged = { destination, style ->
+                        applyStatusBarStyle(style)
+                        // Sheets restored after a recreation belong to the same screen: close them only when the
+                        // destination really changed, not on the first emission after the restore.
+                        val route = destination.route
+                        if (route != lastDestinationRoute) AppNavigator.dismissDialogs(this@MainActivity)
+                        lastDestinationRoute = route
+                        destination.analyticsScreen()?.let(analyticsScreenDispatcher::onDestinationChanged)
+                    },
+                )
+                LaunchedEffect(controller) { onNavControllerReady(controller, savedInstanceState == null) }
+                birthdayYear?.let { year ->
+                    BirthdaySheet(
+                        year = year,
+                        onDismiss = ::dismissBirthdaySheet,
+                    )
+                }
             }
         }
         viewModel.theme.observe(this) {
@@ -165,125 +192,66 @@ class MainActivity : AppCompatActivity(), NavigationBarView.OnItemReselectedList
             intent.getBooleanExtra(EXTRA_REQUEST_BACKGROUND_LOCATION, false) ||
                 hasShuttleWidget()
         logLocationFlow("onCreate; pending=$pendingBackgroundLocationRequest widget=${hasShuttleWidget()} foreground=${hasLocationPermission()} background=${hasBackgroundLocationPermission()}")
-        val handledDeepLink = (savedInstanceState == null && handleInquiryNotificationIntent(intent)) || handleDebugDeepLink(intent) || navController.handleDeepLink(intent)
-        if (savedInstanceState == null && !handledDeepLink) {
-            openConfiguredStartScreen()
-        }
     }
 
-    /** 설정의 '첫 화면'이 버스·전철·학식이면 앱 시작 때 해당 탭을 연다. 셔틀은 기존 시작 화면 그대로. */
-    private fun openConfiguredStartScreen() {
-        lifecycleScope.launch {
-            val destination = when (viewModel.startScreen()) {
-                StartScreen.BUS -> R.id.busRealtimeFragment
-                StartScreen.SUBWAY -> R.id.subwayRealtimeFragment
-                StartScreen.CAFETERIA -> R.id.cafeteriaFragment
-                else -> return@launch
-            }
-            if (navController.currentDestination?.id == R.id.shuttleRealtimeFragment) {
-                navController.navigate(
-                    destination,
-                    null,
-                    navOptions {
-                        popUpTo(R.id.shuttleRealtimeFragment) { inclusive = true }
-                        launchSingleTop = true
-                    },
-                )
-            }
-        }
+    override fun onDestroy() {
+        AppNavigator.detach(this)
+        navController = null
+        super.onDestroy()
     }
 
-    private fun setupTopAppBar() {
-        val appBarConfiguration = AppBarConfiguration(
-            setOf(
-                R.id.shuttleRealtimeFragment,
-                R.id.busRealtimeFragment,
-                R.id.subwayRealtimeFragment,
-                R.id.cafeteriaFragment,
-                R.id.menuFragment
-            )
+    /**
+     * The Compose NavHost applies a `hyuabot://` / `https://hyuabot.app` deep link from the launch intent
+     * itself when its graph is set. Notification and debug intents are handled here. The configured
+     * first tab is the NavHost start destination (see [configuredStartTab]).
+     */
+    private fun onNavControllerReady(controller: NavHostController, coldStart: Boolean) {
+        if (navController === controller) return
+        navController = controller
+        // Hosted legacy Fragments resolve findNavController() by walking up to this view.
+        Navigation.setViewNavController(window.decorView, controller)
+        attachNavigator(controller)
+        pendingIntent?.let { pending ->
+            pendingIntent = null
+            if (!handleInquiryNotificationIntent(pending) && !handleDebugDeepLinkOnce(pending)) controller.handleDeepLink(pending)
+        }
+        // Debug links are consumed once per intent (an Activity recreation, e.g. a night-mode switch, keeps the intent).
+        (coldStart && handleInquiryNotificationIntent(intent)) || handleDebugDeepLinkOnce(intent)
+    }
+
+    private fun attachNavigator(controller: NavHostController) {
+        AppNavigator.attach(
+            activity = this,
+            controller = controller,
+            onDialogShown = { analyticsScreenDispatcher.onDestinationChanged(it) },
+            onDialogGone = {
+                // Back on the screen under the sheet: log it again, as the old dialog destination pop did.
+                controller.currentBackStackEntry?.destination?.analyticsScreen()
+                    ?.let(analyticsScreenDispatcher::onDestinationChanged)
+            },
         )
-        binding.topAppBar.setupWithNavController(navController, appBarConfiguration)
-        val appBarContentColor = ContextCompat.getColor(this, android.R.color.white)
-        binding.topAppBar.setNavigationIconTint(appBarContentColor)
-        binding.topAppBar.setTitleTextColor(appBarContentColor)
-        navController.addOnDestinationChangedListener { _, destination, arguments ->
-            if (destination is FloatingWindow) return@addOnDestinationChangedListener
-            val title = timetableTitle(destination.id, arguments)
-            binding.topAppBar.isVisible = title != null
-            if (title != null) {
-                binding.topAppBar.title = title
-                binding.topAppBar.navigationIcon?.setTint(appBarContentColor)
-                (binding.topAppBar.navigationIcon as? DrawerArrowDrawable)?.color = appBarContentColor
-            }
+    }
+
+    /** 설정의 '첫 화면'에 해당하는 탭. 읽지 못하면(느리거나 실패) 셔틀. DataStore 한 번 읽는 짧은 시간만 막는다. */
+    private fun configuredStartTab(): TopLevelTab = runCatching {
+        runBlocking { withTimeoutOrNull(START_SCREEN_READ_TIMEOUT_MS) { viewModel.startScreen() } }
+    }.getOrNull().let { screen ->
+        when (screen) {
+            StartScreen.BUS -> TopLevelTab.Bus
+            StartScreen.SUBWAY -> TopLevelTab.Subway
+            StartScreen.CAFETERIA -> TopLevelTab.Cafeteria
+            else -> TopLevelTab.Shuttle
         }
     }
 
-    private fun timetableTitle(destinationId: Int, arguments: Bundle?): String? = when (destinationId) {
-        R.id.shuttleTimetableFragment -> shuttleTimetableTitle(arguments)
-        R.id.busTimetableFragment -> busTimetableTitle(arguments)
-        R.id.subwayTimetableFragment -> subwayTimetableTitle(arguments)
-        else -> null
-    }
-
-    private fun shuttleTimetableTitle(arguments: Bundle?): String {
-        val stop = when (val stopId = arguments?.getInt("stopID")) {
-            R.string.shuttle_tab_dormitory_out,
-            R.string.shuttle_tab_shuttlecock_out,
-            R.string.shuttle_tab_station,
-            R.string.shuttle_tab_terminal,
-            R.string.shuttle_tab_jungang_station,
-            R.string.shuttle_tab_shuttlecock_in -> getString(stopId)
-            else -> null
-        }
-        val destination = when (arguments?.getInt("destinationID")) {
-            R.string.shuttle_header_bound_for_station -> getString(R.string.shuttle_tab_station)
-            R.string.shuttle_header_bound_for_dormitory -> getString(R.string.shuttle_tab_dormitory_out)
-            R.string.shuttle_header_bound_for_terminal -> getString(R.string.shuttle_tab_terminal)
-            R.string.shuttle_header_bound_for_jungang_station -> getString(R.string.shuttle_tab_jungang_station)
-            else -> null
-        }
-        return if (stop != null && destination != null) {
-            getString(R.string.timetable_route_title, stop, destination)
-        } else {
-            getString(R.string.home_movement_timetable)
-        }
-    }
-
-    private fun busTimetableTitle(arguments: Bundle?): String {
-        val route = when (arguments?.getInt("firstRouteID")) {
-            216000068 -> "10-1"
-            216000061 -> "3102"
-            216000096 -> "3100/3101"
-            216000075 -> "50"
-            else -> null
-        }
-        val stop = when (arguments?.getInt("stopID")) {
-            216000379 -> R.string.bus_stop_convention
-            216000381 -> R.string.bus_stop_cluster
-            216000383 -> R.string.bus_stop_dormitory
-            216000138 -> R.string.bus_stop_sangnoksu_station
-            216000719 -> R.string.bus_stop_main_gate
-            216000759 -> R.string.bus_stop_terminal
-            213000487 -> R.string.bus_stop_gwangmyeong_station
-            else -> null
-        }
-        return if (route != null && stop != null) {
-            getString(R.string.bus_header_format, route, getString(stop))
-        } else {
-            getString(R.string.home_movement_timetable)
-        }
-    }
-
-    private fun subwayTimetableTitle(arguments: Bundle?): String {
-        val title = when (arguments?.getString("stationID") to arguments?.getString("heading")) {
-            "K449" to "up" -> R.string.subway_timetable_title_line4_up
-            "K449" to "down" -> R.string.subway_timetable_title_line4_down
-            "K251" to "up" -> R.string.subway_timetable_title_suin_up
-            "K251" to "down" -> R.string.subway_timetable_title_suin_down
-            else -> null
-        }
-        return title?.let(::getString) ?: getString(R.string.home_movement_timetable)
+    /** Status bar icon brightness follows the colour behind it (see StatusBarStyle). */
+    private fun applyStatusBarStyle(style: StatusBarStyle) {
+        enableEdgeToEdge(
+            statusBarStyle = when (style) {
+                StatusBarStyle.Brand -> SystemBarStyle.dark(Color.TRANSPARENT)
+                StatusBarStyle.Surface, StatusBarStyle.Transparent -> SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
+            },
+        )
     }
 
     override fun onPostResume() {
@@ -296,60 +264,9 @@ class MainActivity : AppCompatActivity(), NavigationBarView.OnItemReselectedList
         super.onPause()
     }
 
-    private fun NavigationBarView.populateBottomNavigationMenu() {
-        if (menu.size() > 0) return
-        menu.add(0, R.id.shuttleRealtimeFragment, 0, R.string.tabbar_shuttle).setIcon(R.drawable.ic_shuttle)
-        menu.add(0, R.id.busRealtimeFragment, 1, R.string.bus).setIcon(R.drawable.ic_bus)
-        menu.add(0, R.id.subwayRealtimeFragment, 2, R.string.subway).setIcon(R.drawable.ic_subway)
-        menu.add(0, R.id.cafeteriaFragment, 3, R.string.cafeteria).setIcon(R.drawable.ic_cafeteria)
-        menu.add(0, R.id.menuFragment, 4, R.string.tabbar_campus).setIcon(R.drawable.ic_campus)
-    }
-
-    private fun applyStatusBarStyle(destinationId: Int?) {
-        val isSettings = destinationId == R.id.settingFragment || destinationId == R.id.licensesFragment ||
-            destinationId == R.id.contactFragment
-        val statusBarColor = ContextCompat.getColor(
-            this,
-            when {
-                isSettings -> R.color.md_surface
-                else -> R.color.hanyang_blue
-            }
-        )
-        val statusBarStyle = if (isSettings) {
-            SystemBarStyle.auto(statusBarColor, statusBarColor)
-        } else {
-            SystemBarStyle.dark(statusBarColor)
-        }
-        enableEdgeToEdge(statusBarStyle = statusBarStyle)
-
-        val decorView = window.decorView as? ViewGroup ?: return
-        val statusBarBackground = decorView.findViewWithTag<View>(STATUS_BAR_BACKGROUND_TAG)
-            ?: View(this).apply {
-                tag = STATUS_BAR_BACKGROUND_TAG
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                decorView.addView(
-                    this,
-                    FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        statusBarHeight(),
-                        Gravity.TOP
-                    )
-                )
-            }
-        statusBarBackground.setBackgroundColor(statusBarColor)
-        statusBarBackground.layoutParams = statusBarBackground.layoutParams.apply {
-            height = statusBarHeight()
-        }
-    }
-
-    private fun statusBarHeight(): Int {
-        val resourceId = resources.getIdentifier("status_bar_height", "dimen", "android")
-        return if (resourceId > 0) resources.getDimensionPixelSize(resourceId) else 0
-    }
-
     override fun onResume() {
         super.onResume()
-        updatePrimaryNavigationItem(navController.currentDestination?.id)
+        navController?.let(::attachNavigator)
         logLocationFlow("onResume; settingsOpened=$backgroundLocationSettingsOpened pending=$pendingBackgroundLocationRequest foreground=${hasLocationPermission()} background=${hasBackgroundLocationPermission()} deferred=$backgroundLocationDisclosureDeferredThisSession")
         if (backgroundLocationSettingsOpened) {
             backgroundLocationDisclosureDialog?.dismiss()
@@ -366,6 +283,8 @@ class MainActivity : AppCompatActivity(), NavigationBarView.OnItemReselectedList
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean(BACKGROUND_LOCATION_SETTINGS_OPENED_STATE, backgroundLocationSettingsOpened)
+        outState.putString(START_TAB_STATE, startTab.name)
+        outState.putString(LAST_DESTINATION_STATE, lastDestinationRoute)
         super.onSaveInstanceState(outState)
     }
 
@@ -377,63 +296,6 @@ class MainActivity : AppCompatActivity(), NavigationBarView.OnItemReselectedList
         } else {
             showForegroundLocationDisclosure()
         }
-    }
-
-    private fun updateBottomNavigationLabels() {
-        binding.bottomNavigation.menu.findItem(R.id.shuttleRealtimeFragment)?.title = getString(R.string.tabbar_shuttle)
-        binding.bottomNavigation.menu.findItem(R.id.busRealtimeFragment)?.title = getString(R.string.tabbar_bus)
-        binding.bottomNavigation.menu.findItem(R.id.subwayRealtimeFragment)?.title = getString(R.string.subway)
-        binding.bottomNavigation.menu.findItem(R.id.cafeteriaFragment)?.title = getString(R.string.cafeteria)
-        binding.bottomNavigation.menu.findItem(R.id.menuFragment)?.title = getString(R.string.tabbar_campus)
-    }
-
-    private fun updatePrimaryNavigationItem(destinationId: Int?) {
-        updateBottomNavigationLabels()
-        val menu = binding.bottomNavigation.menu
-        when {
-            destinationId.isShuttleDestination() -> menu.findItem(R.id.shuttleRealtimeFragment)?.isChecked = true
-            destinationId.isBusDestination() -> menu.findItem(R.id.busRealtimeFragment)?.isChecked = true
-            destinationId.isSubwayDestination() -> menu.findItem(R.id.subwayRealtimeFragment)?.isChecked = true
-            destinationId.isMoreDestination() -> menu.findItem(R.id.menuFragment)?.isChecked = true
-        }
-    }
-
-    private fun Int?.isShuttleDestination(): Boolean = when (this) {
-        R.id.shuttleRealtimeFragment,
-        R.id.shuttleTimetableFragment,
-        R.id.shuttleStopDialogFragment,
-        R.id.shuttleHelpDialogFragment,
-        R.id.shuttleTimetableDialogFragment,
-        R.id.shuttleTimetableFilterDialogFragment -> true
-        else -> false
-    }
-
-    private fun Int?.isBusDestination(): Boolean = when (this) {
-        R.id.busRealtimeFragment,
-        R.id.busTimetableFragment,
-        R.id.busHelpDialogFragment,
-        R.id.busStopInfoFragment,
-        R.id.busDepartureLogDialogFragment,
-        R.id.busRouteInfoDialogFragment -> true
-        else -> false
-    }
-
-    private fun Int?.isSubwayDestination(): Boolean = when (this) {
-        R.id.subwayRealtimeFragment,
-        R.id.subwayTimetableFragment -> true
-        else -> false
-    }
-
-    private fun Int?.isMoreDestination(): Boolean = when (this) {
-        R.id.menuFragment,
-        R.id.readingRoomFragment,
-        R.id.contactFragment,
-        R.id.calendarFragment,
-        R.id.mapFragment,
-        R.id.settingFragment,
-        R.id.commuterFragment,
-        R.id.licensesFragment -> true
-        else -> false
     }
 
     private fun syncAppLanguage() {
@@ -638,13 +500,25 @@ class MainActivity : AppCompatActivity(), NavigationBarView.OnItemReselectedList
         if (intent.getBooleanExtra(EXTRA_REQUEST_BACKGROUND_LOCATION, false)) {
             pendingBackgroundLocationRequest = true
         }
-        handleInquiryNotificationIntent(intent) || handleDebugDeepLink(intent) || navController.handleDeepLink(intent)
-        binding.root.post(::handlePendingBackgroundLocationRequest)
+        val controller = navController
+        if (controller != null) {
+            handleInquiryNotificationIntent(intent) || handleDebugDeepLink(intent) || controller.handleDeepLink(intent)
+        } else {
+            pendingIntent = intent
+        }
+        window.decorView.post(::handlePendingBackgroundLocationRequest)
+    }
+
+    private fun handleDebugDeepLinkOnce(intent: Intent): Boolean {
+        if (intent.getBooleanExtra(EXTRA_DEBUG_LINK_HANDLED, false)) return false
+        val handled = handleDebugDeepLink(intent)
+        if (handled) intent.putExtra(EXTRA_DEBUG_LINK_HANDLED, true)
+        return handled
     }
 
     private fun handleDebugDeepLink(intent: Intent): Boolean {
         val uri = DebugDeepLinkRouter.uriFrom(intent) ?: return false
-        if (DebugDeepLinkRouter.navigate(uri, navController)) return true
+        if (DebugDeepLinkRouter.navigate(uri)) return true
 
         val route = uri.pathSegments.firstOrNull()?.lowercase() ?: return true
         when (route) {
@@ -695,103 +569,51 @@ class MainActivity : AppCompatActivity(), NavigationBarView.OnItemReselectedList
         if (!open) return false
         intent.removeExtra(InquiryPush.EXTRA_OPEN_INQUIRY)
         intent.removeExtra(InquiryPush.DATA_TYPE_KEY)
-        if (navController.currentDestination?.id != R.id.inquiryChatFragment) {
-            navController.navigate(R.id.inquiryChatFragment)
+        val controller = navController ?: return true
+        // Reuse an Inquiry screen that is already on the back stack instead of stacking another.
+        if (!controller.popBackStack<InquiryRoute>(inclusive = false)) {
+            controller.navigate(InquiryRoute())
         }
         NotificationManagerCompat.from(this).cancel(InquiryPush.NOTIFICATION_ID)
         return true
     }
 
-    override fun onNavigationItemSelected(item: MenuItem): Boolean {
-        tabItemForDestination(item.itemId)?.let {
-            AnalyticsManager.logSelect(it, AnalyticsContentType.TAB)
-        }
-        return item.onNavDestinationSelected(navController)
-    }
-
-    /** Maps a nav-graph destination id to its analytics screen (null = not tracked as a screen). */
-    private fun screenForDestination(destinationId: Int): AnalyticsScreen? = when (destinationId) {
-        R.id.shuttleRealtimeFragment -> AnalyticsScreen.SHUTTLE_REALTIME
-        R.id.shuttleTimetableFragment -> AnalyticsScreen.SHUTTLE_TIMETABLE
-        R.id.shuttleStopDialogFragment -> AnalyticsScreen.SHUTTLE_STOP_INFO
-        R.id.shuttleHelpDialogFragment -> AnalyticsScreen.SHUTTLE_HELP
-        R.id.shuttleTimetableDialogFragment -> AnalyticsScreen.SHUTTLE_STOP_TIMETABLE
-        R.id.shuttleTimetableFilterDialogFragment -> AnalyticsScreen.SHUTTLE_TIMETABLE_FILTER
-        R.id.busRealtimeFragment -> AnalyticsScreen.BUS_REALTIME
-        R.id.busTimetableFragment -> AnalyticsScreen.BUS_TIMETABLE
-        R.id.busHelpDialogFragment -> AnalyticsScreen.BUS_HELP
-        R.id.busStopInfoFragment -> AnalyticsScreen.BUS_STOP_INFO
-        R.id.busDepartureLogDialogFragment -> AnalyticsScreen.BUS_DEPARTURE_LOG
-        R.id.busRouteInfoDialogFragment -> AnalyticsScreen.BUS_ROUTE_INFO
-        R.id.subwayRealtimeFragment -> AnalyticsScreen.SUBWAY_REALTIME
-        R.id.subwayTimetableFragment -> AnalyticsScreen.SUBWAY_TIMETABLE
-        R.id.cafeteriaFragment -> AnalyticsScreen.CAFETERIA
-        R.id.readingRoomFragment -> AnalyticsScreen.READING_ROOM
-        R.id.mapFragment -> AnalyticsScreen.MAP
-        R.id.settingFragment -> AnalyticsScreen.SETTING
-        R.id.noticeWebViewFragment -> AnalyticsScreen.WEB_VIEW
-        R.id.contactFragment -> AnalyticsScreen.CONTACT
-        R.id.calendarFragment -> AnalyticsScreen.CALENDAR
-        R.id.menuFragment -> AnalyticsScreen.CAMPUS
-        R.id.commuterFragment -> AnalyticsScreen.COMMUTER_BUS
-        else -> null
-    }
-
-    /** Maps a bottom-navigation item id to its analytics tab item. */
-    private fun tabItemForDestination(destinationId: Int): AnalyticsItem? = when (destinationId) {
-        R.id.shuttleRealtimeFragment -> AnalyticsItem.TAB_SHUTTLE
-        R.id.busRealtimeFragment -> AnalyticsItem.TAB_BUS
-        R.id.subwayRealtimeFragment -> AnalyticsItem.TAB_SUBWAY
-        R.id.cafeteriaFragment -> AnalyticsItem.TAB_CAFETERIA
-        R.id.menuFragment -> AnalyticsItem.TAB_CAMPUS
-        else -> null
-    }
-
-    override fun onNavigationItemReselected(item: MenuItem) {
-        tabItemForDestination(item.itemId)?.let {
-            AnalyticsManager.logSelect(it, AnalyticsContentType.TAB)
-        }
-        val reselectedDestinationId = item.itemId
-        navController.popBackStack(reselectedDestinationId, false)
-    }
 
     override fun onDismiss(dialogInterface: DialogInterface?) {
         recreate()
     }
+
+    /** Year to show the birthday sheet for; null = hidden. Compose reads it, so setting it shows the sheet. */
+    private var birthdayYear by mutableStateOf<Int?>(null)
 
     private fun openBirthDayDialog() {
         val pref = getSharedPreferences("pref", MODE_PRIVATE)
         val lastOpenedYear = pref.getInt("birthDayOpened", 0)
         val now = ZonedDateTime.now(ZoneId.of("Asia/Seoul"))
 
-        if (now.monthValue == 12 && now.dayOfMonth == 12 && lastOpenedYear != now.year){
-            val dialogBuilder = AlertDialog.Builder(this)
-            val dialogLayout = R.layout.dialog_birthday
-            val dialogView = LayoutInflater.from(this).inflate(dialogLayout,null)
-            val dialogCheckBox = dialogView.findViewById<CheckBox>(R.id.do_not_show_checkbox)
-            dialogBuilder.setTitle(getString(R.string.dialog_title))
-            dialogBuilder.setMessage(getString(R.string.dialog_message))
-            dialogBuilder.setView(dialogView)
-
-            dialogBuilder.setPositiveButton(R.string.confirm) { dialogInterface, _ ->
-                if (dialogCheckBox.isChecked){
-                    AnalyticsManager.logSelect(AnalyticsItem.BIRTHDAY_DO_NOT_SHOW)
-                    pref.edit { putInt("birthDayOpened", now.year) }
-                }
-                AnalyticsManager.logSelect(AnalyticsItem.BIRTHDAY_DISMISS)
-                dialogInterface.dismiss()
-            }
+        if (now.monthValue == 12 && now.dayOfMonth == 12 && lastOpenedYear != now.year) {
+            birthdayYear = now.year
             AnalyticsManager.logScreen(AnalyticsScreen.BIRTHDAY)
-            dialogBuilder.create().apply {
-                show()
-                applyGodoTypography()
-            }
         }
+    }
+
+    private fun dismissBirthdaySheet(doNotShowAgain: Boolean) {
+        val year = birthdayYear ?: return
+        if (doNotShowAgain) {
+            AnalyticsManager.logSelect(AnalyticsItem.BIRTHDAY_DO_NOT_SHOW)
+            getSharedPreferences("pref", MODE_PRIVATE).edit { putInt("birthDayOpened", year) }
+        }
+        AnalyticsManager.logSelect(AnalyticsItem.BIRTHDAY_DISMISS)
+        birthdayYear = null
     }
 
     companion object {
         private const val APPLIED_LANGUAGE_KEY = "appliedLanguage"
         const val EXTRA_REQUEST_BACKGROUND_LOCATION = "request_background_location"
+        private const val EXTRA_DEBUG_LINK_HANDLED = "debug_link_handled"
+        private const val START_SCREEN_READ_TIMEOUT_MS = 500L
+        private const val START_TAB_STATE = "start_tab"
+        private const val LAST_DESTINATION_STATE = "last_destination"
         private const val BACKGROUND_LOCATION_SETTINGS_OPENED_STATE =
             "background_location_settings_opened"
         const val LOCATION_DISCLOSURE_PREFERENCES = "location_disclosure"
@@ -800,7 +622,6 @@ class MainActivity : AppCompatActivity(), NavigationBarView.OnItemReselectedList
         const val BACKGROUND_LOCATION_DISCLOSURE_DECLINE_COUNT = "background_decline_count"
         const val MAX_LOCATION_DISCLOSURE_DECLINES = 3
         private var locationDisclosureSessionInitialized = false
-        private const val STATUS_BAR_BACKGROUND_TAG = "status_bar_background"
         private const val BACKGROUND_LOCATION_PERMISSION_REQUEST_CODE = 2
     }
 }

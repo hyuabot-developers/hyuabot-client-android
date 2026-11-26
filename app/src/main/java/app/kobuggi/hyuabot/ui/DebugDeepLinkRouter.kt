@@ -2,7 +2,7 @@ package app.kobuggi.hyuabot.ui
 
 import android.content.Intent
 import android.os.Bundle
-import androidx.navigation.NavController
+import app.kobuggi.hyuabot.ui.navigation.AppNavigator
 import app.kobuggi.hyuabot.BuildConfig
 import app.kobuggi.hyuabot.R
 
@@ -16,7 +16,7 @@ internal object DebugDeepLinkRouter {
         return uri
     }
 
-    fun navigate(uri: android.net.Uri, navController: NavController): Boolean {
+    fun navigate(uri: android.net.Uri): Boolean {
         val route = uri.pathSegments.firstOrNull()?.lowercase() ?: return false
         val arguments = Bundle().apply {
             putInt("stopID", uri.intParameter("stopID", 1))
@@ -34,6 +34,10 @@ internal object DebugDeepLinkRouter {
             putString("entryScreen", uri.getQueryParameter("entryScreen") ?: "debug")
             putString("entryScreenName", uri.getQueryParameter("entryScreenName") ?: "Debug")
             if (route == "commuter" || route == "commuter-bus") putString("commuterFixture", uri.encodedQuery.orEmpty())
+            if (route == "campus") putString("campusFixture", uri.encodedQuery.orEmpty())
+            if (route == "map") putString("mapFixture", uri.encodedQuery.orEmpty())
+            if (route == "calendar") putString("calendarFixture", uri.encodedQuery.orEmpty())
+            if (route == "inquiry") putString("inquiryFixture", uri.encodedQuery.orEmpty())
             if (route == "reading-room") putString("readingRoomFixture", uri.encodedQuery.orEmpty())
             uri.getQueryParameter("url")?.let { putString("url", it) }
             uri.getQueryParameter("title")?.let { putString("title", it) }
@@ -69,8 +73,7 @@ internal object DebugDeepLinkRouter {
             else -> return false
         }
 
-        navController.navigate(destination, arguments)
-        return true
+        return AppNavigator.navigate(destination, arguments)
     }
 
     private fun android.net.Uri.intParameter(name: String, default: Int): Int =
