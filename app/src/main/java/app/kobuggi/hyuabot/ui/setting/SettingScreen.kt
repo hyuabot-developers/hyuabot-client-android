@@ -1,65 +1,71 @@
 package app.kobuggi.hyuabot.ui.setting
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogProperties
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.service.preferences.StartScreen
-import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
-import app.kobuggi.hyuabot.ui.common.compose.IconBadge
-import app.kobuggi.hyuabot.ui.common.compose.IconTone
-import app.kobuggi.hyuabot.ui.common.compose.SettingsDimens
-import app.kobuggi.hyuabot.ui.common.compose.SettingsGroup
-import app.kobuggi.hyuabot.ui.common.compose.SettingsRow
+import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
 import app.kobuggi.hyuabot.ui.common.compose.SettingsScaffold
-import app.kobuggi.hyuabot.ui.common.compose.TrailingIcon
-import app.kobuggi.hyuabot.ui.common.compose.settingsItemShape
 
 data class SettingState(
     val campusID: Int,
@@ -86,353 +92,357 @@ data class SettingActions(
     val onVersionLongPress: () -> Unit,
 )
 
+/** 글꼴 배율이 이 값 이상이면 캠퍼스 카드를 한 열로 쌓는다. */
+private const val STACK_FONT_SCALE = 1.3f
+
 @Composable
 fun SettingScreen(state: SettingState, actions: SettingActions) {
-    SettingsScaffold(stringResource(R.string.setting_title), actions.onBack) { inner ->
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(inner)
-            .verticalScroll(rememberScrollState())
-            .navigationBarsPadding(),
-    ) {
-        CampusCard(state.campusID, actions.onCampus)
-        SettingsGroup(
-            title = stringResource(R.string.setting_section_display),
-            modifier = Modifier.padding(top = SettingsDimens.SectionGap),
-            items = listOf(
-                { _ -> ThemeBlock(state.theme, actions.onTheme) },
-                { shape -> StartScreenRow(state.startScreen, shape, actions.onStartScreen) },
-                { shape ->
-                    SettingsRow(
-                        icon = HyuabotIcons.Language,
-                        tone = IconTone.Primary,
-                        title = stringResource(R.string.language_settings),
-                        subtitle = state.languageName,
-                        shape = shape,
-                        onClick = actions.onLanguage,
-                        trailing = {
-                            if (state.systemLanguageSettings) {
-                                TrailingIcon(HyuabotIcons.OpenInNew, stringResource(R.string.setting_open_in_system))
-                            } else {
-                                TrailingIcon(HyuabotIcons.ChevronRight)
-                            }
-                        },
-                    )
-                },
-            ),
-        )
-        SettingsGroup(
-            title = stringResource(R.string.setting_section_privacy),
-            modifier = Modifier.padding(top = SettingsDimens.SectionGap),
-            items = listOf(
-                { shape ->
-                    SettingsRow(
-                        icon = HyuabotIcons.Analytics,
-                        tone = IconTone.Green,
-                        title = stringResource(R.string.analytics_settings),
-                        subtitle = stringResource(R.string.setting_analytics_summary),
-                        shape = shape,
-                        onClick = { actions.onAnalytics(!state.analytics) },
-                        role = Role.Switch,
-                        trailing = {
-                            Switch(
-                                checked = state.analytics,
-                                onCheckedChange = null,
-                                thumbContent = if (state.analytics) {
-                                    { Icon(HyuabotIcons.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
-                                } else null,
-                            )
-                        },
-                    )
-                },
-                { shape ->
-                    SettingsRow(
-                        icon = HyuabotIcons.Shield,
-                        tone = IconTone.Green,
-                        title = stringResource(R.string.privacy_policy),
-                        shape = shape,
-                        onClick = actions.onPrivacy,
-                        trailing = { TrailingIcon(HyuabotIcons.OpenInNew, stringResource(R.string.setting_open_in_browser)) },
-                    )
-                },
-            ),
-        )
-        SettingsGroup(
-            title = stringResource(R.string.setting_section_help),
-            modifier = Modifier.padding(top = SettingsDimens.SectionGap),
-            items = listOf(
-                { shape ->
-                    SettingsRow(
-                        icon = HyuabotIcons.Help,
-                        tone = IconTone.Neutral,
-                        title = stringResource(R.string.help),
-                        shape = shape,
-                        onClick = actions.onHelp,
-                        trailing = { TrailingIcon(HyuabotIcons.OpenInNew, stringResource(R.string.setting_open_in_browser)) },
-                    )
-                },
-                { shape ->
-                    SettingsRow(
-                        icon = HyuabotIcons.Restore,
-                        tone = IconTone.Neutral,
-                        title = stringResource(R.string.coachmark_reset_settings),
-                        shape = shape,
-                        onClick = actions.onResetCoachmarks,
-                        trailing = {
-                            Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.primaryContainer) {
-                                Text(
-                                    stringResource(R.string.setting_coachmark_reset_action),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                                )
-                            }
-                        },
-                    )
-                },
-                { shape ->
-                    SettingsRow(
-                        icon = HyuabotIcons.Licenses,
-                        tone = IconTone.Neutral,
-                        title = stringResource(R.string.open_source_licenses),
-                        shape = shape,
-                        onClick = actions.onLicenses,
-                        trailing = { TrailingIcon(HyuabotIcons.ChevronRight) },
-                    )
-                },
-            ),
-        )
-        AppInfoFooter(state.versionName, actions.onVersionLongPress)
-    }
-    }
-}
-
-@Composable
-private fun CampusCard(campusID: Int, onCampus: (Int) -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    Surface(
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp).fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        color = scheme.surfaceContainerLowest,
-    ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                IconBadge(HyuabotIcons.School, IconTone.Filled)
-                Column(verticalArrangement = Arrangement.spacedBy(SettingsDimens.TitleGap)) {
-                    Text(
-                        stringResource(R.string.setting_campus_label),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = scheme.onSurfaceVariant,
-                    )
-                    Text(
-                        stringResource(
-                            R.string.setting_campus_title_format,
-                            stringResource(if (campusID == 1) R.string.campus_seoul else R.string.campus_erica),
-                        ),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                }
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth().selectableGroup(),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                CampusSegment(R.string.campus_seoul, selected = campusID == 1, isFirst = true, onClick = { onCampus(1) }, modifier = Modifier.weight(1f))
-                CampusSegment(R.string.campus_erica, selected = campusID == 2, isFirst = false, onClick = { onCampus(2) }, modifier = Modifier.weight(1f))
-            }
-            Text(
-                stringResource(R.string.setting_campus_applies),
-                style = MaterialTheme.typography.bodySmall,
-                color = scheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-@Composable
-private fun CampusSegment(label: Int, selected: Boolean, isFirst: Boolean, onClick: () -> Unit, modifier: Modifier) {
-    val scheme = MaterialTheme.colorScheme
-    val outer = 24.dp
-    val inner by animateDpAsState(if (selected) 24.dp else 8.dp, label = "inner")
-    val shape = if (isFirst) {
-        RoundedCornerShape(topStart = outer, bottomStart = outer, topEnd = inner, bottomEnd = inner)
-    } else {
-        RoundedCornerShape(topStart = inner, bottomStart = inner, topEnd = outer, bottomEnd = outer)
-    }
-    val finalShape = if (selected) RoundedCornerShape(24.dp) else shape
-    Button(
-        onClick = onClick,
-        modifier = modifier.height(40.dp).semantics { this.role = Role.RadioButton; this.selected = selected },
-        shape = finalShape,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = if (selected) scheme.primary else scheme.surfaceContainerHighest,
-            contentColor = if (selected) scheme.onPrimary else scheme.onSurface,
-        ),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
-    ) {
-        if (selected) {
-            Icon(HyuabotIcons.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-            androidx.compose.foundation.layout.Spacer(Modifier.size(8.dp))
-        }
-        Text(
-            stringResource(label),
-            style = MaterialTheme.typography.bodyLarge,
-        )
-    }
-}
-
-@Composable
-private fun ThemeBlock(theme: String?, onTheme: (String?) -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    val options = listOf<Pair<String?, Int>>(
-        null to R.string.theme_system,
-        "light" to R.string.theme_light,
-        "dark" to R.string.theme_dark,
-    )
-    val currentName = stringResource(options.first { it.first == theme }.second)
-    Surface(shape = settingsItemShape(false, false), color = scheme.surfaceContainerLowest, modifier = Modifier.fillMaxWidth()) {
+    var themeDialog by rememberSaveable { mutableStateOf(false) }
+    SettingsScaffold(
+        title = stringResource(R.string.setting_title),
+        onBack = actions.onBack,
+        backDescription = stringResource(R.string.setting_back_to_campus),
+    ) { inner ->
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                IconBadge(HyuabotIcons.Theme, IconTone.Primary)
-                Column(verticalArrangement = Arrangement.spacedBy(SettingsDimens.TitleGap)) {
-                    Text(stringResource(R.string.theme_settings), style = MaterialTheme.typography.bodyLarge)
-                    Text(currentName, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
-                }
-            }
-            Row(modifier = Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                options.forEach { (value, label) ->
-                    ThemeTile(value, stringResource(label), selected = value == theme, onClick = { onTheme(value) }, modifier = Modifier.weight(1f))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ThemeTile(value: String?, label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
-    val scheme = MaterialTheme.colorScheme
-    val light = Color(0xFFFFFFFF)
-    val dark = Color(0xFF1D2026)
-    val screenModifier = when (value) {
-        "light" -> Modifier.background(light)
-        "dark" -> Modifier.background(dark)
-        else -> Modifier.background(Brush.linearGradient(0.5f to light, 0.5f to dark))
-    }
-    val bar = if (value == "dark") Color(0xFFA5C8FF) else Color(0xFF0E4A84)
-    val line = if (value == "dark") Color(0xFF44474E) else Color(0xFFC4C6D0)
-    val outer by animateDpAsState(if (selected) 24.dp else 16.dp, label = "tileOuter")
-    val innerRadius by animateDpAsState(if (selected) 18.dp else 10.dp, label = "tileInner")
-    Column(
-        modifier = modifier.selectable(selected = selected, onClick = onClick, role = Role.RadioButton),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Box(modifier = Modifier.fillMaxWidth().aspectRatio(1f)) {
-        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .clip(RoundedCornerShape(outer))
-                .background(scheme.surfaceContainerHighest)
-                .then(
-                    if (selected) Modifier.androidBorder(scheme.primary, 2.dp, outer)
-                    else Modifier.androidBorder(scheme.outlineVariant, 1.dp, outer),
-                )
-                .padding(6.dp),
+                .padding(inner)
+                .verticalScroll(rememberScrollState()),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(RoundedCornerShape(innerRadius))
-                    .then(screenModifier)
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Box(Modifier.fillMaxWidth(0.6f).height(8.dp).clip(RoundedCornerShape(4.dp)).background(bar))
-                Box(Modifier.fillMaxWidth(0.85f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(line))
-                Box(Modifier.fillMaxWidth(0.5f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(line))
+            SectionHeader(stringResource(R.string.setting_campus_label))
+            CampusChoices(state.campusID, actions.onCampus)
+
+            SectionHeader(stringResource(R.string.setting_section_display))
+            SettingsCard {
+                ThemeRow(state.theme, onClick = { themeDialog = true })
+                StartScreenRow(state.startScreen, actions.onStartScreen)
+                LanguageRow(state.languageName, state.systemLanguageSettings, actions.onLanguage)
             }
-        }
-        if (selected) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .offset(x = 6.dp, y = (-6).dp)
-                    .size(24.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(scheme.primary),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(HyuabotIcons.Check, contentDescription = null, tint = scheme.onPrimary, modifier = Modifier.size(16.dp))
+
+            SectionHeader(stringResource(R.string.setting_section_privacy))
+            SettingsCard {
+                AnalyticsRow(state.analytics, actions.onAnalytics)
+                LinkRow(SettingIcons.ShieldCheck, stringResource(R.string.privacy_policy), actions.onPrivacy)
             }
+
+            SectionHeader(stringResource(R.string.setting_section_help))
+            SettingsCard {
+                LinkRow(SettingIcons.Help, stringResource(R.string.help), actions.onHelp, first = true)
+                ResetCoachmarkRow(actions.onResetCoachmarks)
+                SettingRow(
+                    icon = SettingIcons.Document,
+                    first = false,
+                    modifier = Modifier.clickable(role = Role.Button, onClick = actions.onLicenses),
+                ) { RowTitle(stringResource(R.string.open_source_licenses)) }
+            }
+
+            AppInfoFooter(state.versionName, actions.onVersionLongPress)
         }
-        }
-        Text(
-            label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (selected) scheme.primary else scheme.onSurfaceVariant,
-            fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Normal,
+    }
+    if (themeDialog) {
+        ThemeDialog(
+            current = state.theme,
+            onSelect = { themeDialog = false; actions.onTheme(it) },
+            onDismiss = { themeDialog = false },
         )
     }
 }
 
-private fun Modifier.androidBorder(color: Color, width: androidx.compose.ui.unit.Dp, radius: androidx.compose.ui.unit.Dp): Modifier =
-    this.then(Modifier.border(BorderStroke(width, color), RoundedCornerShape(radius)))
+@Composable
+private fun RowScope.RowTitle(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+}
+
+/** 서울 · ERICA 카드 2장 (한 줄 라디오 그룹). 글꼴이 크면 한 열. */
+@Composable
+private fun CampusChoices(campusID: Int, onCampus: (Int) -> Unit) {
+    val stacked = LocalDensity.current.fontScale >= STACK_FONT_SCALE
+    val seoul: @Composable (Modifier) -> Unit = { m ->
+        CampusChoiceCard(stringResource(R.string.campus_seoul), selected = campusID == 1, onClick = { onCampus(1) }, modifier = m)
+    }
+    val erica: @Composable (Modifier) -> Unit = { m ->
+        CampusChoiceCard(stringResource(R.string.campus_erica), selected = campusID == 2, onClick = { onCampus(2) }, modifier = m)
+    }
+    if (stacked) {
+        Column(
+            modifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth().selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            seoul(Modifier.fillMaxWidth())
+            erica(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(
+            modifier = Modifier.padding(horizontal = 20.dp).fillMaxWidth().height(IntrinsicSize.Max).selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            seoul(Modifier.weight(1f).fillMaxHeight())
+            erica(Modifier.weight(1f).fillMaxHeight())
+        }
+    }
+}
+
+/** 캠퍼스 카드: r16 · 패딩 16 · 최소 104. 선택 = brandTint + 안쪽 2 brand 테두리. */
+@Composable
+private fun CampusChoiceCard(name: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(16.dp)
+    // 선택 여부는 RadioButton 역할이 읽어 주므로 미선택 카드는 이름만 둔다('선택, 선택 안 됨'처럼 겹쳐 읽히지 않게).
+    val description = if (selected) stringResource(R.string.setting_campus_selected_description, name) else name
+    Column(
+        modifier = modifier
+            .heightIn(min = 104.dp)
+            .clip(shape)
+            .background(if (selected) LocalHyuabotColors.current.brandTint else scheme.surfaceContainerLow)
+            .then(if (selected) Modifier.border(2.dp, scheme.primary, shape) else Modifier)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = description }
+            .padding(16.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Icon(SettingIcons.GraduationCap, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(24.dp))
+            RadioMark(selected)
+        }
+        Spacer(Modifier.height(12.dp))
+        Text(name, style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+private val themeOptions = listOf<Pair<String?, Int>>(
+    null to R.string.theme_system,
+    "light" to R.string.theme_light,
+    "dark" to R.string.theme_dark,
+)
 
 @Composable
-private fun StartScreenRow(current: String, shape: androidx.compose.ui.graphics.Shape, onSelect: (String) -> Unit) {
+private fun ThemeRow(theme: String?, onClick: () -> Unit) {
+    val current = stringResource(themeOptions.firstOrNull { it.first == theme }?.second ?: R.string.theme_system)
+    val title = stringResource(R.string.theme_settings)
+    SettingRow(
+        icon = SettingIcons.Theme,
+        first = true,
+        tall = true,
+        modifier = Modifier
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) {
+                contentDescription = "$title, $current"
+                stateDescription = current
+            },
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(current, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** 테마 대화상자: 폭 = 화면 − 40·2 · r28 · popup · 고르면 바로 적용하고 닫힘. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ThemeDialog(current: String?, onSelect: (String?) -> Unit, onDismiss: () -> Unit) {
+    BasicAlertDialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(
+            modifier = Modifier.padding(horizontal = 40.dp).widthIn(max = 560.dp).fillMaxWidth(),
+            shape = RoundedCornerShape(28.dp),
+            color = LocalHyuabotColors.current.popup,
+            tonalElevation = 0.dp,
+            shadowElevation = 6.dp,
+        ) {
+            Column(modifier = Modifier.padding(vertical = 24.dp)) {
+                Text(
+                    stringResource(R.string.theme_settings),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp),
+                )
+                Column(modifier = Modifier.selectableGroup()) {
+                    themeOptions.forEach { (value, label) ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 56.dp)
+                                .selectable(selected = value == current, role = Role.RadioButton, onClick = { onSelect(value) })
+                                .padding(horizontal = 24.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        ) {
+                            RadioMark(value == current)
+                            Text(
+                                stringResource(label),
+                                style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 24.sp),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 8.dp),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    TextButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.heightIn(min = 40.dp),
+                        shape = RoundedCornerShape(20.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp),
+                    ) {
+                        Text(stringResource(R.string.setting_cancel), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private val startScreenOptions = listOf(
+    StartScreen.SHUTTLE to R.string.shuttle_bus,
+    StartScreen.BUS to R.string.tabbar_bus,
+    StartScreen.SUBWAY to R.string.subway,
+    StartScreen.CAFETERIA to R.string.cafeteria,
+)
+
+/** 첫 화면 행 + 행에 붙는 메뉴(폭 200 · r4 · 오른쪽 16 · 아래 12). */
+@Composable
+private fun StartScreenRow(current: String, onSelect: (String) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
-    val options = listOf(
-        StartScreen.SHUTTLE to R.string.shuttle_bus,
-        StartScreen.BUS to R.string.tabbar_bus,
-        StartScreen.SUBWAY to R.string.subway,
-        StartScreen.CAFETERIA to R.string.cafeteria,
-    )
-    val currentLabel = stringResource(options.firstOrNull { it.first == current }?.second ?: R.string.shuttle_bus)
-    Box {
-        SettingsRow(
-            icon = HyuabotIcons.Home,
-            tone = IconTone.Primary,
-            title = stringResource(R.string.setting_start_screen),
-            subtitle = currentLabel,
-            shape = shape,
-            onClick = { expanded = true },
-            trailing = { TrailingIcon(HyuabotIcons.UnfoldMore) },
-        )
+    var rowWidth by remember { mutableIntStateOf(0) }
+    val density = LocalDensity.current
+    val scheme = MaterialTheme.colorScheme
+    val currentLabel = stringResource(startScreenOptions.firstOrNull { it.first == current }?.second ?: R.string.shuttle_bus)
+    val title = stringResource(R.string.setting_start_screen)
+    Box(modifier = Modifier.onSizeChanged { rowWidth = it.width }) {
+        SettingRow(
+            icon = SettingIcons.Home,
+            first = false,
+            modifier = Modifier
+                .clickable(role = Role.Button, onClick = { expanded = true })
+                .semantics(mergeDescendants = true) {
+                    contentDescription = "$title, $currentLabel"
+                    stateDescription = currentLabel
+                },
+        ) {
+            RowTitle(title)
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(currentLabel, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant)
+                Icon(SettingIcons.ArrowDropDown, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+            }
+        }
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.width(200.dp),
+            modifier = Modifier.widthIn(min = 200.dp, max = 200.dp),
+            offset = DpOffset(x = with(density) { rowWidth.toDp() } - 16.dp - 200.dp, y = 12.dp),
+            shape = RoundedCornerShape(4.dp),
+            containerColor = LocalHyuabotColors.current.popup,
+            tonalElevation = 0.dp,
+            shadowElevation = 3.dp,
         ) {
-            options.forEach { (key, label) ->
-                val selected = key == current
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            stringResource(label),
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.Bold else null,
-                        )
-                    },
-                    leadingIcon = {
-                        Box(Modifier.size(24.dp)) {
-                            if (selected) Icon(HyuabotIcons.Check, contentDescription = null)
+            Column(Modifier.selectableGroup()) {
+                startScreenOptions.forEach { (key, label) ->
+                    val selected = key == current
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .selectable(selected = selected, role = Role.RadioButton, onClick = { expanded = false; onSelect(key) })
+                            .padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                            if (selected) Icon(SettingIcons.MenuCheck, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(20.dp))
                         }
-                    },
-                    onClick = { expanded = false; onSelect(key) },
-                    colors = androidx.compose.material3.MenuDefaults.itemColors(),
-                    modifier = Modifier
-                        .padding(horizontal = 4.dp)
-                        .height(44.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .then(if (selected) Modifier.background(MaterialTheme.colorScheme.primaryContainer) else Modifier),
-                )
+                        Text(stringResource(label), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun LanguageRow(languageName: String, system: Boolean, onClick: () -> Unit) {
+    val title = stringResource(R.string.language_settings)
+    val hint = stringResource(R.string.setting_open_in_system)
+    SettingRow(
+        icon = SettingIcons.Globe,
+        first = false,
+        modifier = Modifier
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = if (system) "$title, $languageName, $hint" else "$title, $languageName" },
+    ) {
+        RowTitle(title)
+        Text(languageName, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (system) ExternalMark()
+    }
+}
+
+@Composable
+private fun AnalyticsRow(checked: Boolean, onChange: (Boolean) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    SettingRow(
+        icon = SettingIcons.Analytics,
+        first = true,
+        tall = true,
+        modifier = Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(R.string.analytics_settings), style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(R.string.setting_analytics_summary), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            thumbContent = if (checked) {
+                { Icon(SettingIcons.SwitchCheck, contentDescription = null, modifier = Modifier.size(16.dp)) }
+            } else {
+                null
+            },
+            colors = SwitchDefaults.colors(
+                checkedTrackColor = scheme.primary,
+                checkedThumbColor = scheme.onPrimary,
+                checkedIconColor = scheme.primary,
+                checkedBorderColor = scheme.primary,
+                uncheckedTrackColor = scheme.surfaceContainerHighest,
+                uncheckedThumbColor = scheme.outline,
+                uncheckedBorderColor = scheme.outline,
+            ),
+        )
+    }
+}
+
+@Composable
+private fun LinkRow(icon: ImageVector, title: String, onClick: () -> Unit, first: Boolean = false) {
+    val hint = stringResource(R.string.setting_open_in_browser)
+    SettingRow(
+        icon = icon,
+        first = first,
+        modifier = Modifier
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = "$title, $hint" },
+    ) {
+        RowTitle(title)
+        ExternalMark()
+    }
+}
+
+@Composable
+private fun ResetCoachmarkRow(onClick: () -> Unit) {
+    SettingRow(
+        icon = SettingIcons.Sparkles,
+        first = false,
+        modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
+    ) {
+        RowTitle(stringResource(R.string.coachmark_reset_settings))
+        Text(
+            stringResource(R.string.setting_coachmark_reset_action),
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.primary,
+        )
     }
 }
 
@@ -442,7 +452,8 @@ private fun AppInfoFooter(version: String, onLongPress: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp)
+            .navigationBarsPadding()
+            .padding(start = 20.dp, end = 20.dp, top = 32.dp, bottom = 40.dp)
             .combinedClickable(onClick = {}, onLongClick = onLongPress),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -450,7 +461,7 @@ private fun AppInfoFooter(version: String, onLongPress: () -> Unit) {
         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleSmall)
         Text(
             stringResource(R.string.setting_version_format, version),
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(

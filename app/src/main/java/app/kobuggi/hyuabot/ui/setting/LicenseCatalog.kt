@@ -39,6 +39,7 @@ object LicenseCatalog {
         LibraryLicense("Material Components for Android", "1.14.0", LicenseKind.Apache, GOOGLE, "https://github.com/material-components/material-components-android"),
         // Kotlin · DI · 네트워크
         LibraryLicense("Kotlin Standard Library", "2.3.21", LicenseKind.Apache, "JetBrains s.r.o.", "https://github.com/JetBrains/kotlin"),
+        LibraryLicense("Kotlin Serialization JSON", "1.9.0", LicenseKind.Apache, "JetBrains s.r.o.", "https://github.com/Kotlin/kotlinx.serialization"),
         LibraryLicense("Hilt (Dagger)", "2.59.2", LicenseKind.Apache, GOOGLE, "https://github.com/google/dagger"),
         LibraryLicense("OkHttp", "5.4.0", LicenseKind.Apache, "Square, Inc.", "https://github.com/square/okhttp"),
         LibraryLicense("Gson", "2.14.0", LicenseKind.Apache, GOOGLE, "https://github.com/google/gson"),
@@ -76,4 +77,28 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         LicenseKind.Mit -> "Copyright (c) ${library.holder}\n\n$MIT_BODY"
         LicenseKind.Terms -> null
     }
+}
+
+/** 종류별로 묶은 목록 한 구역. */
+data class LicenseGroup(val kind: LicenseKind, val libraries: List<LibraryLicense>)
+
+/**
+ * 목록 화면의 묶음: 앞뒤 공백을 뺀 [query]가 이름에 (대소문자 무시) 들어 있는 것만 남기고,
+ * 종류는 [LicenseKind] 순서, 이름은 대소문자 무시 정렬이며, 결과가 없는 구역은 뺀다.
+ */
+fun groupLicenses(libraries: List<LibraryLicense>, query: String): List<LicenseGroup> {
+    val q = query.trim()
+    return LicenseKind.entries.mapNotNull { kind ->
+        val matches = libraries
+            .filter { it.kind == kind && (q.isEmpty() || it.name.contains(q, ignoreCase = true)) }
+            .sortedBy { it.name.lowercase() }
+        if (matches.isEmpty()) null else LicenseGroup(kind, matches)
+    }
+}
+
+/** 소스 행에 보이는 주소: `https://` · `http://` · 끝 `/` · `.git`을 뺀다. URL이 아니면 null(행 숨김). */
+fun displaySource(source: String): String? {
+    val trimmed = source.trim()
+    if (!trimmed.startsWith("https://") && !trimmed.startsWith("http://")) return null
+    return trimmed.removePrefix("https://").removePrefix("http://").trimEnd('/').removeSuffix(".git").trimEnd('/')
 }
