@@ -520,12 +520,6 @@
     <string name="campus_commuter_badge">NEW</string>
     <string name="campus_donate_external">KakaoPayへ移動</string>
     <string name="campus_support_title">サポートと設定</string>
-    <string name="map_search_guide">講義室を検索</string>
-    <string name="map_external_error">地図を開けるアプリがありません。</string>
-    <string name="map_current_location">現在地</string>
-    <string name="map_campus_center">キャンパス中心</string>
-    <string name="map_search_reset">検索結果をクリア</string>
-    <string name="map_location_permission_required">現在地を表示するには位置情報の権限が必要です。</string>
     <string name="map_current_location_error">現在地を取得できませんでした。</string>
     <string name="room_description_format">%1$s/%2$s号</string>
     <string name="reading_room_alarm_3_hour">3時間利用</string>
@@ -594,7 +588,6 @@
     <string name="bus_timetable_error">バス時刻表の読み込みに失敗しました。</string>
     <string name="cafeteria_error">学食情報の読み込みに失敗しました。</string>
     <string name="calendar_error">学事暦の読み込みに失敗しました。</string>
-    <string name="map_building_error">建物情報の読み込みに失敗しました。</string>
     <string name="shuttle_realtime_error">シャトルバス到着情報の読み込みに失敗しました。</string>
     <string name="shuttle_timetable_error">シャトルバス時刻表の読み込みに失敗しました。</string>
     <string name="shuttle_stop_info_error">シャトルバスのバス停情報の読み込みに失敗しました。</string>
@@ -909,4 +902,35 @@
     <plurals name="licenses_intro">
         <item quantity="other">HYUabotは以下の%1$d個のオープンソースソフトウェアを使用しています。項目をタップするとライセンス全文を表示できます。</item>
     </plurals>
+    <string name="map_back">戻る、キャンパス</string>
+    <string name="map_my_location">現在地へ移動</string>
+    <string name="map_cancel">キャンセル</string>
+    <string name="map_search_placeholder">建物名、講義室、号室で検索</string>
+    <string name="map_search_label">建物・講義室を検索</string>
+    <string name="map_search_clear">検索語を消去</string>
+    <string name="map_search_loading_a11y">建物情報を読み込み中</string>
+    <string name="map_list_title">地図に表示中の建物</string>
+    <string name="map_count_format">%1$d件</string>
+    <string name="map_sheet_expand">シートを開く</string>
+    <string name="map_sheet_collapse">シートを閉じる</string>
+    <string name="map_deselect">選択を解除</string>
+    <string name="map_show_all">すべての建物を表示</string>
+    <string name="map_guide_open">建物の案内を見る</string>
+    <string name="map_row_selected">%1$s、選択中</string>
+    <string name="map_section_building">建物</string>
+    <string name="map_section_room">講義室</string>
+    <string name="map_searching">検索中…</string>
+    <string name="map_result_building_a11y">%1$s、キャンパスの建物、地図で見る</string>
+    <string name="map_result_room_a11y">%1$s、地図で見る</string>
+    <string name="map_results_summary">建物%1$d件、講義室%2$d件</string>
+    <string name="map_empty_title">検索結果がありません</string>
+    <string name="map_empty_body">「%1$s」に一致する建物や講義室がありません。\n建物名や号室(例: 304)で検索してみてください。</string>
+    <string name="map_search_failed_title">検索できませんでした</string>
+    <string name="map_search_failed_body">ネットワーク接続を確認してから、もう一度検索してください。</string>
+    <string name="map_search_failed_action">もう一度検索</string>
+    <string name="map_guide_failed_title">案内ページを読み込めませんでした</string>
+    <string name="map_guide_failed_body">ネットワーク接続を確認してから、もう一度お試しください。</string>
+    <string name="map_guide_failed_action">再試行</string>
+    <string name="map_room_number_format">%1$s号室</string>
+    <string name="map_guide_loading_a11y">案内ページを読み込み中</string>
 </resources>

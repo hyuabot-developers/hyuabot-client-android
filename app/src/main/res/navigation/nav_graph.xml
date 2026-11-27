@@ -176,8 +176,7 @@
     <fragment
         android:id="@+id/mapFragment"
         android:name="app.kobuggi.hyuabot.ui.map.MapFragment"
-        android:label="지도"
-        tools:layout="@layout/fragment_map">
+        android:label="지도">
         <deepLink app:uri="hyuabot://map" />
         <deepLink app:uri="https://hyuabot.app/map" />
     </fragment>

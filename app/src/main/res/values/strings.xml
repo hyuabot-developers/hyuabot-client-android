@@ -591,12 +591,6 @@
     <string name="campus_commuter_badge">NEW</string>
     <string name="campus_donate_external">카카오페이로 이동</string>
     <string name="campus_support_title">지원 및 설정</string>
-    <string name="map_search_guide">강의실 검색</string>
-    <string name="map_external_error">지도를 열 수 있는 앱이 없습니다.</string>
-    <string name="map_current_location">현재 위치</string>
-    <string name="map_campus_center">캠퍼스 중심</string>
-    <string name="map_search_reset">검색 결과 초기화</string>
-    <string name="map_location_permission_required">현재 위치를 보려면 위치 권한이 필요합니다.</string>
     <string name="map_current_location_error">현재 위치를 가져오지 못했습니다.</string>
     <string name="room_description_format">%1$s/%2$s호</string>
     <string name="reading_room_alarm_3_hour">3시간 이용</string>
@@ -671,7 +665,6 @@
     <string name="bus_timetable_error">버스 시간표를 불러오는데 실패했습니다.</string>
     <string name="cafeteria_error">학식 정보를 불러오는데 실패했습니다.</string>
     <string name="calendar_error">학사 일정을 불러오는데 실패했습니다.</string>
-    <string name="map_building_error">건물 정보를 불러오는데 실패했습니다.</string>
     <string name="shuttle_realtime_error">셔틀버스 도착 정보를 불러오는데 실패했습니다.</string>
     <string name="shuttle_timetable_error">셔틀버스 시간표를 불러오는데 실패했습니다.</string>
     <string name="shuttle_stop_info_error">셔틀버스 정류장 정보를 불러오는데 실패했습니다.</string>
@@ -968,4 +961,35 @@
     <plurals name="licenses_intro">
         <item quantity="other">휴아봇은 아래 오픈소스 소프트웨어 %1$d개를 사용해요. 항목을 누르면 라이선스 전문을 볼 수 있어요.</item>
     </plurals>
+    <string name="map_back">뒤로, 캠퍼스</string>
+    <string name="map_my_location">내 위치로 이동</string>
+    <string name="map_cancel">취소</string>
+    <string name="map_search_placeholder">건물명, 강의실, 호수로 검색</string>
+    <string name="map_search_label">건물·강의실 검색</string>
+    <string name="map_search_clear">검색어 지우기</string>
+    <string name="map_search_loading_a11y">건물 정보를 불러오는 중</string>
+    <string name="map_list_title">지도에 보이는 건물</string>
+    <string name="map_count_format">%1$d곳</string>
+    <string name="map_sheet_expand">시트 펼치기</string>
+    <string name="map_sheet_collapse">시트 접기</string>
+    <string name="map_deselect">선택 해제</string>
+    <string name="map_show_all">전체 건물 보기</string>
+    <string name="map_guide_open">건물 안내 보기</string>
+    <string name="map_row_selected">%1$s, 선택됨</string>
+    <string name="map_section_building">건물</string>
+    <string name="map_section_room">강의실</string>
+    <string name="map_searching">검색 중…</string>
+    <string name="map_result_building_a11y">%1$s, 캠퍼스 건물, 지도에서 보기</string>
+    <string name="map_result_room_a11y">%1$s, 지도에서 보기</string>
+    <string name="map_results_summary">건물 %1$d곳, 강의실 %2$d곳</string>
+    <string name="map_empty_title">검색 결과가 없어요</string>
+    <string name="map_empty_body">‘%1$s’와 일치하는 건물이나 강의실이 없어요.\n건물명이나 호수(예: 304)로 검색해 보세요.</string>
+    <string name="map_search_failed_title">검색하지 못했어요</string>
+    <string name="map_search_failed_body">네트워크 연결을 확인한 뒤 다시 검색해 보세요.</string>
+    <string name="map_search_failed_action">다시 검색</string>
+    <string name="map_guide_failed_title">안내 페이지를 불러오지 못했어요</string>
+    <string name="map_guide_failed_body">네트워크 연결을 확인한 뒤 다시 시도해 주세요.</string>
+    <string name="map_guide_failed_action">다시 시도</string>
+    <string name="map_room_number_format">%1$s호</string>
+    <string name="map_guide_loading_a11y">안내 페이지를 불러오는 중</string>
 </resources>
