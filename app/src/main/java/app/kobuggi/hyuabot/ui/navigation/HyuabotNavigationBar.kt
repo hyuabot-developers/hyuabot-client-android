@@ -3,6 +3,8 @@ package app.kobuggi.hyuabot.ui.navigation
 import android.view.View
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -10,13 +12,17 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.ripple
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalDensity
@@ -57,7 +63,13 @@ fun HyuabotNavigationBar(
         TopLevelTab.entries.forEach { tab ->
             val isSelected = tab == selected
             val label = stringResource(tab.labelRes())
+            val interactionSource = remember { MutableInteractionSource() }
+            val pillShape = RoundedCornerShape(16.dp)
+            // The item's own ripple is bounded to its default indicator size, which differs from the 64×32 pill,
+            // so it is disabled here and the same interaction is drawn on the pill below.
+            CompositionLocalProvider(LocalRippleConfiguration provides null) {
             NavigationBarItem(
+                interactionSource = interactionSource,
                 selected = isSelected,
                 onClick = { if (isSelected) onReselect(tab) else onSelect(tab) },
                 icon = {
@@ -70,7 +82,9 @@ fun HyuabotNavigationBar(
                     Box(
                         modifier = Modifier
                             .requiredSize(width = 64.dp, height = 32.dp)
-                            .background(pill, RoundedCornerShape(16.dp)),
+                            .clip(pillShape)
+                            .background(pill)
+                            .indication(interactionSource, ripple()),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
@@ -89,6 +103,7 @@ fun HyuabotNavigationBar(
                     unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 ),
             )
+            }
         }
     }
     // Transparent View over the bar: the View-based coachmark overlay points at it.
