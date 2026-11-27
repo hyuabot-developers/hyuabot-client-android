@@ -534,7 +534,6 @@
     <string name="campus_map_title">Campus Map</string>
     <string name="campus_map_subtitle">Find buildings and classrooms</string>
     <string name="campus_reading_room_title">Reading Room</string>
-    <string name="campus_reading_room_subtitle">Seats and vacancy alerts</string>
     <string name="campus_calendar_title">Academic Calendar</string>
     <string name="campus_calendar_subtitle">View important academic dates</string>
     <string name="campus_contact_title">Campus Contacts</string>
@@ -552,8 +551,8 @@
     <string name="map_location_permission_required">Location permission is required to show your current location.</string>
     <string name="map_current_location_error">Could not get your current location.</string>
     <string name="room_description_format">Room %1$s/%2$s</string>
-    <string name="reading_room_alarm_3_hour">3-hour alarm</string>
-    <string name="reading_room_alarm_4_hour">4-hour alarm</string>
+    <string name="reading_room_alarm_3_hour">3 hours</string>
+    <string name="reading_room_alarm_4_hour">4 hours</string>
     <string name="reading_room_alarm_cancel">Cancel alarm</string>
     <string name="default_notification_channel_id">HYUabot Notification Channel ID</string>
     <string name="reading_room_noti_denied">Notifications disabled.</string>
@@ -891,14 +890,12 @@
     <string name="commuter_date_format">MMM d (E)</string>
 
     <!-- Reading room (Compose) -->
-    <string name="reading_room_status_updated">As of %1$s</string>
-    <string name="reading_room_status_loading">Loading seat status…</string>
-    <string name="reading_room_status_failed">Couldn\'t load seat status</string>
     <string name="reading_room_retry">Try again</string>
-    <string name="reading_room_refresh_a11y">Refresh seat status</string>
+    <string name="reading_room_back">Back, Campus</string>
+    <string name="reading_room_error_title">Couldn\'t load reading room info</string>
+    <string name="reading_room_error_body">Check your network connection and try again.</string>
     <string name="reading_room_alarm_title">End-of-session alert</string>
     <string name="reading_room_alarm_subtitle">We\'ll alert you 10 minutes before your time is up</string>
-    <string name="reading_room_alarm_group">Choose alert time</string>
     <string name="reading_room_alarm_at">Alert at %1$s</string>
     <string name="reading_room_alarm_detail_hours">%1$d-hour session · ends %2$s</string>
     <string name="reading_room_alarm_detail_end">Ends %1$s</string>
@@ -906,12 +903,10 @@
     <string name="reading_room_level_mid">Moderate</string>
     <string name="reading_room_level_busy">Busy</string>
     <string name="reading_room_level_full">Full</string>
-    <string name="reading_room_total_seats">%1$d seats total</string>
-    <string name="reading_room_seat_unit">seats</string>
     <string name="reading_room_row_accessibility">%1$s, %2$d of %3$d seats available, %4$s</string>
     <string name="reading_room_bell_on_a11y">Turn on empty seat alert for %1$s</string>
     <string name="reading_room_bell_off_a11y">Turn off empty seat alert for %1$s</string>
-    <string name="reading_room_notice">Tap the bell to be notified once when a seat opens up.</string>
+    <string name="reading_room_notice">Tap the bell to be notified when a seat opens up.</string>
     <string name="reading_room_snack_subscribed">Empty seat notification for %1$s is on.</string>
     <string name="reading_room_snack_unsubscribed">Empty seat notification for %1$s turns off.</string>
     <string name="reading_room_snack_alarm_scheduled">We\'ll send an end-of-session alert at %1$s.</string>

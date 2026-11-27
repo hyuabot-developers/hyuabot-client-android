@@ -30,6 +30,12 @@ class ReadingRoomLogicTest {
     }
 
     @Test
+    fun seatCountText() {
+        assertEquals("128/312", ReadingRoomLogic.seatCount(128, 312))
+        assertEquals("0/64", ReadingRoomLogic.seatCount(-2, 64))
+    }
+
+    @Test
     fun splitsNameAndFloor() {
         assertEquals("제1열람실" to "2층", ReadingRoomLogic.splitName("제1열람실[2층]"))
         assertEquals("노상일 HOLMZ" to "4층", ReadingRoomLogic.splitName("노상일 HOLMZ[4층]"))

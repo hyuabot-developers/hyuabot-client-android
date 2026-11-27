@@ -511,7 +511,6 @@
     <string name="campus_map_title">キャンパスマップ</string>
     <string name="campus_map_subtitle">建物や講義室の場所を検索</string>
     <string name="campus_reading_room_title">閲覧室</string>
-    <string name="campus_reading_room_subtitle">空席・空席通知</string>
     <string name="campus_calendar_title">学事暦</string>
     <string name="campus_calendar_subtitle">主な学事日程を一覧で確認</string>
     <string name="campus_contact_title">学内連絡先</string>
@@ -529,8 +528,8 @@
     <string name="map_location_permission_required">現在地を表示するには位置情報の権限が必要です。</string>
     <string name="map_current_location_error">現在地を取得できませんでした。</string>
     <string name="room_description_format">%1$s/%2$s号</string>
-    <string name="reading_room_alarm_3_hour">3時間後に通知</string>
-    <string name="reading_room_alarm_4_hour">4時間後に通知</string>
+    <string name="reading_room_alarm_3_hour">3時間利用</string>
+    <string name="reading_room_alarm_4_hour">4時間利用</string>
     <string name="reading_room_alarm_cancel">通知をキャンセル</string>
     <string name="default_notification_channel_id">HYUabot notification channel ID</string>
     <string name="reading_room_noti_denied">通知権限が拒否されました。</string>
@@ -847,14 +846,12 @@
     <string name="commuter_date_format">M月d日(E)</string>
 
     <!-- Reading room (Compose) -->
-    <string name="reading_room_status_updated">%1$s 時点</string>
-    <string name="reading_room_status_loading">座席状況を読み込み中…</string>
-    <string name="reading_room_status_failed">座席状況を読み込めませんでした</string>
     <string name="reading_room_retry">再試行</string>
-    <string name="reading_room_refresh_a11y">座席状況を更新</string>
+    <string name="reading_room_back">戻る、キャンパス</string>
+    <string name="reading_room_error_title">閲覧室の情報を読み込めませんでした</string>
+    <string name="reading_room_error_body">ネットワーク接続を確認してから、もう一度お試しください。</string>
     <string name="reading_room_alarm_title">利用終了通知</string>
     <string name="reading_room_alarm_subtitle">利用終了の10分前にお知らせします</string>
-    <string name="reading_room_alarm_group">通知時間を選択</string>
     <string name="reading_room_alarm_at">%1$sに通知</string>
     <string name="reading_room_alarm_detail_hours">%1$d時間利用 · %2$s終了予定</string>
     <string name="reading_room_alarm_detail_end">%1$s終了予定</string>
@@ -862,12 +859,10 @@
     <string name="reading_room_level_mid">普通</string>
     <string name="reading_room_level_busy">混雑</string>
     <string name="reading_room_level_full">満席</string>
-    <string name="reading_room_total_seats">全 %1$d 席</string>
-    <string name="reading_room_seat_unit">席</string>
     <string name="reading_room_row_accessibility">%1$s、残り%2$d席、全%3$d席、%4$s</string>
     <string name="reading_room_bell_on_a11y">%1$sの空席通知をオンにする</string>
     <string name="reading_room_bell_off_a11y">%1$sの空席通知をオフにする</string>
-    <string name="reading_room_notice">ベルを押すと、空席ができたときに一度お知らせします。</string>
+    <string name="reading_room_notice">ベルを押すと、空席ができたときにお知らせします。</string>
     <string name="reading_room_snack_subscribed">%1$sの空席通知が設定されました。</string>
     <string name="reading_room_snack_unsubscribed">%1$sの空席通知が解除されました。</string>
     <string name="reading_room_snack_alarm_scheduled">%1$sに利用終了通知をお送りします。</string>

@@ -582,7 +582,6 @@
     <string name="campus_map_title">캠퍼스 지도</string>
     <string name="campus_map_subtitle">건물과 강의실 위치 찾기</string>
     <string name="campus_reading_room_title">열람실</string>
-    <string name="campus_reading_room_subtitle">잔여 좌석·빈자리 알림</string>
     <string name="campus_calendar_title">학사일정</string>
     <string name="campus_calendar_subtitle">주요 학사일정 한눈에 보기</string>
     <string name="campus_contact_title">교내 연락처</string>
@@ -600,17 +599,17 @@
     <string name="map_location_permission_required">현재 위치를 보려면 위치 권한이 필요합니다.</string>
     <string name="map_current_location_error">현재 위치를 가져오지 못했습니다.</string>
     <string name="room_description_format">%1$s/%2$s호</string>
-    <string name="reading_room_alarm_3_hour">3시간 후 알림</string>
-    <string name="reading_room_alarm_4_hour">4시간 후 알림</string>
+    <string name="reading_room_alarm_3_hour">3시간 이용</string>
+    <string name="reading_room_alarm_4_hour">4시간 이용</string>
     <string name="reading_room_alarm_cancel">알림 취소</string>
     <string name="default_notification_channel_id">HYUabot notification channel ID</string>
-    <string name="reading_room_noti_denied">알림 권한이 거부되었습니다.</string>
+    <string name="reading_room_noti_denied">알림 권한이 꺼져 있어요.</string>
     <string name="notification_permission_disclosure_title">알림 권한 안내</string>
     <string name="shuttle_notification_permission_disclosure_message">셔틀버스 알람을 보내기 위해 알림 권한이 필요합니다. 알림을 허용하지 않아도 다른 기능은 계속 사용할 수 있습니다.</string>
     <string name="notification_permission_disclosure_allow">동의하고 알림 허용</string>
     <string name="notification_permission_disclosure_later">나중에</string>
-    <string name="reading_room_noti_on_error">열람실 알람 설정을 실패하였습니다.</string>
-    <string name="reading_room_noti_off_error">열람실 알람 해제를 실패하였습니다.</string>
+    <string name="reading_room_noti_on_error">열람실 알림을 설정하지 못했어요.</string>
+    <string name="reading_room_noti_off_error">열람실 알림을 해제하지 못했어요.</string>
     <string name="reading_room_noti_title">열람실 좌석 알림</string>
     <string name="reading_room_1">HOLMZ 열람석</string>
     <string name="reading_room_53">제1열람실[지하1층]</string>
@@ -906,14 +905,12 @@
     <string name="commuter_date_format">M월 d일(E)</string>
 
     <!-- Reading room (Compose) -->
-    <string name="reading_room_status_updated">%1$s 기준</string>
-    <string name="reading_room_status_loading">좌석 현황을 불러오는 중…</string>
-    <string name="reading_room_status_failed">좌석 현황을 불러오지 못했어요</string>
     <string name="reading_room_retry">다시 시도</string>
-    <string name="reading_room_refresh_a11y">좌석 현황 새로고침</string>
+    <string name="reading_room_back">뒤로, 캠퍼스</string>
+    <string name="reading_room_error_title">열람실 정보를 불러오지 못했어요</string>
+    <string name="reading_room_error_body">네트워크 연결을 확인한 뒤 다시 시도해 주세요.</string>
     <string name="reading_room_alarm_title">이용 종료 알림</string>
     <string name="reading_room_alarm_subtitle">이용 종료 10분 전에 알려드려요</string>
-    <string name="reading_room_alarm_group">알림 시간 선택</string>
     <string name="reading_room_alarm_at">%1$s에 알림</string>
     <string name="reading_room_alarm_detail_hours">%1$d시간 이용 · %2$s 종료 예정</string>
     <string name="reading_room_alarm_detail_end">%1$s 종료 예정</string>
@@ -921,14 +918,12 @@
     <string name="reading_room_level_mid">보통</string>
     <string name="reading_room_level_busy">혼잡</string>
     <string name="reading_room_level_full">만석</string>
-    <string name="reading_room_total_seats">전체 %1$d석</string>
-    <string name="reading_room_seat_unit">석</string>
     <string name="reading_room_row_accessibility">%1$s, 잔여 %2$d석, 전체 %3$d석, %4$s</string>
     <string name="reading_room_bell_on_a11y">%1$s 빈자리 알림 받기</string>
     <string name="reading_room_bell_off_a11y">%1$s 빈자리 알림 해제</string>
-    <string name="reading_room_notice">벨을 누르면 빈자리가 생길 때 한 번 알려드려요.</string>
-    <string name="reading_room_snack_subscribed">%1$s의 잔여 좌석 알림이 설정되었습니다.</string>
-    <string name="reading_room_snack_unsubscribed">%1$s의 잔여 좌석 알림이 해제되었습니다.</string>
+    <string name="reading_room_notice">벨을 누르면 빈자리가 생길 때 알려드려요.</string>
+    <string name="reading_room_snack_subscribed">%1$s의 빈자리 알림을 설정했어요.</string>
+    <string name="reading_room_snack_unsubscribed">%1$s의 빈자리 알림을 해제했어요.</string>
     <string name="reading_room_snack_alarm_scheduled">%1$s에 이용 종료 알림을 보내드려요.</string>
     <string name="reading_room_snack_alarm_cancelled">이용 종료 알림을 취소했어요.</string>
     <string name="reading_room_what_bell">%1$s 빈자리 알림</string>

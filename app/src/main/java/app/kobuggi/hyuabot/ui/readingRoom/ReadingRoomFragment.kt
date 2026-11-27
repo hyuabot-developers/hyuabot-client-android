@@ -59,6 +59,7 @@ class ReadingRoomFragment @Inject constructor() : Fragment() {
     private var awaitingExactAlarm = false
 
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        refreshNotificationState()
         val job = viewModel.state.value.job
         if (granted && job != null) {
             proceed(job)
@@ -109,20 +110,27 @@ class ReadingRoomFragment @Inject constructor() : Fragment() {
 
     override fun onResume() {
         super.onResume()
+        refreshNotificationState()
         if (!awaitingExactAlarm) return
         awaitingExactAlarm = false
         val job = viewModel.state.value.job as? ReadingRoomJob.Alarm
         if (job != null && canScheduleExactAlarms()) viewModel.scheduleAlarm(job.hours) else viewModel.setJob(null)
     }
 
-    /** 목록이 처음 보인 뒤 한 번만: 갱신 줄 → 첫 행 벨 → 이용 종료 알림 카드. */
+    /** 알림 권한이 꺼져 있는지 다시 확인한다. 설정 앱에 다녀오면 바로 반영된다 (픽스처는 고정값). */
+    private fun refreshNotificationState() {
+        if (viewModel.isFixture) return
+        viewModel.setNotificationsDenied(notificationAccess() == NotificationAccess.Denied)
+    }
+
+    /** 목록이 처음 보인 뒤 한 번만: 좌석 목록 → 첫 행 벨 → 이용 종료 알림 카드. */
     private fun scheduleCoachmark() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewModel.state.first { it.rooms.isNotEmpty() && it.sheet == null }
             delay(COACHMARK_DELAY_MS)
             showCoachmarkOnce(userPreferencesRepository, Coachmarks.READING_ROOM) {
                 listOfNotNull(
-                    anchors[ReadingRoomAnchor.Status]?.let { v ->
+                    anchors[ReadingRoomAnchor.List]?.let { v ->
                         CoachmarkStep({ v }, R.string.coachmark_reading_room_status_title, R.string.coachmark_reading_room_status_desc)
                     },
                     anchors[ReadingRoomAnchor.Bell]?.let { v ->
@@ -142,10 +150,12 @@ class ReadingRoomFragment @Inject constructor() : Fragment() {
         val actions = remember(viewModel) {
             ReadingRoomActions(
                 onBack = { findNavController().popBackStack() },
-                onCampus = { findNavController().navigate(R.id.settingFragment) },
                 onRefresh = {
                     AnalyticsManager.logSelect(AnalyticsItem.READING_ROOM_REFRESH)
                     viewModel.refresh(manual = true)
+                },
+                onOpenSettings = {
+                    openSettings(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, requireContext().packageName))
                 },
                 onRetry = { viewModel.refresh(manual = true) },
                 onBell = ::onBell,
@@ -231,6 +241,7 @@ class ReadingRoomFragment @Inject constructor() : Fragment() {
                         Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}")),
                     )
                 }
+                if (!awaitingExactAlarm) viewModel.setJob(null)
             }
         }
     }

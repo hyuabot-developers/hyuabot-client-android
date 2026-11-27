@@ -511,7 +511,6 @@
     <string name="campus_map_title">校园地图</string>
     <string name="campus_map_subtitle">查找建筑和教室位置</string>
     <string name="campus_reading_room_title">阅览室</string>
-    <string name="campus_reading_room_subtitle">剩余座位·空位提醒</string>
     <string name="campus_calendar_title">学事历</string>
     <string name="campus_calendar_subtitle">查看重要学事日程</string>
     <string name="campus_contact_title">校内联系方式</string>
@@ -529,8 +528,8 @@
     <string name="map_location_permission_required">需要位置权限才能显示当前位置。</string>
     <string name="map_current_location_error">无法获取当前位置。</string>
     <string name="room_description_format">%1$s/%2$s号</string>
-    <string name="reading_room_alarm_3_hour">3小时后提醒</string>
-    <string name="reading_room_alarm_4_hour">4小时后提醒</string>
+    <string name="reading_room_alarm_3_hour">使用3小时</string>
+    <string name="reading_room_alarm_4_hour">使用4小时</string>
     <string name="reading_room_alarm_cancel">取消提醒</string>
     <string name="default_notification_channel_id">HYUabot notification channel ID</string>
     <string name="reading_room_noti_denied">通知权限已拒绝。</string>
@@ -847,14 +846,12 @@
     <string name="commuter_date_format">M月d日(E)</string>
 
     <!-- Reading room (Compose) -->
-    <string name="reading_room_status_updated">截至 %1$s</string>
-    <string name="reading_room_status_loading">正在加载座位情况…</string>
-    <string name="reading_room_status_failed">无法加载座位情况</string>
     <string name="reading_room_retry">重试</string>
-    <string name="reading_room_refresh_a11y">刷新座位情况</string>
+    <string name="reading_room_back">返回，校园</string>
+    <string name="reading_room_error_title">无法加载阅览室信息</string>
+    <string name="reading_room_error_body">请检查网络连接后重试。</string>
     <string name="reading_room_alarm_title">使用结束提醒</string>
     <string name="reading_room_alarm_subtitle">将在使用结束前10分钟提醒你</string>
-    <string name="reading_room_alarm_group">选择提醒时间</string>
     <string name="reading_room_alarm_at">%1$s提醒</string>
     <string name="reading_room_alarm_detail_hours">使用%1$d小时 · 预计%2$s结束</string>
     <string name="reading_room_alarm_detail_end">预计%1$s结束</string>
@@ -862,12 +859,10 @@
     <string name="reading_room_level_mid">一般</string>
     <string name="reading_room_level_busy">拥挤</string>
     <string name="reading_room_level_full">已满</string>
-    <string name="reading_room_total_seats">共 %1$d 座</string>
-    <string name="reading_room_seat_unit">座</string>
     <string name="reading_room_row_accessibility">%1$s，剩余%2$d座，共%3$d座，%4$s</string>
     <string name="reading_room_bell_on_a11y">开启%1$s的空位提醒</string>
     <string name="reading_room_bell_off_a11y">关闭%1$s的空位提醒</string>
-    <string name="reading_room_notice">点按铃铛，有空位时会提醒你一次。</string>
+    <string name="reading_room_notice">点按铃铛，有空位时会提醒你。</string>
     <string name="reading_room_snack_subscribed">%1$s的空位通知已开启。</string>
     <string name="reading_room_snack_unsubscribed">%1$s的空位通知已关闭。</string>
     <string name="reading_room_snack_alarm_scheduled">将在%1$s发送使用结束提醒。</string>
