@@ -28,15 +28,7 @@
     <color name="switch_track_off">#39393D</color>
     <color name="switch_thumb">#FFFFFF</color>
     <color name="calendar_grid_line">#99545458</color>
-    <color name="calendar_selected_fill">#1A0A84FF</color>
     <color name="calendar_sunday">#FF453A</color>
-    <color name="calendar_saturday">#0A84FF</color>
-    <color name="calendar_category_blue">#0A84FF</color>
-    <color name="calendar_category_orange">#FF9F0A</color>
-    <color name="calendar_category_green">#30D158</color>
-    <color name="calendar_category_purple">#BF5AF2</color>
-    <color name="calendar_status_ongoing">#30D158</color>
-    <color name="calendar_status_upcoming">#FF9F0A</color>
     <color name="cafeteria_date_background">#3A3A3C</color>
     <color name="skeleton_placeholder">#2C2C2E</color>
     <color name="skeleton_placeholder_highlight">#3A3A3C</color>
