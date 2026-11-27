@@ -109,23 +109,23 @@ fun SettingScreen(state: SettingState, actions: SettingActions) {
                 .padding(inner)
                 .verticalScroll(rememberScrollState()),
         ) {
-            SectionHeader(stringResource(R.string.setting_campus_label))
+            SectionHeader(stringResource(R.string.setting_campus_label), cardInset = true)
             CampusChoices(state.campusID, actions.onCampus)
 
-            SectionHeader(stringResource(R.string.setting_section_display))
+            SectionHeader(stringResource(R.string.setting_section_display), cardInset = true)
             SettingsCard {
                 ThemeRow(state.theme, onClick = { themeDialog = true })
                 StartScreenRow(state.startScreen, actions.onStartScreen)
                 LanguageRow(state.languageName, state.systemLanguageSettings, actions.onLanguage)
             }
 
-            SectionHeader(stringResource(R.string.setting_section_privacy))
+            SectionHeader(stringResource(R.string.setting_section_privacy), cardInset = true)
             SettingsCard {
                 AnalyticsRow(state.analytics, actions.onAnalytics)
                 LinkRow(SettingIcons.ShieldCheck, stringResource(R.string.privacy_policy), actions.onPrivacy)
             }
 
-            SectionHeader(stringResource(R.string.setting_section_help))
+            SectionHeader(stringResource(R.string.setting_section_help), cardInset = true)
             SettingsCard {
                 LinkRow(SettingIcons.Help, stringResource(R.string.help), actions.onHelp, first = true)
                 ResetCoachmarkRow(actions.onResetCoachmarks)
