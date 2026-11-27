@@ -31,6 +31,7 @@ class MapMarkerBitmaps(context: Context, private val dark: Boolean) {
     private val bold = ResourcesCompat.getFont(context, R.font.godo_bold)
     private val glyphPath: Path = PathParser.createPathFromPathData(MapIcons.PIN_GLYPH_PATH)
     private val balloonPath: Path = PathParser.createPathFromPathData(MapIcons.PIN_BALLOON_PATH)
+    private val busPath: Path = PathParser.createPathFromPathData(BUS_GLYPH_PATH)
     private val cache = mutableMapOf<String, MarkerIcon>()
 
     // 풍선·글리프는 DevTokens(brand / on-brand) 리소스, 테두리·이름·halo는 시안의 지도 팔레트.
@@ -42,8 +43,12 @@ class MapMarkerBitmaps(context: Context, private val dark: Boolean) {
 
     fun clear() = cache.clear()
 
-    fun building(label: String, selected: Boolean): MarkerIcon =
-        cache.getOrPut("b:$selected:$label") { draw(selected, label, count = null) }
+    fun building(label: String, selected: Boolean, maxLabelDp: Float = 120f): MarkerIcon =
+        cache.getOrPut("b:$selected:$maxLabelDp:$label") { draw(selected, label, count = null, maxLabelDp = maxLabelDp) }
+
+    /** 정류장 핀: 동그란 풍선에 버스 그림. 중심이 위치이고, 이름은 아래에 붙는다. */
+    fun busStop(label: String, maxLabelDp: Float = 120f): MarkerIcon =
+        cache.getOrPut("s:$maxLabelDp:$label") { drawBusStop(label, maxLabelDp) }
 
     fun cluster(size: Int): MarkerIcon {
         val text = MapLogic.clusterLabel(size)
@@ -53,7 +58,7 @@ class MapMarkerBitmaps(context: Context, private val dark: Boolean) {
     private fun dp(value: Float) = value * metrics.density
     private fun sp(value: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, value, metrics)
 
-    private fun draw(selected: Boolean, label: String?, count: String?): MarkerIcon {
+    private fun draw(selected: Boolean, label: String?, count: String?, maxLabelDp: Float = 120f): MarkerIcon {
         val balloonW = dp(if (selected) 44f else 30f)
         val balloonH = dp(if (selected) 56f else 38f)
         // 시안 svg는 30×38 격자를 풍선 상자에 맞춰(meet) 그린다: 선택 핀은 44×56 → 배율 1.4667.
@@ -66,7 +71,7 @@ class MapMarkerBitmaps(context: Context, private val dark: Boolean) {
             textSize = sp(if (selected) 13f else 12f)
             color = labelColor
         }
-        val text = label?.let { ellipsize(it, labelPaint, dp(120f)) }
+        val text = label?.let { ellipsize(it, labelPaint, dp(maxLabelDp)) }
         val textWidth = text?.let { labelPaint.measureText(it) } ?: 0f
         val labelBand = if (text != null) dp(2f) + dp(14f) + halo else 0f
         val width = ceil(max(balloonW, textWidth + halo * 2) + pad * 2).toInt()
@@ -133,6 +138,65 @@ class MapMarkerBitmaps(context: Context, private val dark: Boolean) {
         return MarkerIcon(OverlayImage.fromBitmap(bitmap), tipY / height)
     }
 
+    private fun drawBusStop(label: String, maxLabelDp: Float): MarkerIcon {
+        val diameter = dp(28f)
+        val glyph = dp(17f)
+        val halo = dp(3f)
+        val pad = dp(3f)
+        val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = bold
+            textSize = sp(13f)
+            color = labelColor
+            textAlign = Paint.Align.CENTER
+        }
+        val text = ellipsize(label, labelPaint, dp(maxLabelDp))
+        val textWidth = labelPaint.measureText(text)
+        val labelBand = dp(2f) + dp(14f) + halo
+        val width = ceil(max(diameter, textWidth + halo * 2) + pad * 2).toInt()
+        val height = ceil(pad + diameter + labelBand + pad).toInt()
+        val bitmap = createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val cx = width / 2f
+        val cy = pad + diameter / 2f
+        val radius = diameter / 2f - dp(1.5f)
+        canvas.drawCircle(
+            cx,
+            cy,
+            radius,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = fillColor
+                setShadowLayer(dp(2f), 0f, dp(1f), Color.argb(71, 0, 0, 0))
+            },
+        )
+        canvas.drawCircle(
+            cx,
+            cy,
+            radius,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = edgeColor
+                style = Paint.Style.STROKE
+                strokeWidth = dp(1.5f)
+            },
+        )
+        val glyphScale = glyph / 24f
+        val matrix = Matrix().apply {
+            setScale(glyphScale, glyphScale)
+            postTranslate(cx - glyph / 2f, cy - glyph / 2f)
+        }
+        val bus = Path(busPath).apply { transform(matrix) }
+        canvas.drawPath(bus, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = glyphColor })
+        val baseline = pad + diameter + dp(2f) + dp(14f) - labelPaint.descent() / 2f
+        val haloPaint = Paint(labelPaint).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = halo
+            strokeJoin = Paint.Join.ROUND
+            color = haloColor
+        }
+        canvas.drawText(text, cx, baseline, haloPaint)
+        canvas.drawText(text, cx, baseline, labelPaint)
+        return MarkerIcon(OverlayImage.fromBitmap(bitmap), cy / height)
+    }
+
     private fun ellipsize(text: String, paint: Paint, maxWidth: Float): String {
         if (paint.measureText(text) <= maxWidth) return text
         var end = text.length
@@ -140,3 +204,10 @@ class MapMarkerBitmaps(context: Context, private val dark: Boolean) {
         return text.take(end) + "…"
     }
 }
+
+private const val BUS_GLYPH_PATH =
+    "M4,16c0,0.88 0.39,1.67 1,2.22V20c0,0.55 0.45,1 1,1h1c0.55,0 1,-0.45 1,-1v-1h8v1c0,0.55 0.45,1 1,1h1" +
+        "c0.55,0 1,-0.45 1,-1v-1.78c0.61,-0.55 1,-1.34 1,-2.22V6c0,-3.5 -3.58,-4 -8,-4s-8,0.5 -8,4v10z" +
+        "M7.5,17c-0.83,0 -1.5,-0.67 -1.5,-1.5S6.67,14 7.5,14s1.5,0.67 1.5,1.5S8.33,17 7.5,17z" +
+        "M16.5,17c-0.83,0 -1.5,-0.67 -1.5,-1.5s0.67,-1.5 1.5,-1.5 1.5,0.67 1.5,1.5 -0.67,1.5 -1.5,1.5z" +
+        "M18,11H6V6h12v5z"

@@ -8,7 +8,6 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.kobuggi.hyuabot.CommuterBusPageQuery
-import app.kobuggi.hyuabot.CommuterBusPeriodQuery
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.cache.normalized.FetchPolicy
 import com.apollographql.cache.normalized.fetchPolicy
@@ -18,7 +17,6 @@ import com.google.android.gms.tasks.CancellationTokenSource
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Clock
-import java.time.LocalDate
 import java.time.ZonedDateTime
 import javax.inject.Inject
 import kotlin.coroutines.resume
@@ -41,6 +39,8 @@ data class CommuterUiState(
     val routes: List<CommuterRoute> = emptyList(),
     val context: CommuterServiceContext? = null,
     val selection: CommuterSelection = CommuterSelection(),
+    /** 위치 권한이 허용돼 있는지. false면 위치 꺼짐 안내를 보여 준다(운행일만). */
+    val locationGranted: Boolean = false,
     /** 디버그 픽스처가 열어 둔 지도 시트 정류장. */
     val sheetStop: CommuterStop? = null,
 ) {
@@ -66,9 +66,8 @@ class CommuterViewModel @Inject constructor(
         if (isDebug && fixtureQuery != null) {
             val f = CommuterFixture.parse(fixtureQuery).also { fixture = it }
             val sheetStop = f.sheetIndex?.let { i ->
-                val dir = f.selection.direction ?: CommuterLogic.autoDirection(f.nowMinutes)
                 val model = CommuterLogic.makeModel(f.routes, f.context, f.selection)
-                f.routes.firstOrNull { it.name == model.selectedRouteName && it.direction == dir }?.stops?.getOrNull(i)
+                f.routes.firstOrNull { it.name == model.selectedRouteName }?.stops?.getOrNull(i)
             }
             _state.value = when {
                 f.error -> CommuterUiState(load = CommuterLoad.Idle, failed = true)
@@ -76,6 +75,7 @@ class CommuterViewModel @Inject constructor(
                 else -> CommuterUiState(
                     load = if (f.loading == "refresh") CommuterLoad.Refresh else CommuterLoad.Idle,
                     routes = f.routes, context = f.context, selection = f.selection, sheetStop = sheetStop,
+                    locationGranted = f.location != null,
                 )
             }
             return
@@ -120,46 +120,28 @@ class CommuterViewModel @Inject constructor(
                 },
                 korean,
             )
-            val period = data.shuttle.period
-            val periodEnd = period?.end?.let(CommuterLogic::periodBoundaryDay)
-            val nextRun = if (period?.type == "semester") null else resolveNextSemesterDay(periodEnd)
             val context = CommuterServiceContext(
                 date = today,
                 nowMinutes = now.hour * 60 + now.minute,
-                periodType = period?.type,
-                periodEndDay = periodEnd,
+                periodType = data.shuttle.period?.type,
                 holidayType = data.shuttle.holiday?.type,
-                nextRunDay = nextRun,
                 userLocation = location.await(),
             )
-            _state.update { it.copy(load = CommuterLoad.Idle, failed = false, routes = routes, context = context) }
-        }
-    }
-
-    /** 방학·계절학기면 기간 끝 다음 날을 최대 4번 따라가 다음 학기 시작일(주말이면 다음 평일)을 찾는다. */
-    private suspend fun resolveNextSemesterDay(periodEnd: LocalDate?): LocalDate? {
-        var boundary = periodEnd
-        repeat(4) {
-            val next = boundary?.plusDays(1) ?: return null
-            val response = try {
-                apolloClient.query(CommuterBusPeriodQuery(next)).fetchPolicy(FetchPolicy.NetworkOnly).execute()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                return null
+            _state.update {
+                it.copy(load = CommuterLoad.Idle, failed = false, routes = routes, context = context, locationGranted = hasLocationPermission())
             }
-            val period = response.data?.shuttle?.period ?: return null
-            if (period.type == "semester") {
-                return CommuterLogic.firstWeekday(CommuterLogic.periodBoundaryDay(period.start))
-            }
-            boundary = CommuterLogic.periodBoundaryDay(period.end)
         }
-        return null
     }
 
     /** 화면이 보이는 동안 60초마다, 그리고 다시 앞으로 올 때 부른다. 날짜가 바뀌면 다시 불러온다. */
     fun tick() {
         if (fixture != null) return
+        val granted = hasLocationPermission()
+        if (granted != _state.value.locationGranted) {
+            _state.update { it.copy(locationGranted = granted) }
+            // 설정에서 권한을 켜고 돌아오면 위치를 다시 받는다.
+            if (granted) refreshLocation()
+        }
         val context = _state.value.context ?: return
         val now = ZonedDateTime.now(clock)
         if (now.toLocalDate() != context.date) {
@@ -176,22 +158,11 @@ class CommuterViewModel @Inject constructor(
         viewModelScope.launch {
             val point = currentLocation() ?: return@launch
             loadJob?.join() // 진행 중인 불러오기가 끝난 뒤에 적용해야 덮어쓰이지 않는다
-            _state.update { s -> s.context?.let { s.copy(context = it.copy(userLocation = point)) } ?: s }
+            _state.update { s -> s.context?.let { s.copy(context = it.copy(userLocation = point), locationGranted = true) } ?: s }
         }
     }
 
-    fun selectDirection(direction: CommuterDirection) {
-        val s = _state.value
-        val model = s.model ?: return
-        val route = if (direction == model.autoDirection) model.autoRouteName
-        else s.routes.firstOrNull { it.direction == direction }?.name
-        _state.update { it.copy(selection = CommuterSelection(direction, route)) }
-    }
-
-    fun selectRoute(name: String) {
-        val model = _state.value.model ?: return
-        _state.update { it.copy(selection = CommuterSelection(model.selectedDirection, name)) }
-    }
+    fun selectRoute(name: String) = _state.update { it.copy(selection = CommuterSelection(name)) }
 
     fun resetToNearest() = _state.update { it.copy(selection = CommuterSelection()) }
 
@@ -201,12 +172,14 @@ class CommuterViewModel @Inject constructor(
 
     fun openSheet(stop: CommuterStop) = _state.update { it.copy(sheetStop = stop) }
 
-    @SuppressLint("MissingPermission")
-    private suspend fun currentLocation(): GeoPoint? {
-        val granted = listOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION).any {
+    private fun hasLocationPermission() =
+        listOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION).any {
             ContextCompat.checkSelfPermission(appContext, it) == PackageManager.PERMISSION_GRANTED
         }
-        if (!granted) return null
+
+    @SuppressLint("MissingPermission")
+    private suspend fun currentLocation(): GeoPoint? {
+        if (!hasLocationPermission()) return null
         val client = LocationServices.getFusedLocationProviderClient(appContext)
         return withTimeoutOrNull(4_000) {
             suspendCancellableCoroutine { continuation ->

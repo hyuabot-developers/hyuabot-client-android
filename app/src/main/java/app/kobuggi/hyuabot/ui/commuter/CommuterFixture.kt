@@ -5,14 +5,13 @@ import java.time.LocalDate
 /**
  * 디버그 전용 픽스처 (iOS CommuterDebugFixture와 같은 역할). 시각·위치·기간을 고정해 디자인 보드의 상태를 그대로 재현한다.
  * `hyuabot://debug/commuter?now=06:38&lat=..&lng=..&period=semester&holiday=none&loading=first&error=1&dir=to&route=4&expanded=1&sheet=3`
+ * dir=는 그 방향의 내 근처(없으면 첫) 노선을 고르고, route=는 노선을 직접 고른다.
  */
 data class CommuterFixture(
     val date: LocalDate,
     val nowMinutes: Int,
     val periodType: String,
-    val periodEnd: LocalDate?,
     val holidayType: String?,
-    val nextRun: LocalDate?,
     val location: GeoPoint?,
     val loading: String,
     val error: Boolean,
@@ -22,7 +21,7 @@ data class CommuterFixture(
     val routes: List<CommuterRoute> get() = SAMPLE_ROUTES
 
     val context: CommuterServiceContext
-        get() = CommuterServiceContext(date, nowMinutes, periodType, periodEnd, holidayType, nextRun, location)
+        get() = CommuterServiceContext(date, nowMinutes, periodType, holidayType = holidayType, userLocation = location)
 
     companion object {
         fun parse(query: String?): CommuterFixture {
@@ -36,17 +35,22 @@ data class CommuterFixture(
                 "from" -> CommuterDirection.FromCampus
                 else -> null
             }
+            val date = params["date"]?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: LocalDate.of(2026, 11, 9)
+            val now = params["now"]?.let { CommuterLogic.minutes(it) } ?: (6 * 60 + 38)
+            val period = params["period"] ?: "semester"
+            val holiday = params["holiday"]?.takeIf { it != "none" }
+            val location = if (noLocation) null else GeoPoint(lat ?: 37.5162, lng ?: 127.0998)
+            val route = params["route"]?.takeIf { it.isNotEmpty() }
+                ?: direction?.let { CommuterLogic.routeFor(SAMPLE_ROUTES, CommuterServiceContext(date, now, period, holidayType = holiday, userLocation = location), it) }
             return CommuterFixture(
-                date = params["date"]?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: LocalDate.of(2026, 11, 9),
-                nowMinutes = params["now"]?.let { CommuterLogic.minutes(it) } ?: (6 * 60 + 38),
-                periodType = params["period"] ?: "semester",
-                periodEnd = params["periodEnd"]?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: LocalDate.of(2026, 12, 21),
-                holidayType = params["holiday"]?.takeIf { it != "none" },
-                nextRun = params["nextRun"]?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
-                location = if (noLocation) null else GeoPoint(lat ?: 37.5162, lng ?: 127.0998),
+                date = date,
+                nowMinutes = now,
+                periodType = period,
+                holidayType = holiday,
+                location = location,
                 loading = params["loading"] ?: "none",
                 error = params["error"] == "1",
-                selection = CommuterSelection(direction, params["route"]?.takeIf { it.isNotEmpty() }, params["expanded"] == "1"),
+                selection = CommuterSelection(route, params["expanded"] == "1"),
                 sheetIndex = params["sheet"]?.toIntOrNull(),
             )
         }
