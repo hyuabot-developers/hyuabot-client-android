@@ -580,7 +580,7 @@ private fun ListHeader(state: CalendarUiState, count: Int, locale: Locale, onCle
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = CalendarDimens.Gutter, end = CalendarDimens.Gutter - if (selected != null) 12.dp else 0.dp, top = 12.dp, bottom = 8.dp)
+            .padding(start = CalendarDimens.Gutter, end = CalendarDimens.Gutter - if (selected != null) 12.dp else 0.dp, top = 12.dp, bottom = 6.dp)
             .heightIn(min = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

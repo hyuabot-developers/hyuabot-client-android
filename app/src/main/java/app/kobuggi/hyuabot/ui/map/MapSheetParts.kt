@@ -234,12 +234,12 @@ internal fun MapRow(
     }
 }
 
-/** 목록 머리: 왼쪽 제목, 오른쪽 'n곳'. 위 8 · 좌우 20 · 아래 8. */
+/** 목록 머리: 왼쪽 제목, 오른쪽 'n곳'. 위 8 · 좌우 20 · 아래 6. */
 @Composable
 internal fun MapSectionHeader(title: String, count: Int?, modifier: Modifier = Modifier, topPadding: Dp = 8.dp) {
     val color = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
-        modifier = modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = topPadding, bottom = 8.dp),
+        modifier = modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = topPadding, bottom = 6.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {

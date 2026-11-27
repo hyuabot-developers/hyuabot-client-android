@@ -406,7 +406,7 @@ private fun QuickReplyHeader() {
         stringResource(R.string.inquiry_quick_reply_header),
         style = MaterialTheme.typography.bodyLarge.sized(13, 18, bold = true, spacing = 0.26f),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 8.dp).semantics { heading() },
+        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 6.dp).semantics { heading() },
     )
 }
 

@@ -32,20 +32,19 @@ import androidx.compose.ui.unit.em
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
 
 /**
- * 섹션 머리: 13/18 B · 자간 0.02em · secondary (위 28 · 아래 8).
- * 좌우 기본 20. 카드 위에 놓는 머리는 [cardInset]=true 로 카드 모서리 곡선 안쪽(12)만큼 더 들여 32, 아래 간격은 6.
+ * 섹션 머리: 13/18 B · 자간 0.02em · secondary (위 28 · 아래 6).
+ * 좌우 기본 20. 카드 위에 놓는 머리는 [cardInset]=true 로 카드 모서리 곡선 안쪽(12)만큼 더 들여 32.
  */
 @Composable
 internal fun SectionHeader(title: String, modifier: Modifier = Modifier, cardInset: Boolean = false) {
     val side = if (cardInset) 32.dp else 20.dp
-    val bottom = if (cardInset) 6.dp else 8.dp
     Text(
         title,
         style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.02.em),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = side, end = side, top = 28.dp, bottom = bottom)
+            .padding(start = side, end = side, top = 28.dp, bottom = 6.dp)
             .semantics { heading() },
     )
 }

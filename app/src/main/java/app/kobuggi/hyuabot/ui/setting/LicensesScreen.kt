@@ -151,7 +151,7 @@ private fun LicenseGroupHeader(name: String, count: Int) {
     val bold = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.02.em)
     Column(modifier = Modifier.padding(top = 28.dp)) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 6.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -287,7 +287,7 @@ fun LicenseDetailScreen(library: LibraryLicense, onBack: () -> Unit) {
                 }
             }
             if (text != null) {
-                SectionHeader(stringResource(R.string.licenses_full_text_header, library.kind.title))
+                SectionHeader(stringResource(R.string.licenses_full_text_header, library.kind.title), cardInset = true)
                 val body = if (isSystemInDarkTheme()) Color(0xFFD1D1D6) else Color(0xFF2E343B)
                 Box(
                     modifier = Modifier

@@ -464,7 +464,7 @@ private fun StatusLine(sync: ContactSync) {
     }
 }
 
-/** 섹션 머리: 13/18 굵게 자간 0.02em · 오른쪽 'n개' (첫 섹션 위 20, 이후 28 · 좌우 20 · 아래 8). */
+/** 섹션 머리: 13/18 굵게 자간 0.02em · 오른쪽 'n개' (첫 섹션 위 20, 이후 28 · 좌우 20 · 아래 6). */
 @Composable
 private fun SectionHeader(section: ContactSection, first: Boolean) {
     val scheme = MaterialTheme.colorScheme
@@ -472,7 +472,7 @@ private fun SectionHeader(section: ContactSection, first: Boolean) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = ContactDimens.Gutter, end = ContactDimens.Gutter, top = if (first) 20.dp else 28.dp, bottom = 8.dp),
+            .padding(start = ContactDimens.Gutter, end = ContactDimens.Gutter, top = if (first) 20.dp else 28.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
