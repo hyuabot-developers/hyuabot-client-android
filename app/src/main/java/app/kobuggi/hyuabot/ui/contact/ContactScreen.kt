@@ -472,7 +472,7 @@ private fun SectionHeader(section: ContactSection, first: Boolean) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = ContactDimens.Gutter, end = ContactDimens.Gutter, top = if (first) 20.dp else 28.dp, bottom = 6.dp),
+            .padding(start = ContactDimens.Gutter, end = ContactDimens.Gutter, top = if (first) 20.dp else 16.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {

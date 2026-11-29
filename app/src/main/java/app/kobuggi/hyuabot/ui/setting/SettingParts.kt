@@ -44,7 +44,7 @@ internal fun SectionHeader(title: String, modifier: Modifier = Modifier, cardIns
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = side, end = side, top = 28.dp, bottom = 6.dp)
+            .padding(start = side, end = side, top = 16.dp, bottom = 6.dp)
             .semantics { heading() },
     )
 }

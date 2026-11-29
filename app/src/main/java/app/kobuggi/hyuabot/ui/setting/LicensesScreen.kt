@@ -149,7 +149,7 @@ private fun LicenseSearchField(query: String, onQuery: (String) -> Unit) {
 private fun LicenseGroupHeader(name: String, count: Int) {
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant
     val bold = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.02.em)
-    Column(modifier = Modifier.padding(top = 28.dp)) {
+    Column(modifier = Modifier.padding(top = 16.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 6.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
