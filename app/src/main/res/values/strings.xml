@@ -980,7 +980,7 @@
     <string name="licenses_group_count">%1$d개</string>
     <string name="licenses_row_description">%1$s, 버전 %2$s, %3$s</string>
     <string name="licenses_source_description">소스 저장소 %1$s, 버전 %2$s, 브라우저에서 열기</string>
-    <string name="licenses_source_subtitle">소스 저장소 · v%1$s</string>
+    <string name="licenses_source_subtitle">소스 저장소 · v%1$s · %2$s</string>
     <string name="licenses_full_text_header">라이선스 전문 · %1$s</string>
     <string name="birthday_hero">오늘(12/12)은 개발자의 생일이에요.</string>
     <string name="birthday_body">20대의 첫 생일에 시작한 휴아봇이 30대를 앞둔 지금도 사랑받고 있어 정말 행복해요.\n남은 %1$d년 잘 마무리하시고 늘 건강하세요.</string>

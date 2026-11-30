@@ -965,7 +965,7 @@
     <string name="licenses_group_count">%1$d</string>
     <string name="licenses_row_description">%1$s, version %2$s, %3$s</string>
     <string name="licenses_source_description">Source repository %1$s, version %2$s, opens in browser</string>
-    <string name="licenses_source_subtitle">Source repository · v%1$s</string>
+    <string name="licenses_source_subtitle">Source repository · v%1$s · %2$s</string>
     <string name="licenses_full_text_header">Full license text · %1$s</string>
     <string name="birthday_hero">Today (12/12) is the developer\'s birthday.</string>
     <string name="birthday_body">HYUabot began on my first birthday in my twenties, and I\'m so happy it is still loved as I approach my thirties.\nPlease finish the rest of %1$d well and stay healthy.</string>

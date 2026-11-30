@@ -921,7 +921,7 @@
     <string name="licenses_group_count">%1$d件</string>
     <string name="licenses_row_description">%1$s、バージョン %2$s、%3$s</string>
     <string name="licenses_source_description">ソースリポジトリ %1$s、バージョン %2$s、ブラウザで開く</string>
-    <string name="licenses_source_subtitle">ソースリポジトリ · v%1$s</string>
+    <string name="licenses_source_subtitle">ソースリポジトリ · v%1$s · %2$s</string>
     <string name="licenses_full_text_header">ライセンス全文 · %1$s</string>
     <string name="birthday_hero">今日(12/12)は開発者の誕生日です。</string>
     <string name="birthday_body">20代の最初の誕生日に始めたHYUabotが、30代を目前にした今も愛されていて本当に幸せです。\n残りの%1$d年も良い締めくくりをして、いつもお元気でお過ごしください。</string>
