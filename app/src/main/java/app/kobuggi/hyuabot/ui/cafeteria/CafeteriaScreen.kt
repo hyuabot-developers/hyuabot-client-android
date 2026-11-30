@@ -167,7 +167,7 @@ fun CafeteriaScreen(state: CafeteriaUiState, actions: CafeteriaActions, modifier
                 CafeteriaLoad.Failed -> item(key = "failed", contentType = CafeteriaItem.Failed) { CafeteriaFailedBlock(actions.onRetry) }
                 is CafeteriaLoad.Ready -> if (emptyState != null) {
                     item(key = "empty", contentType = CafeteriaItem.Empty) {
-                        CafeteriaEmptyBlock(emptyState, state.date, mealTitle, fullDate, actions.onSelectMeal, actions.onPickDate)
+                        CafeteriaEmptyBlock(emptyState, state.date, mealTitle, actions.onSelectMeal, actions.onPickDate)
                     }
                 } else {
                     itemsIndexed(cards, key = { _, card -> card.seq }, contentType = { _, _ -> CafeteriaItem.Card }) { index, card ->

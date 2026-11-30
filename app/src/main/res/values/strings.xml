@@ -1007,7 +1007,6 @@
     <string name="cafeteria_empty_meal_body">이 날 %1$s을 운영하는 식당이 없어요.</string>
     <string name="cafeteria_empty_meal_action">%1$s 메뉴 보기</string>
     <string name="cafeteria_empty_day_title">등록된 메뉴가 없어요</string>
-    <string name="cafeteria_empty_day_body">%1$s에는 식당에서 올린 메뉴가 없어요. 주말·공휴일에는 일부 식당만 운영해요.</string>
     <string name="cafeteria_empty_day_action">다음 날 메뉴 보기</string>
     <string name="cafeteria_error_title">학식 메뉴를 불러오지 못했어요</string>
     <string name="cafeteria_error_body">네트워크 연결을 확인한 뒤 다시 시도해 주세요.</string>

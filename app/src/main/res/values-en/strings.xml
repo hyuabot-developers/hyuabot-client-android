@@ -993,7 +993,6 @@
     <string name="cafeteria_empty_meal_body">No cafeteria serves %1$s on this day.</string>
     <string name="cafeteria_empty_meal_action">See %1$s menu</string>
     <string name="cafeteria_empty_day_title">No menus yet</string>
-    <string name="cafeteria_empty_day_body">No cafeteria posted a menu for %1$s. Only some cafeterias open on weekends and holidays.</string>
     <string name="cafeteria_empty_day_action">See next day\'s menu</string>
     <string name="cafeteria_error_title">Couldn\'t load the cafeteria menu</string>
     <string name="cafeteria_error_body">Check your network connection and try again.</string>

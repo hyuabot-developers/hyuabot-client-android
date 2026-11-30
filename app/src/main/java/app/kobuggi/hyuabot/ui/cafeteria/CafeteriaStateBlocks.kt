@@ -37,19 +37,18 @@ internal fun CafeteriaEmptyBlock(
     empty: CafeteriaEmptyState,
     date: LocalDate,
     mealTitle: String,
-    fullDate: String,
     onSelectMeal: (MealPeriod) -> Unit,
     onPickDate: (LocalDate) -> Unit,
 ) {
     val (title, body, action) = when (empty) {
-        is CafeteriaEmptyState.NoMenusForMeal -> Triple(
+        is CafeteriaEmptyState.NoMenusForMeal -> Triple<String, String?, String>(
             stringResource(R.string.cafeteria_empty_meal_title, mealTitle),
             stringResource(R.string.cafeteria_empty_meal_body, mealTitle),
             stringResource(R.string.cafeteria_empty_meal_action, stringResource(empty.alternative.labelRes)),
         )
         CafeteriaEmptyState.NoMenusForDay -> Triple(
             stringResource(R.string.cafeteria_empty_day_title),
-            stringResource(R.string.cafeteria_empty_day_body, fullDate),
+            null,
             stringResource(R.string.cafeteria_empty_day_action),
         )
     }

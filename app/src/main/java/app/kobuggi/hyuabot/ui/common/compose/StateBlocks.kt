@@ -116,7 +116,7 @@ fun SectionHeading(title: String, modifier: Modifier = Modifier, gap: Dp = 16.dp
 fun MessageBlock(
     icon: ImageVector,
     title: String,
-    body: String,
+    body: String?,
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
     onAction: () -> Unit = {},
@@ -136,13 +136,15 @@ fun MessageBlock(
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = titleGap).semantics { heading() },
         )
-        Text(
-            body,
-            style = if (fullLine) bodyStyle.fullLine() else bodyStyle,
-            color = scheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = bodyGap),
-        )
+        if (body != null) {
+            Text(
+                body,
+                style = if (fullLine) bodyStyle.fullLine() else bodyStyle,
+                color = scheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = bodyGap),
+            )
+        }
         if (actionLabel != null) {
             OutlinedButton(
                 onClick = onAction,

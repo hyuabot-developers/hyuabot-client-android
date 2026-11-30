@@ -948,7 +948,6 @@
     <string name="cafeteria_empty_meal_body">この日に%1$sを営業する食堂はありません。</string>
     <string name="cafeteria_empty_meal_action">%1$sのメニューを見る</string>
     <string name="cafeteria_empty_day_title">登録されたメニューはありません</string>
-    <string name="cafeteria_empty_day_body">%1$sに食堂が掲載したメニューはありません。週末・祝日は一部の食堂のみ営業します。</string>
     <string name="cafeteria_empty_day_action">翌日のメニューを見る</string>
     <string name="cafeteria_error_title">学食メニューを読み込めませんでした</string>
     <string name="cafeteria_error_body">ネットワーク接続を確認して、もう一度お試しください。</string>
