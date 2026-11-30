@@ -41,7 +41,7 @@ data class BusTimetableRoute(
 data class SubwayTimetableRoute(val stationID: String = "K449", val heading: String = "up")
 
 @Serializable
-data class CafeteriaRoute(val tab: String = "")
+data class CafeteriaRoute(val tab: String = "", val fixture: String = "")
 
 @Serializable
 data class CampusRoute(val fixture: String = "")
@@ -53,7 +53,13 @@ data class CommuterRoute(val fixture: String = "")
 data class ReadingRoomRoute(val fixture: String = "")
 
 @Serializable
-data class MapRoute(val fixture: String = "", val focusOffice: Boolean = false)
+data class MapRoute(
+    val fixture: String = "",
+    val focusOffice: Boolean = false,
+    val focusName: String = "",
+    val focusLat: Double = 0.0,
+    val focusLng: Double = 0.0,
+)
 
 @Serializable
 data class CalendarRoute(val fixture: String = "")

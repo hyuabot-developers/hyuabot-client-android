@@ -146,11 +146,17 @@ object AppNavigator {
         R.id.subwayTimetableFragment -> SubwayTimetableRoute(
             args.getString("stationID") ?: "K449", args.getString("heading") ?: "up",
         )
-        R.id.cafeteriaFragment -> CafeteriaRoute(args.getString("tab").orEmpty())
+        R.id.cafeteriaFragment -> CafeteriaRoute(args.getString("tab").orEmpty(), args.getString("cafeteriaFixture").orEmpty())
         R.id.menuFragment -> CampusRoute(args.getString("campusFixture").orEmpty())
         R.id.commuterFragment -> CommuterRoute(args.getString("commuterFixture").orEmpty())
         R.id.readingRoomFragment -> ReadingRoomRoute(args.getString("readingRoomFixture").orEmpty())
-        R.id.mapFragment -> MapRoute(args.getString("mapFixture").orEmpty(), args.getBoolean("mapFocusOffice"))
+        R.id.mapFragment -> MapRoute(
+            args.getString("mapFixture").orEmpty(),
+            args.getBoolean("mapFocusOffice"),
+            args.getString("mapFocusName").orEmpty(),
+            args.getDouble("mapFocusLat"),
+            args.getDouble("mapFocusLng"),
+        )
         R.id.calendarFragment -> CalendarRoute(args.getString("calendarFixture").orEmpty())
         R.id.contactFragment -> ContactRoute
         R.id.settingFragment -> SettingRoute
