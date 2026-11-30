@@ -130,9 +130,9 @@ internal fun BusHero(hero: List<BusHeroEntry>, cards: List<BusCardModel>, modifi
     val colors = theme.colors()
     val items = hero.take(2)
     val sentences = items.map { entry ->
-        val spec = cards.firstOrNull { it.spec.stopId == entry.stopId && entry.row.route in it.spec.routeNames }?.spec
-        val destination = spec?.let { busDirectionName(it) }.orEmpty()
-        busStopName(entry.stopId) + " " + busRowA11y(entry.row, destination)
+        // 화면에 보이는 것만 읽는다: 도착 시각과 만석 문구는 히어로에 없다.
+        val shown = entry.row.copy(destinationArrival = null, seats = entry.row.seats.takeIf { it is BusSeats.Available } ?: BusSeats.Unknown)
+        busStopName(entry.stopId) + " " + busRowA11y(shown, "")
     }
     val description = stringResource(R.string.bus_hero_a11y, sentences.joinToString(". "))
     Column(
@@ -146,16 +146,16 @@ internal fun BusHero(hero: List<BusHeroEntry>, cards: List<BusCardModel>, modifi
     ) {
         if (isLargeFont() && items.size == 2) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                HeroCell(items[0], cards, Modifier.fillMaxWidth())
+                HeroCell(items[0], Modifier.fillMaxWidth())
                 Box(Modifier.fillMaxWidth().height(1.dp).background(colors.heroDivider))
-                HeroCell(items[1], cards, Modifier.fillMaxWidth())
+                HeroCell(items[1], Modifier.fillMaxWidth())
             }
         } else {
             Row(Modifier.height(IntrinsicSize.Min).fillMaxWidth()) {
-                HeroCell(items[0], cards, Modifier.weight(1f).then(if (items.size == 2) Modifier.padding(end = 16.dp) else Modifier))
+                HeroCell(items[0], Modifier.weight(1f).then(if (items.size == 2) Modifier.padding(end = 16.dp) else Modifier))
                 if (items.size == 2) {
                     Box(Modifier.width(1.dp).fillMaxHeight().background(colors.heroDivider))
-                    HeroCell(items[1], cards, Modifier.weight(1f).padding(start = 16.dp))
+                    HeroCell(items[1], Modifier.weight(1f).padding(start = 16.dp))
                 }
             }
         }
@@ -163,14 +163,12 @@ internal fun BusHero(hero: List<BusHeroEntry>, cards: List<BusCardModel>, modifi
 }
 
 @Composable
-private fun HeroCell(entry: BusHeroEntry, cards: List<BusCardModel>, modifier: Modifier = Modifier) {
+private fun HeroCell(entry: BusHeroEntry, modifier: Modifier = Modifier) {
     val row = entry.row
     val theme = busThemeOf(row.route)
     val colors = theme.colors()
     val typography = MaterialTheme.typography
     val bigColor = if (row.isRealtime) colors.onHero else colors.heroFaint
-    val spec = cards.firstOrNull { it.spec.stopId == entry.stopId && row.route in it.spec.routeNames }?.spec
-    val destination = spec?.let { busDirectionName(it) }.orEmpty()
     val seats = (row.seats as? BusSeats.Available)?.let { stringResource(R.string.bus_seats, it.count) }
     val stops = row.stopsBefore?.let { stringResource(R.string.bus_stops_before, it) }
     val second = when {
@@ -458,7 +456,6 @@ internal fun BusCardFooter(spec: BusSectionSpec, onTimetable: () -> Unit, onLog:
     HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
         FooterButton(
-            icon = BusIcons.Clock,
             label = stringResource(R.string.bus_card_timetable),
             description = stringResource(R.string.bus_card_timetable_a11y, stop),
             onClick = onTimetable,
@@ -466,7 +463,6 @@ internal fun BusCardFooter(spec: BusSectionSpec, onTimetable: () -> Unit, onLog:
         )
         Box(Modifier.width(1.dp).height(20.dp).background(scheme.outlineVariant))
         FooterButton(
-            icon = BusIcons.History,
             label = stringResource(R.string.bus_card_log),
             description = stringResource(R.string.bus_card_log_a11y, stop),
             onClick = onLog,
@@ -477,7 +473,6 @@ internal fun BusCardFooter(spec: BusSectionSpec, onTimetable: () -> Unit, onLog:
 
 @Composable
 private fun FooterButton(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
     label: String,
     description: String,
     onClick: () -> Unit,

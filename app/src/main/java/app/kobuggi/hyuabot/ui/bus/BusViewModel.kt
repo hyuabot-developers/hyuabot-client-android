@@ -74,7 +74,7 @@ class BusViewModel @Inject constructor(
     }.stateIn(viewModelScope, SharingStarted.Eagerly, BusRealtimeLayout.forGroup(null, BusSeoulTargetStop.GANGNAM))
 
     /** 위치 직접 지정: [LOCATION_AUTO]면 GPS, [LOCATION_NONE]이면 어느 그룹도 아님, 아니면 [BusLocationGroup] 이름. */
-    private val _locationOverride = MutableStateFlow(LOCATION_AUTO)
+    private val _locationOverride = MutableStateFlow(lastLocationOverride)
     val locationOverride: StateFlow<String> = _locationOverride.asStateFlow()
 
     private val _selectedTab = MutableStateFlow(lastSelectedTab)
@@ -87,6 +87,7 @@ class BusViewModel @Inject constructor(
         // 시간표 등으로 나갔다 돌아와도 탭 · 위치 그룹이 유지되도록 프로세스 동안만 기억한다.
         private var lastSelectedTab: BusTab = BusTab.City
         private var lastLocationGroup: BusLocationGroup? = null
+        private var lastLocationOverride: String = LOCATION_AUTO
     }
 
     private var loadedKey: Triple<BusRealtimeLayout, Boolean, String>? = null
@@ -124,6 +125,7 @@ class BusViewModel @Inject constructor(
     private fun applyLocationOverride(value: String) {
         if (_locationOverride.value == value) return
         _locationOverride.value = value
+        lastLocationOverride = value
         if (value != LOCATION_AUTO) {
             applyLocationGroup(BusLocationGroup.entries.firstOrNull { it.name == value })
         }

@@ -97,7 +97,7 @@ internal fun BusRouteNumber(name: String, modifier: Modifier = Modifier) {
     Text(
         name,
         style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = BUS_TNUM),
-        color = busBadgeBackground(name),
+        color = busThemeOf(name).colors().text,
         maxLines = 1,
         modifier = modifier,
     )
