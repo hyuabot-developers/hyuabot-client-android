@@ -1,10 +1,6 @@
 package app.kobuggi.hyuabot.ui.commuter
 
-import android.provider.Settings
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.StartOffset
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -42,7 +38,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -53,7 +48,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -65,14 +59,15 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -83,6 +78,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.MessageBlock
+import app.kobuggi.hyuabot.ui.common.compose.animationsEnabled
+import app.kobuggi.hyuabot.ui.common.compose.rememberSkeletonPulse
+import app.kobuggi.hyuabot.ui.common.compose.skeletonPulse
 import app.kobuggi.hyuabot.ui.common.compose.ReportBarCollapsed
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotPullToRefresh
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
@@ -123,14 +122,6 @@ data class CommuterActions(
     val onOpenMap: (CommuterStop) -> Unit,
     val onCloseSheet: () -> Unit,
 )
-
-@Composable
-private fun animationsEnabled(): Boolean {
-    val context = LocalContext.current
-    return remember(context) {
-        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
-    }
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -722,31 +713,19 @@ private fun BusMarker(description: String, modifier: Modifier) {
 
 // ───────────────────────── 로딩 · 오류 ─────────────────────────
 
+/** 스켈레톤 반짝임 0.8초, 행마다 80ms씩 늦게 시작한다. */
 @Composable
-private fun pulseAlpha(index: Int): Float {
-    if (!animationsEnabled()) return 1f
-    val transition = rememberInfiniteTransition(label = "pulse")
-    return transition.animateFloat(
-        initialValue = 1f,
-        targetValue = 0.55f,
-        animationSpec = infiniteRepeatable(
-            tween(800, easing = FastOutSlowInEasing),
-            RepeatMode.Reverse,
-            initialStartOffset = StartOffset(index * 80),
-        ),
-        label = "pulse-alpha",
-    ).value
-}
+private fun rowPulse(index: Int) = rememberSkeletonPulse(durationMillis = 800, startOffsetMillis = index * 80)
 
 @Composable
 private fun HeroSkeleton() {
-    val alpha = pulseAlpha(0)
+    val alpha = rowPulse(0)
     Box(
         Modifier
             .padding(start = CommuterDimens.ScreenPadding, end = CommuterDimens.ScreenPadding, top = 16.dp)
             .fillMaxWidth()
             .height(CommuterDimens.HeroHeight)
-            .alpha(alpha)
+            .skeletonPulse(alpha)
             .clip(RoundedCornerShape(20.dp))
             .background(MaterialTheme.colorScheme.outlineVariant)
             .clearAndSetSemantics {},
@@ -761,9 +740,9 @@ private fun TimelineSkeleton() {
     val subWidths = listOf(0.34f, 0.40f, 0.28f, 0.38f, 0.30f, 0.36f, 0.26f)
     Column(Modifier.fillMaxWidth().semantics { contentDescription = loading }) {
         widths.forEachIndexed { index, fraction ->
-            val alpha = pulseAlpha(index)
+            val alpha = rowPulse(index)
             Row(
-                modifier = Modifier.fillMaxWidth().height(CommuterDimens.StopRowMin).padding(horizontal = CommuterDimens.ScreenPadding).alpha(alpha),
+                modifier = Modifier.fillMaxWidth().height(CommuterDimens.StopRowMin).padding(horizontal = CommuterDimens.ScreenPadding).skeletonPulse(alpha),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(CommuterDimens.RowGap),
             ) {
@@ -782,41 +761,14 @@ private fun TimelineSkeleton() {
 
 @Composable
 private fun CommuterError(onRetry: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    val typography = MaterialTheme.typography
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(start = 32.dp, end = 32.dp, top = 72.dp).semantics(mergeDescendants = true) {},
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(
-            CommuterIcons.WifiOff,
-            contentDescription = null,
-            tint = LocalHyuabotColors.current.iconTertiary,
-            modifier = Modifier.size(48.dp),
-        )
-        Text(
-            stringResource(R.string.commuter_error),
-            modifier = Modifier.padding(top = 16.dp),
-            style = typography.titleMedium,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            stringResource(R.string.commuter_error_message),
-            modifier = Modifier.padding(top = 4.dp),
-            style = typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 20.sp),
-            color = scheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-        OutlinedButton(
-            onClick = onRetry,
-            modifier = Modifier.padding(top = 20.dp).height(40.dp),
-            shape = RoundedCornerShape(20.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, scheme.outline),
-            contentPadding = PaddingValues(horizontal = 24.dp),
-        ) {
-            Text(stringResource(R.string.commuter_retry), style = typography.labelLarge, color = scheme.primary)
-        }
-    }
+    MessageBlock(
+        icon = CommuterIcons.WifiOff,
+        title = stringResource(R.string.commuter_error),
+        body = stringResource(R.string.commuter_error_message),
+        actionLabel = stringResource(R.string.commuter_retry),
+        onAction = onRetry,
+        modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 72.dp).semantics { liveRegion = LiveRegionMode.Polite },
+    )
 }
 
 // ───────────────────────── 지도 앱 시트 ─────────────────────────

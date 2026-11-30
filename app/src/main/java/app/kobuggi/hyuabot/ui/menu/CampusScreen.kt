@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.sectionHeaderStyle
 import app.kobuggi.hyuabot.ui.common.compose.ReportBarCollapsed
 import app.kobuggi.hyuabot.ui.common.compose.ErrorCard
 import app.kobuggi.hyuabot.ui.common.compose.Godo
@@ -264,6 +265,12 @@ private val HeroLabel = TextStyle(fontFamily = Godo, fontSize = 13.sp, lineHeigh
 /** 보드 `.cp-num`(tabular-nums)이 붙은 13/18 글자. */
 private val NumLabel = TextStyle(fontFamily = Godo, fontSize = 13.sp, lineHeight = 18.sp, fontFeatureSettings = "tnum")
 
+/** 굵은 13/18 숫자 (일정 날짜 · D-day). */
+private val HeroNumLabel = HeroLabel.copy(fontFeatureSettings = "tnum").fullLine()
+
+/** 노선 · 일정 배지 글자 12/22 굵게 숫자 고정폭. */
+private val BadgeLabel = TextStyle(fontFamily = Godo, fontSize = 12.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum").fullLine()
+
 @Composable
 private fun spokenTime(time: String): String {
     val parts = time.split(":")
@@ -350,7 +357,7 @@ private fun RouteBadge(name: String) {
     ) {
         Text(
             name,
-            style = TextStyle(fontFamily = Godo, fontSize = 12.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum").fullLine(),
+            style = BadgeLabel,
             color = RouteBadgeInk,
             textAlign = TextAlign.Center,
         )
@@ -453,7 +460,7 @@ private fun EventHero(hero: CampusHero.Events, onClick: () -> Unit) {
                         ) {
                             Text(
                                 monthDay(event),
-                                style = HeroLabel.copy(fontFeatureSettings = "tnum").fullLine(),
+                                style = HeroNumLabel,
                                 color = HeroDim,
                                 maxLines = 1,
                                 softWrap = false,
@@ -466,7 +473,7 @@ private fun EventHero(hero: CampusHero.Events, onClick: () -> Unit) {
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f),
                             )
-                            Text(eventBadgeText(event.badge), style = HeroLabel.copy(fontFeatureSettings = "tnum").fullLine(), maxLines = 1, softWrap = false)
+                            Text(eventBadgeText(event.badge), style = HeroNumLabel, maxLines = 1, softWrap = false)
                         }
                     }
                 }
@@ -483,7 +490,7 @@ private fun EventHero(hero: CampusHero.Events, onClick: () -> Unit) {
 private fun SectionHeader(title: String, modifier: Modifier = Modifier) {
     Text(
         title,
-        style = HeroLabel.fullLine().copy(letterSpacing = 0.26.sp),
+        style = sectionHeaderStyle().fullLine(),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier.semantics { heading() },
     )
@@ -597,7 +604,7 @@ private fun EventRow(event: CampusEvent, showsDivider: Boolean, onClick: () -> U
                 ) {
                     Text(
                         badge,
-                        style = TextStyle(fontFamily = Godo, fontSize = 12.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum").fullLine(),
+                        style = BadgeLabel,
                         color = scheme.primary,
                     )
                 }

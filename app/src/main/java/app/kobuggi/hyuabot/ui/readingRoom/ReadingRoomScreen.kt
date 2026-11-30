@@ -2,10 +2,6 @@ package app.kobuggi.hyuabot.ui.readingRoom
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOut
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -101,6 +97,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.MessageBlock
+import app.kobuggi.hyuabot.ui.common.compose.rememberSkeletonPulse
+import app.kobuggi.hyuabot.ui.common.compose.skeletonPulse
 import app.kobuggi.hyuabot.ui.common.compose.ReportBarCollapsed
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotPullToRefresh
@@ -656,19 +655,15 @@ private fun Modifier.trailingOverlap(overlap: Dp): Modifier = layout { measurabl
 private fun RoomSkeleton() {
     val scheme = MaterialTheme.colorScheme
     val loading = stringResource(R.string.commuter_loading_a11y)
-    val pulse by rememberInfiniteTransition(label = "skeleton").animateFloat(
-        initialValue = 1f,
-        targetValue = 0.55f,
-        animationSpec = infiniteRepeatable(tween(800), RepeatMode.Reverse),
-        label = "skeletonAlpha",
-    )
+    // 움직임 줄이기를 켜면 멈춘다.
+    val pulse = rememberSkeletonPulse(durationMillis = 800)
     val block = scheme.outlineVariant
     val widths = listOf(0.62f, 0.48f, 0.70f, 0.55f)
     Column(
         modifier = Modifier
             .padding(start = RoomDimens.Gutter, end = RoomDimens.Gutter, top = RoomDimens.Gutter)
             .fillMaxWidth()
-            .alpha(pulse)
+            .skeletonPulse(pulse)
             .clip(RoundedCornerShape(RoomDimens.CardRadius))
             .background(scheme.surfaceContainerLow)
             .clearAndSetSemantics { contentDescription = loading },
@@ -708,44 +703,17 @@ private fun RoomSkeleton() {
 /** 공통 오류 화면: 위 16 + 72 · 좌우 16 + 32 · 아이콘 48 → 16 → 제목 17/22 B → 4 → 설명 15/20 → 20 → 다시 시도 40. */
 @Composable
 private fun RoomError(onRetry: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    Column(
+    MessageBlock(
+        icon = RoomIcons.WifiOff,
+        title = stringResource(R.string.reading_room_error_title),
+        body = stringResource(R.string.reading_room_error_body),
+        actionLabel = stringResource(R.string.reading_room_retry),
+        onAction = onRetry,
+        fullLine = true,
         modifier = Modifier
-            .fillMaxWidth()
             .padding(start = RoomDimens.Gutter + 32.dp, end = RoomDimens.Gutter + 32.dp, top = RoomDimens.Gutter + 72.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(
-            RoomIcons.WifiOff,
-            contentDescription = null,
-            tint = LocalHyuabotColors.current.iconTertiary,
-            modifier = Modifier.size(48.dp).clearAndSetSemantics {},
-        )
-        Text(
-            stringResource(R.string.reading_room_error_title),
-            style = MaterialTheme.typography.titleMedium.fullLine(),
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 16.dp),
-        )
-        Text(
-            stringResource(R.string.reading_room_error_body),
-            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp).fullLine(),
-            color = scheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 4.dp),
-        )
-        OutlinedButton(
-            onClick = onRetry,
-            modifier = Modifier.padding(top = 20.dp).heightIn(min = 40.dp),
-            shape = RoundedCornerShape(20.dp),
-            border = BorderStroke(1.dp, scheme.outline),
-            contentPadding = PaddingValues(horizontal = 24.dp),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.primary),
-        ) {
-            Text(stringResource(R.string.reading_room_retry), style = MaterialTheme.typography.labelLarge.fullLine())
-        }
-    }
+    )
 }
 
 // ───────────────────────── Snackbar ─────────────────────────

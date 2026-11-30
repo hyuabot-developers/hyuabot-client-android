@@ -1,8 +1,6 @@
 package app.kobuggi.hyuabot.ui.map
 
-import android.provider.Settings
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -57,12 +55,16 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.MessageBlock
+import app.kobuggi.hyuabot.ui.common.compose.animationsEnabled
+import app.kobuggi.hyuabot.ui.common.compose.rememberSkeletonPulse
+import app.kobuggi.hyuabot.ui.common.compose.sectionHeaderStyle
+import app.kobuggi.hyuabot.ui.common.compose.skeletonPulse
 import app.kobuggi.hyuabot.service.translation.DynamicTextTranslator
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
 
@@ -75,8 +77,7 @@ internal object MapType {
     fun caption(): TextStyle = MaterialTheme.typography.bodySmall
 
     @Composable
-    fun sectionHeader(): TextStyle =
-        MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.26.sp)
+    fun sectionHeader(): TextStyle = sectionHeaderStyle()
 }
 
 /** 브랜드 색을 옅게 깐 바탕 (타일·선택 행): DevTokens brandTint (#E7EFF8 / 브랜드 16%). */
@@ -106,7 +107,7 @@ internal fun ClearGlyph(fill: Color, cross: Color, description: String, modifier
 /** 검색 바 스피너: 16 · 호 선 2.5(24 격자 기준) · 1초에 한 바퀴. 애니메이션을 끄면 멈춘다. */
 @Composable
 internal fun MapSpinner(color: Color, modifier: Modifier = Modifier) {
-    val still = LocalInspectionMode.current || animationsDisabled()
+    val still = !animationsEnabled()
     val angle = if (still) {
         0f
     } else {
@@ -130,14 +131,6 @@ internal fun MapSpinner(color: Color, modifier: Modifier = Modifier) {
     }
 }
 
-@Composable
-private fun animationsDisabled(): Boolean {
-    val context = LocalContext.current
-    return remember {
-        runCatching { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) }.getOrDefault(1f) == 0f
-    }
-}
-
 /** 건물·강의실 이름을 앱 언어로 번역해 보여 준다. 번역이 도착하기 전에는 원문(또는 캐시된 번역)을 쓴다. */
 @Composable
 internal fun rememberTranslated(text: String): String {
@@ -158,20 +151,6 @@ internal fun roomNumberText(number: String): String = stringResource(R.string.ma
 @Composable
 internal fun roomTitleText(room: RoomItem): String =
     MapLogic.roomTitle(roomNumberText(room.number), room.number, rememberTranslated(room.name))
-
-/** ANIMATOR_DURATION_SCALE이 0이면(애니메이션 끔) 펄스를 멈춘다. */
-@Composable
-private fun rememberPulseAlpha(): Float {
-    if (animationsDisabled() || LocalInspectionMode.current) return 1f
-    val transition = rememberInfiniteTransition(label = "map-skeleton")
-    val alpha by transition.animateFloat(
-        initialValue = 1f,
-        targetValue = 0.55f,
-        animationSpec = infiniteRepeatable(tween(durationMillis = 1400), RepeatMode.Reverse),
-        label = "alpha",
-    )
-    return alpha
-}
 
 /** 타일 32 r9: 건물·문 아이콘 18. 선택하면 brand 칠 + 반대색 글리프. */
 @Composable
@@ -258,13 +237,13 @@ internal fun MapSectionHeader(title: String, count: Int?, modifier: Modifier = M
 @Composable
 internal fun MapSearchSkeleton() {
     val bar = MaterialTheme.colorScheme.outlineVariant
-    val alpha = rememberPulseAlpha()
+    val alpha = rememberSkeletonPulse(durationMillis = 1400)
     val label = stringResource(R.string.map_searching)
     Column(modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = label }) {
         MapSectionHeader(title = label, count = null, topPadding = 16.dp)
         listOf(0.56f, 0.44f, 0.64f, 0.48f, 0.40f).forEachIndexed { index, width ->
             Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 20.dp).alpha(alpha),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 20.dp).skeletonPulse(alpha),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -301,35 +280,16 @@ internal fun MapMessageBlock(
     topPadding: Dp = 40.dp,
     bottomPadding: Dp = 0.dp,
 ) {
-    val scheme = MaterialTheme.colorScheme
-    Column(
-        modifier = modifier.fillMaxWidth().padding(start = horizontalPadding, end = horizontalPadding, top = topPadding, bottom = bottomPadding),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(icon, contentDescription = null, tint = LocalHyuabotColors.current.iconTertiary, modifier = Modifier.size(48.dp))
-        Text(
-            title,
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 16.dp).semantics { heading() },
-        )
-        Text(
-            body,
-            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 20.sp),
-            color = scheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 8.dp),
-        )
-        OutlinedButton(
-            onClick = onAction,
-            modifier = Modifier.padding(top = 24.dp).heightIn(min = 40.dp),
-            shape = RoundedCornerShape(20.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, scheme.outline),
-            contentPadding = PaddingValues(horizontal = 24.dp),
-        ) {
-            Text(actionLabel, style = MaterialTheme.typography.labelLarge, color = scheme.primary)
-        }
-    }
+    MessageBlock(
+        icon = icon,
+        title = title,
+        body = body,
+        actionLabel = actionLabel,
+        onAction = onAction,
+        bodyGap = 8.dp,
+        actionGap = 24.dp,
+        modifier = modifier.padding(start = horizontalPadding, end = horizontalPadding, top = topPadding, bottom = bottomPadding),
+    )
 }
 
 /**

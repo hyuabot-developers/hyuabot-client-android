@@ -32,11 +32,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -58,6 +56,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.kobuggi.hyuabot.R
+import androidx.compose.ui.res.colorResource
+import app.kobuggi.hyuabot.ui.common.compose.sectionHeaderStyle
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
 import app.kobuggi.hyuabot.ui.common.compose.SettingsScaffold
 import app.kobuggi.hyuabot.ui.common.openCustomTab
@@ -148,7 +148,7 @@ private fun LicenseSearchField(query: String, onQuery: (String) -> Unit) {
 @Composable
 private fun LicenseGroupHeader(name: String, count: Int) {
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant
-    val bold = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.02.em)
+    val bold = sectionHeaderStyle()
     Column(modifier = Modifier.padding(top = 16.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 6.dp),
@@ -288,7 +288,7 @@ fun LicenseDetailScreen(library: LibraryLicense, onBack: () -> Unit) {
             }
             if (text != null) {
                 SectionHeader(stringResource(R.string.licenses_full_text_header, library.kind.title), cardInset = true)
-                val body = if (isSystemInDarkTheme()) Color(0xFFD1D1D6) else Color(0xFF2E343B)
+                val body = colorResource(R.color.md_license_text)
                 Box(
                     modifier = Modifier
                         .padding(start = 20.dp, end = 20.dp)

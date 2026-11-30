@@ -6,7 +6,6 @@
     <string name="common_share">分享</string>
     <string name="home">首页</string>
     <string name="shuttle_bus">校车</string>
-    <string name="bus">路线公交</string>
     <string name="tabbar_bus">公交</string>
     <string name="tabbar_campus">校园</string>
     <string name="home_hero_title">只看现在需要的内容</string>
@@ -507,12 +506,10 @@
     <string name="menu_review">评价应用</string>
     <string name="menu_map">校园地图</string>
     <string name="campus_tools_title">校园工具</string>
-    <string name="campus_map_title">校园地图</string>
     <string name="campus_reading_room_title">阅览室</string>
     <string name="campus_calendar_title">学事历</string>
     <string name="campus_contact_title">联系方式</string>
     <string name="campus_commuter_title">通学班车</string>
-    <string name="campus_donate_external">前往 KakaoPay</string>
     <string name="campus_support_title">支持与设置</string>
     <string name="campus_map_short">地图</string>
     <string name="campus_contact_short">联系方式</string>
@@ -529,7 +526,6 @@
     <string name="campus_event_row_desc">%1$s，%2$s，%3$s</string>
     <string name="campus_donate_desc">捐赠，前往 KakaoPay</string>
     <string name="map_current_location_error">无法获取当前位置。</string>
-    <string name="room_description_format">%1$s/%2$s号</string>
     <string name="reading_room_alarm_3_hour">使用3小时</string>
     <string name="reading_room_alarm_4_hour">使用4小时</string>
     <string name="reading_room_alarm_cancel">取消提醒</string>
@@ -586,7 +582,6 @@
     <string name="calendar_event_ongoing">进行中</string>
     <string name="do_not_show_again_this_year">今年不再显示</string>
     <string name="dialog_title">开发者生日通知</string>
-    <string name="dialog_message">今天（12/12）是开发者的生日。\n\n感谢您一直以来的使用。我们将继续努力提供更好的服务。\n\n谢谢。</string>
     <string name="bus_realtime_error">加载公交到达信息失败。</string>
     <string name="bus_route_info_error">加载公交路线信息失败。</string>
     <string name="bus_timetable_error">加载公交时刻表失败。</string>

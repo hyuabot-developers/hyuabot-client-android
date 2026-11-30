@@ -1,37 +1,29 @@
 package app.kobuggi.hyuabot.ui.menu
 
-import android.Manifest
-import android.annotation.SuppressLint
 import android.content.Context
-import android.content.pm.PackageManager
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.kobuggi.hyuabot.CalendarPageQuery
 import app.kobuggi.hyuabot.CommuterBusPageQuery
 import app.kobuggi.hyuabot.service.database.AppDatabase
-import app.kobuggi.hyuabot.service.database.entity.Event
 import app.kobuggi.hyuabot.service.preferences.UserPreferencesRepository
-import app.kobuggi.hyuabot.service.translation.DynamicTextTranslator
-import app.kobuggi.hyuabot.ui.calendar.CalendarEvent
-import app.kobuggi.hyuabot.ui.calendar.CalendarLayoutLogic
+import app.kobuggi.hyuabot.ui.calendar.toCalendarEvent
+import app.kobuggi.hyuabot.ui.calendar.toEvents
+import app.kobuggi.hyuabot.ui.calendar.translatedForAppLocale
+import app.kobuggi.hyuabot.ui.commuter.toRoutes
+import app.kobuggi.hyuabot.ui.map.MapLocation
 import app.kobuggi.hyuabot.ui.commuter.CommuterLogic
 import app.kobuggi.hyuabot.ui.commuter.CommuterRoute
 import app.kobuggi.hyuabot.ui.commuter.CommuterServiceContext
-import app.kobuggi.hyuabot.ui.commuter.GeoPoint
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.cache.normalized.FetchPolicy
 import com.apollographql.cache.normalized.fetchPolicy
-import com.google.android.gms.location.LocationServices
-import com.google.android.gms.location.Priority
-import com.google.android.gms.tasks.CancellationTokenSource
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Clock
 import java.time.ZonedDateTime
 import java.util.Locale
 import javax.inject.Inject
-import kotlin.coroutines.resume
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -44,9 +36,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 
 /** 캠퍼스 허브가 그리는 값 전부. [hero]와 [showsEventCard]는 [CampusLogic]이 정한다. */
 data class CampusUiState(
@@ -77,7 +67,7 @@ class CampusViewModel @Inject constructor(
 
     val state: StateFlow<CampusUiState> = combine(
         preferences.campusID,
-        database.calendarDao().getAll().map { list -> list.map(::toCalendarEvent) },
+        database.calendarDao().getAll().map { list -> list.map { it.toCalendarEvent() } },
         commuter,
         minute,
     ) { campusID, stored, commuter, now ->
@@ -115,7 +105,7 @@ class CampusViewModel @Inject constructor(
         commuter.update { it.copy(load = if (it.context == null) CommuterLoadState.Loading else it.load) }
         loadJob = viewModelScope.launch {
             val now = ZonedDateTime.now(clock)
-            val location = async { currentLocation() }
+            val location = async { MapLocation.current(appContext) }
             val page = try {
                 apolloClient.query(CommuterBusPageQuery(now.toLocalDate())).fetchPolicy(FetchPolicy.NetworkOnly).execute()
             } catch (e: CancellationException) {
@@ -129,20 +119,7 @@ class CampusViewModel @Inject constructor(
                 commuter.update { it.copy(load = CommuterLoadState.Failed) }
                 return@launch
             }
-            val korean = Locale.getDefault().language == "ko"
-            val routes = CommuterLogic.routes(
-                data.commute.map { r ->
-                    CommuterLogic.CommuteInput(
-                        r.name, r.description.korean, r.description.english,
-                        r.timetable.map { t ->
-                            CommuterLogic.EntryInput(
-                                t.name, t.order, t.time.toString(), t.stop?.name, t.stop?.description, t.stop?.latitude, t.stop?.longitude,
-                            )
-                        },
-                    )
-                },
-                korean,
-            )
+            val routes = data.toRoutes(korean = Locale.getDefault().language == "ko")
             val period = data.shuttle.period
             val context = CommuterServiceContext(
                 date = now.toLocalDate(),
@@ -173,48 +150,7 @@ class CampusViewModel @Inject constructor(
         }
         val calendar = response.data?.calendar ?: return
         if (response.exception != null) return
-        val events = withContext(Dispatchers.Default) {
-            calendar.categories.flatMap { category ->
-                category.events.map {
-                    Event(
-                        eventID = it.seq,
-                        title = DynamicTextTranslator.translateForCurrentAppLocale(it.title),
-                        description = DynamicTextTranslator.translateForCurrentAppLocale(it.description),
-                        startDate = it.start.toString(),
-                        endDate = it.end.toString(),
-                        category = category.name,
-                        categoryID = category.seq,
-                    )
-                }
-            }
-        }
+        val events = withContext(Dispatchers.Default) { calendar.toEvents() }.translatedForAppLocale()
         dao.insertAll(*events.toTypedArray())
-    }
-
-    private fun toCalendarEvent(event: Event) = CalendarEvent(
-        id = event.eventID,
-        title = event.title,
-        start = CalendarLayoutLogic.parseDate(event.startDate),
-        end = CalendarLayoutLogic.parseDate(event.endDate),
-        categoryID = event.categoryID,
-        categoryName = event.category,
-    )
-
-    @SuppressLint("MissingPermission")
-    private suspend fun currentLocation(): GeoPoint? {
-        val granted = listOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION).any {
-            ContextCompat.checkSelfPermission(appContext, it) == PackageManager.PERMISSION_GRANTED
-        }
-        if (!granted) return null
-        val client = LocationServices.getFusedLocationProviderClient(appContext)
-        return withTimeoutOrNull(4_000) {
-            suspendCancellableCoroutine { continuation ->
-                val source = CancellationTokenSource()
-                continuation.invokeOnCancellation { source.cancel() }
-                client.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, source.token)
-                    .addOnSuccessListener { continuation.resume(it?.let { l -> GeoPoint(l.latitude, l.longitude) }) }
-                    .addOnFailureListener { continuation.resume(null) }
-            }
-        }
     }
 }

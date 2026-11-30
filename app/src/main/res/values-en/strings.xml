@@ -6,7 +6,6 @@
     <!-- Bottom Navigation -->
     <string name="home">Home</string>
     <string name="shuttle_bus">Shuttle</string>
-    <string name="bus">Bus</string>
     <string name="tabbar_bus">Bus</string>
     <string name="tabbar_campus">Campus</string>
     <!-- Home -->
@@ -530,12 +529,10 @@
     <string name="menu_review">Rate this App</string>
     <string name="menu_map">Campus Map</string>
     <string name="campus_tools_title">Campus tools</string>
-    <string name="campus_map_title">Campus Map</string>
     <string name="campus_reading_room_title">Reading Room</string>
     <string name="campus_calendar_title">Academic Calendar</string>
     <string name="campus_contact_title">Contacts</string>
     <string name="campus_commuter_title">Commuter bus</string>
-    <string name="campus_donate_external">Opens KakaoPay</string>
     <string name="campus_support_title">Support and settings</string>
     <string name="campus_map_short">Map</string>
     <string name="campus_contact_short">Contacts</string>
@@ -552,7 +549,6 @@
     <string name="campus_event_row_desc">%1$s, %2$s, %3$s</string>
     <string name="campus_donate_desc">Donate, opens KakaoPay</string>
     <string name="map_current_location_error">Could not get your current location.</string>
-    <string name="room_description_format">Room %1$s/%2$s</string>
     <string name="reading_room_alarm_3_hour">3 hours</string>
     <string name="reading_room_alarm_4_hour">4 hours</string>
     <string name="reading_room_alarm_cancel">Cancel alarm</string>
@@ -607,7 +603,6 @@
     <string name="calendar_event_ongoing">Ongoing</string>
     <string name="do_not_show_again_this_year">Do not show this year.</string>
     <string name="dialog_title">Developer\'s birthday</string>
-    <string name="dialog_message">Hello, I\'m Jeongin Lee, developer of HYUABOT.\n\nToday is my birthday.\n\nPlease wish me a happy birthday!</string>
     <string name="bus_realtime_error">Failed to load bus arrival information.</string>
     <string name="bus_route_info_error">Failed to load bus route information.</string>
     <string name="bus_timetable_error">Failed to load bus timetable.</string>

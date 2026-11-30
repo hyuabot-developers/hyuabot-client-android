@@ -6,7 +6,6 @@
     <!-- Bottom Navigation -->
     <string name="home">홈</string>
     <string name="shuttle_bus">셔틀버스</string>
-    <string name="bus">노선버스</string>
     <string name="tabbar_bus">버스</string>
     <string name="tabbar_campus">캠퍼스</string>
     <!-- 홈 -->
@@ -578,12 +577,10 @@
     <string name="menu_review">앱 평가하기</string>
     <string name="menu_map">캠퍼스 지도</string>
     <string name="campus_tools_title">캠퍼스 도구</string>
-    <string name="campus_map_title">캠퍼스 지도</string>
     <string name="campus_reading_room_title">열람실</string>
     <string name="campus_calendar_title">학사일정</string>
     <string name="campus_contact_title">연락처</string>
     <string name="campus_commuter_title">통학버스</string>
-    <string name="campus_donate_external">카카오페이로 이동</string>
     <string name="campus_support_title">지원 및 설정</string>
     <string name="campus_map_short">지도</string>
     <string name="campus_contact_short">연락처</string>
@@ -600,7 +597,6 @@
     <string name="campus_event_row_desc">%1$s, %2$s, %3$s</string>
     <string name="campus_donate_desc">기부하기, 카카오페이로 이동</string>
     <string name="map_current_location_error">현재 위치를 가져오지 못했습니다.</string>
-    <string name="room_description_format">%1$s/%2$s호</string>
     <string name="reading_room_alarm_3_hour">3시간 이용</string>
     <string name="reading_room_alarm_4_hour">4시간 이용</string>
     <string name="reading_room_alarm_cancel">알림 취소</string>
@@ -663,7 +659,6 @@
     <string name="calendar_event_ongoing">진행 중</string>
     <string name="do_not_show_again_this_year">올해는 다시 보지 않기</string>
     <string name="dialog_title">개발자 생일 공지</string>
-    <string name="dialog_message">오늘(12/12)은 개발자의 생일입니다.\n\n항상 잘 사용해주시는 여러분이 저에게는 크나큰 선물입니다. 앞으로도 더 좋은 서비스를 제공할 수 있도록 노력하겠습니다.\n\n감사합니다.</string>
     <string name="bus_realtime_error">버스 도착 정보를 불러오는데 실패했습니다.</string>
     <string name="bus_route_info_error">버스 노선 정보를 불러오는데 실패했습니다.</string>
     <string name="bus_timetable_error">버스 시간표를 불러오는데 실패했습니다.</string>

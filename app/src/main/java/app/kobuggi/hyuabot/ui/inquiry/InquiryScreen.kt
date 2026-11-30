@@ -91,6 +91,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.MessageBlock
+import app.kobuggi.hyuabot.ui.common.compose.sectionHeaderStyle
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
 import app.kobuggi.hyuabot.ui.map.MapViewLifecycle
 import com.naver.maps.geometry.LatLng
@@ -372,39 +374,21 @@ private fun WelcomeBlock() {
 /** 불러오지 못했을 때: 위 72 · 좌우 32 가운데, 아이콘 48 → 16 → 제목 → 4 → 설명 → 20 → 다시 시도. 아래 빠른 응답은 계속 동작한다. */
 @Composable
 private fun LoadErrorBlock(onRetry: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    val body = MaterialTheme.typography.bodyLarge
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(start = 32.dp, end = 32.dp, top = 72.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(InquiryIcons.WifiOff, contentDescription = null, tint = LocalHyuabotColors.current.iconTertiary, modifier = Modifier.size(48.dp))
-        Text(
-            stringResource(R.string.inquiry_load_failed_title),
-            style = body.sized(17, 22, bold = true),
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 16.dp).semantics { heading() },
-        )
-        Text(
-            stringResource(R.string.inquiry_load_failed_desc),
-            style = body.sized(15, 20),
-            color = scheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 4.dp),
-        )
-        OutlinedPill(
-            label = stringResource(R.string.inquiry_retry),
-            onClick = onRetry,
-            modifier = Modifier.padding(top = 20.dp),
-        )
-    }
+    MessageBlock(
+        icon = InquiryIcons.WifiOff,
+        title = stringResource(R.string.inquiry_load_failed_title),
+        body = stringResource(R.string.inquiry_load_failed_desc),
+        actionLabel = stringResource(R.string.inquiry_retry),
+        onAction = onRetry,
+        modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 72.dp).semantics { liveRegion = LiveRegionMode.Polite },
+    )
 }
 
 @Composable
 private fun QuickReplyHeader() {
     Text(
         stringResource(R.string.inquiry_quick_reply_header),
-        style = MaterialTheme.typography.bodyLarge.sized(13, 18, bold = true, spacing = 0.26f),
+        style = sectionHeaderStyle(),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 6.dp).semantics { heading() },
     )
@@ -834,28 +818,6 @@ private fun Pill(label: String, icon: ImageVector, tonal: Boolean, onClick: () -
 }
 
 /** 외곽선 버튼: 높이 40 r20 · 좌우 24 · 1px outline · 14/20 B primary. 터치 48. */
-@Composable
-private fun OutlinedPill(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val scheme = MaterialTheme.colorScheme
-    Box(
-        modifier = modifier
-            .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier = Modifier
-                .heightIn(min = 40.dp)
-                .border(BorderStroke(1.dp, scheme.outline), RoundedCornerShape(20.dp))
-                .padding(horizontal = 24.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(label, style = MaterialTheme.typography.bodyLarge.sized(14, 20, bold = true), color = scheme.primary)
-        }
-    }
-}
-
 // endregion
 
 // region 하단 바

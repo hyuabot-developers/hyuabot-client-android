@@ -26,10 +26,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
+import app.kobuggi.hyuabot.ui.common.compose.sectionHeaderStyle
 
 /**
  * 섹션 머리: 13/18 B · 자간 0.02em · secondary (위 28 · 아래 6).
@@ -40,7 +39,7 @@ internal fun SectionHeader(title: String, modifier: Modifier = Modifier, cardIns
     val side = if (cardInset) 32.dp else 20.dp
     Text(
         title,
-        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.02.em),
+        style = sectionHeaderStyle(),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier
             .fillMaxWidth()

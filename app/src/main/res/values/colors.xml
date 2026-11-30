@@ -7,7 +7,6 @@
     <color name="hanyang_green">#7DB928</color>
     <color name="hanyang_orange">#F08100</color>
     <color name="shuttle_status_badge_background">#F08100</color>
-    <color name="hanyang_gold">#88774F</color>
     <!-- 버스 노선 색상 -->
     <color name="red_bus">#E60012</color>
     <color name="green_bus">#33CC99</color>
@@ -20,12 +19,9 @@
     <!-- 글자 색상 -->
     <color name="primary_text">#000000</color>
     <color name="secondary_text">#993C3C43</color>
-    <color name="tertiary_text">#4D3C3C43</color>
     <!-- 배경 색상 -->
     <color name="background">#FFFFFF</color>
     <color name="home_screen_background">#F2F2F7</color>
-    <color name="home_card_background">#FFFFFF</color>
-    <color name="home_card_stroke">#D9D9DE</color>
     <color name="dialog_background">#FFFFFF</color>
     <color name="home_row_background">#F2F2F7</color>
     <color name="home_action_button_background">#DBEDFA</color>
@@ -64,9 +60,6 @@
     <color name="widget_accent">#0E4A84</color>
     <color name="widget_accent_on">#FFFFFF</color>
     <color name="widget_divider">#493C3C43</color>
-    <color name="inquiry_bubble_user">#0E4A84</color>
-    <color name="inquiry_bubble_user_text">#FFFFFF</color>
-    <color name="inquiry_bubble_admin">#F2F2F7</color>
     <!-- Compose 설정 화면 색 역할 (한양 블루 기준) -->
     <color name="md_primary">#0E4A84</color>
     <color name="md_on_primary">#FFFFFF</color>
@@ -84,6 +77,8 @@
     <color name="md_icon_tertiary">#9AA1AA</color>
     <color name="md_popup">#F3F5F8</color>
     <color name="md_sheet_card">#FFFFFF</color>
+    <!-- 오픈소스 라이선스 전문 본문 -->
+    <color name="md_license_text">#2E343B</color>
     <color name="md_surface_container_highest">#E4E6EA</color>
     <color name="md_surface_container">#F3F5F8</color>
     <color name="md_on_surface">#0B0F14</color>
@@ -98,18 +93,9 @@
     <color name="md_inverse_on_surface">#EFF0F7</color>
     <color name="md_pink_container">#FFD9E2</color>
     <color name="md_on_pink_container">#8E0048</color>
-    <color name="md_highlight">#FFE08A</color>
-    <color name="md_on_highlight">#241A00</color>
     <color name="md_rail_done">#D3D7DD</color>
-    <color name="md_near_container">#EAF1FB</color>
-    <color name="md_warn_container">#FFDDB3</color>
-    <color name="md_on_warn_container">#5C3B00</color>
     <color name="reading_room_good">#146C2E</color>
-    <color name="reading_room_good_fill">#D7F5DD</color>
     <color name="reading_room_mid">#8A5100</color>
-    <color name="reading_room_mid_fill">#FFE7C2</color>
     <color name="reading_room_busy">#A33A08</color>
-    <color name="reading_room_busy_fill">#FFDBCC</color>
     <color name="reading_room_full">#BA1A1A</color>
-    <color name="reading_room_full_fill">#FFDAD6</color>
 </resources>

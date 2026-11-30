@@ -6,7 +6,6 @@
     <string name="common_share">共有</string>
     <string name="home">ホーム</string>
     <string name="shuttle_bus">シャトルバス</string>
-    <string name="bus">路線バス</string>
     <string name="tabbar_bus">バス</string>
     <string name="tabbar_campus">キャンパス</string>
     <string name="home_hero_title">今必要なものだけ</string>
@@ -507,12 +506,10 @@
     <string name="menu_review">アプリ評価</string>
     <string name="menu_map">キャンパスマップ</string>
     <string name="campus_tools_title">キャンパスツール</string>
-    <string name="campus_map_title">キャンパスマップ</string>
     <string name="campus_reading_room_title">閲覧室</string>
     <string name="campus_calendar_title">学事暦</string>
     <string name="campus_contact_title">連絡先</string>
     <string name="campus_commuter_title">通学バス</string>
-    <string name="campus_donate_external">KakaoPayへ移動</string>
     <string name="campus_support_title">サポートと設定</string>
     <string name="campus_map_short">マップ</string>
     <string name="campus_contact_short">連絡先</string>
@@ -529,7 +526,6 @@
     <string name="campus_event_row_desc">%1$s、%2$s、%3$s</string>
     <string name="campus_donate_desc">寄付する、KakaoPayへ移動</string>
     <string name="map_current_location_error">現在地を取得できませんでした。</string>
-    <string name="room_description_format">%1$s/%2$s号</string>
     <string name="reading_room_alarm_3_hour">3時間利用</string>
     <string name="reading_room_alarm_4_hour">4時間利用</string>
     <string name="reading_room_alarm_cancel">通知をキャンセル</string>
@@ -586,7 +582,6 @@
     <string name="calendar_event_ongoing">進行中</string>
     <string name="do_not_show_again_this_year">今年は表示しない</string>
     <string name="dialog_title">開発者の誕生日のお知らせ</string>
-    <string name="dialog_message">本日（12/12）は開発者の誕生日です。\n\nいつもご利用いただきありがとうございます。より良いサービスを提供できるよう努力してまいります。\n\nありがとうございます。</string>
     <string name="bus_realtime_error">バス到着情報の読み込みに失敗しました。</string>
     <string name="bus_route_info_error">バス路線情報の読み込みに失敗しました。</string>
     <string name="bus_timetable_error">バス時刻表の読み込みに失敗しました。</string>

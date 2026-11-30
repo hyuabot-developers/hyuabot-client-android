@@ -1,20 +1,14 @@
 package app.kobuggi.hyuabot.ui.calendar
 
-import android.provider.Settings
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.selection.toggleable
@@ -51,7 +45,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Text
@@ -65,12 +58,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -83,7 +74,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.semantics.isTraversalGroup
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -92,6 +82,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kobuggi.hyuabot.R
+import androidx.compose.runtime.State
+import app.kobuggi.hyuabot.ui.common.compose.MessageBlock
+import app.kobuggi.hyuabot.ui.common.compose.animatorDurationScale
+import app.kobuggi.hyuabot.ui.common.compose.rememberSkeletonPulse
+import app.kobuggi.hyuabot.ui.common.compose.sectionHeaderStyle
+import app.kobuggi.hyuabot.ui.common.compose.skeletonPulse
 import app.kobuggi.hyuabot.ui.common.compose.ReportBarCollapsed
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
 import java.time.DayOfWeek
@@ -141,7 +137,7 @@ private val TitleHeight = 36.dp
 @Composable
 fun CalendarScreen(state: CalendarUiState, actions: CalendarActions) {
     val showError = state.error != null && !state.isLoading && state.events.isEmpty()
-    val showBars = !state.isLoading && !showError
+    val showBars = !state.showsSkeleton && !showError
     val visible = state.visibleEvents
     val categories = state.categories
     val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
@@ -183,7 +179,7 @@ fun CalendarScreen(state: CalendarUiState, actions: CalendarActions) {
                 item(key = "grid") { MonthGrid(state, visible, showBars, locale, actions.onSelectDate) }
                 if (!showError && categories.size >= 2) {
                     item(key = "chips") {
-                        if (state.isLoading) ChipSkeletons() else CategoryChips(categories, state.hidden, actions.onToggleCategory)
+                        CategoryChips(categories, state.hidden, actions.onToggleCategory)
                     }
                 }
                 if (showError) {
@@ -191,7 +187,7 @@ fun CalendarScreen(state: CalendarUiState, actions: CalendarActions) {
                 } else {
                     item(key = "list-header") { ListHeader(state, rows.size, locale, actions.onClearSelection) }
                     when {
-                        state.isLoading -> item(key = "skeleton") { RowSkeletons() }
+                        state.showsSkeleton -> item(key = "skeleton") { RowSkeletons() }
                         rows.isEmpty() -> item(key = "empty") {
                             EmptyBlock(state.selected != null, hiddenHint = state.hidden.isNotEmpty() && categories.size >= 2)
                         }
@@ -339,18 +335,11 @@ private fun weekdayShort(day: DayOfWeek): String = stringResource(
 
 // ───────────────────────── 월 그리드 ─────────────────────────
 
-/** 시스템 '애니메이터 지속 시간 배율'. 0이면 움직임을 끈다 (접근성 > 애니메이션 제거). */
-@Composable
-private fun animatorScale(): Float {
-    val context = LocalContext.current
-    return remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) }
-}
-
 /** 달이 바뀌면 220ms 동안 좌우 24dp 이동 + 페이드로 전환한다. */
 @Composable
 private fun MonthGrid(state: CalendarUiState, visible: List<CalendarEvent>, showBars: Boolean, locale: Locale, onSelectDate: (LocalDate) -> Unit) {
     val density = LocalDensity.current
-    val scale = animatorScale()
+    val scale = animatorDurationScale()
     val duration = (220 * scale).toInt()
     val shift = with(density) { 24.dp.roundToPx() }
     CompositionLocalProvider(LocalDensity provides Density(density.density, minOf(density.fontScale, GRID_FONT_SCALE_CAP))) {
@@ -573,10 +562,10 @@ private fun ListHeader(state: CalendarUiState, count: Int, locale: Locale, onCle
     val countText = stringResource(R.string.calendar_count, count)
     val title = when {
         selected == null -> stringResource(R.string.calendar_upcoming_header)
-        count > 0 && !state.isLoading -> stringResource(R.string.calendar_day_title_count, dayTitle(selected, locale), countText)
+        count > 0 && !state.showsSkeleton -> stringResource(R.string.calendar_day_title_count, dayTitle(selected, locale), countText)
         else -> dayTitle(selected, locale)
     }
-    val small = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.26.sp, fontFeatureSettings = "tnum")
+    val small = sectionHeaderStyle().copy(fontFeatureSettings = "tnum")
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -596,7 +585,7 @@ private fun ListHeader(state: CalendarUiState, count: Int, locale: Locale, onCle
             ) {
                 Text(stringResource(R.string.calendar_clear_selection), style = small.copy(letterSpacing = 0.sp), color = scheme.primary)
             }
-        } else if (!state.isLoading && count > 0) {
+        } else if (!state.showsSkeleton && count > 0) {
             Text(countText, style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"), color = scheme.onSurfaceVariant)
         }
     }
@@ -707,99 +696,44 @@ private fun Badge(text: String) {
 // ───────────────────────── 빈 상태 · 오류 ─────────────────────────
 
 @Composable
-private fun emptyTitleStyle(): TextStyle = MaterialTheme.typography.titleMedium
-
-@Composable
 private fun EmptyBlock(selectedDay: Boolean, hiddenHint: Boolean) {
-    val scheme = MaterialTheme.colorScheme
-    val title = stringResource(if (selectedDay) R.string.calendar_empty_day_title else R.string.calendar_empty_upcoming_title)
-    val description = stringResource(
-        when {
-            selectedDay -> R.string.calendar_empty_day_desc
-            hiddenHint -> R.string.calendar_empty_hidden_desc
-            else -> R.string.calendar_empty_upcoming_desc
-        },
+    MessageBlock(
+        icon = CalendarIcons.CalendarEmpty,
+        title = stringResource(if (selectedDay) R.string.calendar_empty_day_title else R.string.calendar_empty_upcoming_title),
+        body = stringResource(
+            when {
+                selectedDay -> R.string.calendar_empty_day_desc
+                hiddenHint -> R.string.calendar_empty_hidden_desc
+                else -> R.string.calendar_empty_upcoming_desc
+            },
+        ),
+        titleGap = 12.dp,
+        modifier = Modifier.padding(start = CalendarDimens.Gutter, end = CalendarDimens.Gutter, top = 32.dp, bottom = 8.dp),
     )
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(start = CalendarDimens.Gutter, end = CalendarDimens.Gutter, top = 32.dp, bottom = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(CalendarIcons.CalendarEmpty, contentDescription = null, tint = LocalHyuabotColors.current.iconTertiary, modifier = Modifier.size(48.dp))
-        Text(title, style = emptyTitleStyle(), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
-        Text(
-            description,
-            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp),
-            color = scheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 4.dp),
-        )
-    }
 }
 
 @Composable
 private fun ErrorBlock(onRetry: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(start = 32.dp, end = 32.dp, top = 84.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(CalendarIcons.WifiOff, contentDescription = null, tint = LocalHyuabotColors.current.iconTertiary, modifier = Modifier.size(48.dp))
-        Text(stringResource(R.string.calendar_error_title), style = emptyTitleStyle(), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 16.dp))
-        Text(
-            stringResource(R.string.calendar_error_desc),
-            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp),
-            color = scheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 4.dp),
-        )
-        OutlinedButton(
-            onClick = onRetry,
-            modifier = Modifier.padding(top = 20.dp).heightIn(min = 40.dp),
-            shape = RoundedCornerShape(20.dp),
-            border = BorderStroke(1.dp, scheme.outline),
-            contentPadding = PaddingValues(horizontal = 24.dp),
-        ) {
-            Text(stringResource(R.string.calendar_retry), style = MaterialTheme.typography.labelLarge, color = scheme.primary)
-        }
-    }
+    MessageBlock(
+        icon = CalendarIcons.WifiOff,
+        title = stringResource(R.string.calendar_error_title),
+        body = stringResource(R.string.calendar_error_desc),
+        actionLabel = stringResource(R.string.calendar_retry),
+        onAction = onRetry,
+        modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 84.dp).semantics { liveRegion = LiveRegionMode.Polite },
+    )
 }
 
 // ───────────────────────── 로딩 스켈레톤 ─────────────────────────
 
-/** 반짝임 1.4s (alpha 1↔0.55). 시스템 애니메이션 배율이 0이면 멈춘다. */
 @Composable
-private fun shimmerAlpha(): Float {
-    if (animatorScale() == 0f) return 1f
-    val transition = rememberInfiniteTransition(label = "shimmer")
-    val alpha by transition.animateFloat(
-        initialValue = 1f,
-        targetValue = 0.55f,
-        animationSpec = infiniteRepeatable(tween(700), RepeatMode.Reverse),
-        label = "shimmerAlpha",
-    )
-    return alpha
-}
-
-@Composable
-private fun SkeletonBox(modifier: Modifier, radius: Dp, alpha: Float) {
-    Box(modifier.alpha(alpha).clip(RoundedCornerShape(radius)).background(MaterialTheme.colorScheme.outlineVariant))
-}
-
-@Composable
-private fun ChipSkeletons() {
-    val alpha = shimmerAlpha()
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 12.dp, start = CalendarDimens.Gutter).heightIn(min = 44.dp).clearAndSetSemantics {},
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        listOf(64, 64, 88, 88).forEach { width -> SkeletonBox(Modifier.size(width.dp, 32.dp), 16.dp, alpha) }
-    }
+private fun SkeletonBox(modifier: Modifier, radius: Dp, alpha: State<Float>) {
+    Box(modifier.skeletonPulse(alpha).clip(RoundedCornerShape(radius)).background(MaterialTheme.colorScheme.outlineVariant))
 }
 
 @Composable
 private fun RowSkeletons() {
-    val alpha = shimmerAlpha()
+    val alpha = rememberSkeletonPulse()
     val label = stringResource(R.string.commuter_loading_a11y)
     Column(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = label }) {
         listOf(0.72f, 0.56f, 0.64f).forEachIndexed { index, titleFraction ->

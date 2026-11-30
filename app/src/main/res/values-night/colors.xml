@@ -4,11 +4,8 @@
     <color name="location_permission_dialog_button">#A8C7FA</color>
     <color name="primary_text">#FFFFFF</color>
     <color name="secondary_text">#99EBEBF5</color>
-    <color name="tertiary_text">#4DEBEBF5</color>
     <color name="background">#000000</color>
     <color name="home_screen_background">#000000</color>
-    <color name="home_card_background">#1C1C1E</color>
-    <color name="home_card_stroke">#38383A</color>
     <color name="dialog_background">#1C1C1E</color>
     <color name="home_row_background">#2C2C2E</color>
     <color name="home_action_button_background">#DBEDFA</color>
@@ -41,9 +38,6 @@
     <color name="widget_accent">#FFFFFF</color>
     <color name="widget_accent_on">#000000</color>
     <color name="widget_divider">#99545458</color>
-    <color name="inquiry_bubble_user">#0E4A84</color>
-    <color name="inquiry_bubble_user_text">#FFFFFF</color>
-    <color name="inquiry_bubble_admin">#2C2C2E</color>
     <!-- Compose 설정 화면 색 역할 (한양 블루 기준) -->
     <color name="md_primary">#7FB2E5</color>
     <color name="md_on_primary">#0B1A2A</color>
@@ -61,6 +55,8 @@
     <color name="md_icon_tertiary">#6C6C72</color>
     <color name="md_popup">#2A2C31</color>
     <color name="md_sheet_card">#2A2C31</color>
+    <!-- 오픈소스 라이선스 전문 본문 -->
+    <color name="md_license_text">#D1D1D6</color>
     <color name="md_surface_container_highest">#2A2C31</color>
     <color name="md_surface_container">#1E1F23</color>
     <color name="md_on_surface">#E6E7EB</color>
@@ -75,18 +71,9 @@
     <color name="md_inverse_on_surface">#2E3036</color>
     <color name="md_pink_container">#5B1A33</color>
     <color name="md_on_pink_container">#FFB1C8</color>
-    <color name="md_highlight">#5A4500</color>
-    <color name="md_on_highlight">#FFE08A</color>
     <color name="md_rail_done">#3A3A3C</color>
-    <color name="md_near_container">#1A2A40</color>
-    <color name="md_warn_container">#4A3300</color>
-    <color name="md_on_warn_container">#FFDDB3</color>
     <color name="reading_room_good">#7EDB94</color>
-    <color name="reading_room_good_fill">#123A1F</color>
     <color name="reading_room_mid">#FFB95C</color>
-    <color name="reading_room_mid_fill">#3D2A00</color>
     <color name="reading_room_busy">#FFB596</color>
-    <color name="reading_room_busy_fill">#4A1D05</color>
     <color name="reading_room_full">#FFB4AB</color>
-    <color name="reading_room_full_fill">#5C1410</color>
 </resources>

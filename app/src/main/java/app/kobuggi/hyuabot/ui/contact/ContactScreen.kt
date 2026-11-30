@@ -1,14 +1,8 @@
 package app.kobuggi.hyuabot.ui.contact
 
 import android.os.Build
-import android.provider.Settings
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -75,12 +69,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -111,6 +103,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogWindowProvider
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.MessageBlock
+import app.kobuggi.hyuabot.ui.common.compose.rememberSkeletonPulse
+import app.kobuggi.hyuabot.ui.common.compose.sectionHeaderStyle
+import app.kobuggi.hyuabot.ui.common.compose.skeletonPulse
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
 import app.kobuggi.hyuabot.ui.common.compose.ReportBarCollapsed
 import kotlinx.coroutines.delay
@@ -187,6 +183,8 @@ fun ContactScreen(state: ContactUiState, actions: ContactActions) {
         }
     }
     val busy = state.sync is ContactSync.Checking || state.sync is ContactSync.Downloading
+    // 저장된 목록이 있으면 버전 확인은 조용히 한다: 들어올 때마다 상태 줄이 잠깐 생겼다 사라지며 목록이 밀리지 않게.
+    val showStatus = state.sync is ContactSync.Downloading || (busy && !state.hasEntries)
     val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     Box(modifier = Modifier.fillMaxSize().background(scheme.surface)) {
@@ -209,7 +207,7 @@ fun ContactScreen(state: ContactUiState, actions: ContactActions) {
             }
             item(key = "search") { ContactSearchField(searchText, resetFilters) }
             item(key = "chips") { DepartmentChips(state, actions.onDepartment) }
-            if (busy) item(key = "status") { StatusLine(state.sync) }
+            if (showStatus) item(key = "status") { StatusLine(state.sync) }
             when {
                 state.sections.isNotEmpty() -> {
                     state.sections.forEachIndexed { sectionIndex, section ->
@@ -217,24 +215,23 @@ fun ContactScreen(state: ContactUiState, actions: ContactActions) {
                             SectionHeader(section, first = sectionIndex == 0)
                         }
                         itemsIndexed(section.rows, key = { _, row -> row.entry.id }) { index, row ->
+                            // 행을 누르든 전화 버튼을 누르든 같은 전화 확인을 연다.
+                            val openDial = {
+                                actions.onSelect(row.entry)
+                                dialEntry = row.entry
+                            }
                             ContactRowItem(
                                 row = row,
                                 department = section.department,
                                 first = index == 0,
-                                onClick = {
-                                    actions.onSelect(row.entry)
-                                    dialEntry = row.entry
-                                },
-                                onCall = {
-                                    actions.onSelect(row.entry)
-                                    dialEntry = row.entry
-                                },
+                                onClick = openDial,
+                                onCall = openDial,
                                 onCopy = { copy(row.entry) },
                                 onShare = { actions.onShare(row.entry) },
                             )
                         }
                     }
-                    if (!state.filtering && !busy) {
+                    if (!state.filtering && !showStatus) {
                         item(key = "footer") {
                             Text(
                                 stringResource(R.string.contact_footer_hint),
@@ -478,7 +475,7 @@ private fun SectionHeader(section: ContactSection, first: Boolean) {
     ) {
         Text(
             section.department ?: stringResource(R.string.contact_department_other),
-            style = style.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.26.sp),
+            style = sectionHeaderStyle(),
             color = scheme.onSurfaceVariant,
             modifier = Modifier.weight(1f).semantics { heading() },
         )
@@ -629,7 +626,7 @@ private fun highlighted(text: String, range: IntRange?, background: Color, foreg
         }
     }
 
-/** 결과 없음: 위 56 · 아이콘 48(선 1.5) · 12 · 제목 17/22 · 4 · 설명 15/20 · 16 · 윤곽 버튼 40. */
+/** 처음 받기에 실패했고 저장된 목록도 없을 때: 위 56 · 제목 17/22 · 4 · 설명 15/20 · 16 · 다시 시도. */
 @Composable
 private fun ContactLoadFailed(onRetry: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
@@ -659,65 +656,33 @@ private fun ContactLoadFailed(onRetry: () -> Unit) {
 
 @Composable
 private fun ContactEmpty(state: ContactUiState, onReset: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
     val subject = state.query.trim().ifEmpty {
         state.department?.takeIf { it != ContactDirectory.OTHER } ?: stringResource(R.string.contact_department_other)
     }
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(start = ContactDimens.Gutter, end = ContactDimens.Gutter, top = 56.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(
-            ContactIcons.SearchLarge,
-            contentDescription = null,
-            tint = LocalHyuabotColors.current.iconTertiary,
-            modifier = Modifier.size(48.dp),
-        )
-        Text(
-            stringResource(R.string.contact_empty_title, subject),
-            style = MaterialTheme.typography.titleMedium,
-            color = scheme.onSurface,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 12.dp).semantics { liveRegion = LiveRegionMode.Polite },
-        )
-        Text(
-            stringResource(R.string.contact_empty_description),
-            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp),
-            color = scheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 4.dp),
-        )
-        OutlinedButton(
-            onClick = onReset,
-            modifier = Modifier.padding(top = 16.dp).height(40.dp),
-            shape = RoundedCornerShape(20.dp),
-            contentPadding = PaddingValues(horizontal = 24.dp),
-            border = BorderStroke(1.dp, scheme.outline),
-        ) {
-            Text(stringResource(R.string.contact_search_clear), style = MaterialTheme.typography.labelLarge, color = scheme.primary)
-        }
-    }
+    MessageBlock(
+        icon = ContactIcons.SearchLarge,
+        title = stringResource(R.string.contact_empty_title, subject),
+        body = stringResource(R.string.contact_empty_description),
+        actionLabel = stringResource(R.string.contact_search_clear),
+        onAction = onReset,
+        titleGap = 12.dp,
+        actionGap = 16.dp,
+        modifier = Modifier
+            .padding(start = ContactDimens.Gutter, end = ContactDimens.Gutter, top = 56.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+    )
 }
 
 /** 처음 받는 중: 머리 막대 72×14 + 6행(번호 14 · 폭 72·54·80·62·68·50%), 투명도 1 → .55 반복 1.4s. */
 @Composable
 private fun ContactSkeleton() {
     val bar = MaterialTheme.colorScheme.outlineVariant
-    val context = LocalContext.current
-    val animated = remember(context) {
-        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
-    }
-    val pulse by rememberInfiniteTransition(label = "skeleton").animateFloat(
-        initialValue = 1f,
-        targetValue = 0.55f,
-        animationSpec = infiniteRepeatable(tween(700), RepeatMode.Reverse),
-        label = "skeletonAlpha",
-    )
+    val pulse = rememberSkeletonPulse()
     val widths = listOf(0.72f, 0.54f, 0.8f, 0.62f, 0.68f, 0.5f)
     Column(
         modifier = Modifier
             .padding(top = 16.dp)
-            .alpha(if (animated) pulse else 1f)
+            .skeletonPulse(pulse)
             .clearAndSetSemantics {},
     ) {
         Box(

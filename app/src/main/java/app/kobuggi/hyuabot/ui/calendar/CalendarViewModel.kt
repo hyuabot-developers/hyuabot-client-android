@@ -2,10 +2,10 @@ package app.kobuggi.hyuabot.ui.calendar
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.room.withTransaction
 import app.kobuggi.hyuabot.CalendarPageQuery
 import app.kobuggi.hyuabot.CalendarPageVersionQuery
 import app.kobuggi.hyuabot.service.database.AppDatabase
-import app.kobuggi.hyuabot.service.database.entity.Event
 import app.kobuggi.hyuabot.service.preferences.UserPreferencesRepository
 import app.kobuggi.hyuabot.service.translation.DynamicTextTranslator
 import app.kobuggi.hyuabot.util.QueryError
@@ -45,11 +45,15 @@ data class CalendarUiState(
     val today: LocalDate = CalendarLayoutLogic.today(),
     val firstDayOfWeek: DayOfWeek = DayOfWeek.SUNDAY,
 ) {
-    val range: ClosedRange<YearMonth>? get() = CalendarLayoutLogic.monthRange(events)
-    val categories: List<CalendarCategoryItem> get() = CalendarLayoutLogic.categoryItems(events)
-    val visibleEvents: List<CalendarEvent> get() = CalendarLayoutLogic.visibleEvents(events, hidden)
+    // 화면이 구성될 때마다 전체 일정을 다시 훑지 않도록 상태를 만들 때 한 번만 계산한다.
+    val range: ClosedRange<YearMonth>? = CalendarLayoutLogic.monthRange(events)
+    val categories: List<CalendarCategoryItem> = CalendarLayoutLogic.categoryItems(events)
+    val visibleEvents: List<CalendarEvent> = CalendarLayoutLogic.visibleEvents(events, hidden)
     val canGoPrevious: Boolean get() = range?.let { month > it.start } ?: false
     val canGoNext: Boolean get() = range?.let { month < it.endInclusive } ?: false
+
+    /** 저장된 일정이 하나도 없을 때만 스켈레톤을 그린다. 버전 확인 · 갱신 중에도 저장된 일정은 바로 보여 준다. */
+    val showsSkeleton: Boolean get() = isLoading && events.isEmpty()
 }
 
 @HiltViewModel
@@ -73,7 +77,7 @@ class CalendarViewModel @Inject constructor(
     private val firstDayOfWeek = WeekFields.of(Locale.getDefault()).firstDayOfWeek
 
     val state: StateFlow<CalendarUiState> = combine(
-        database.calendarDao().getAll().map { list -> list.map(::toCalendarEvent) },
+        database.calendarDao().getAll().map { list -> list.map { it.toCalendarEvent() } },
         local,
         fixture,
     ) { stored, local, fixture ->
@@ -174,25 +178,13 @@ class CalendarViewModel @Inject constructor(
         if (response.data == null || response.exception != null) {
             finish(QueryError.SERVER_ERROR)
         } else if (response.data?.calendar != null) {
-            dao.deleteAll()
             response.data?.calendar?.let { calendar ->
-                val events = withContext(Dispatchers.Default) {
-                    calendar.categories.flatMap { category ->
-                        category.events.map {
-                            Event(
-                                eventID = it.seq,
-                                title = it.title,
-                                description = it.description,
-                                startDate = it.start.toString(),
-                                endDate = it.end.toString(),
-                                category = category.name,
-                                categoryID = category.seq,
-                            )
-                        }
-                    }
+                // 번역까지 마친 뒤 한 번에 바꾼다: 저장된 일정을 보여 주는 동안 빈 목록 · 원문이 잠깐 비치지 않게.
+                val events = withContext(Dispatchers.Default) { calendar.toEvents() }.translatedForAppLocale()
+                database.withTransaction {
+                    dao.deleteAll()
+                    dao.insertAll(*events.toTypedArray())
                 }
-                dao.insertAll(*events.toTypedArray())
-                translateEventsInCache(events)
                 calendar.version.let { version -> userPreferencesRepository.setCalendarVersion(localizedVersion(version)) }
             }
             finish(null)
@@ -205,28 +197,7 @@ class CalendarViewModel @Inject constructor(
         local.update { it.copy(isLoading = false, error = error) }
     }
 
-    private suspend fun translateEventsInCache(events: List<Event>) {
-        val translatedEvents = withContext(Dispatchers.Default) {
-            events.map {
-                it.copy(
-                    title = DynamicTextTranslator.translateForCurrentAppLocale(it.title),
-                    description = DynamicTextTranslator.translateForCurrentAppLocale(it.description),
-                )
-            }
-        }
-        database.calendarDao().insertAll(*translatedEvents.toTypedArray())
-    }
-
     private fun localizedVersion(version: String?): String {
         return "${version.orEmpty()}:${DynamicTextTranslator.currentAppLanguageTag()}"
     }
-
-    private fun toCalendarEvent(event: Event) = CalendarEvent(
-        id = event.eventID,
-        title = event.title,
-        start = CalendarLayoutLogic.parseDate(event.startDate),
-        end = CalendarLayoutLogic.parseDate(event.endDate),
-        categoryID = event.categoryID,
-        categoryName = event.category,
-    )
 }

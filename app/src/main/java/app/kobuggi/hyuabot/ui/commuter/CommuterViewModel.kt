@@ -1,35 +1,27 @@
 package app.kobuggi.hyuabot.ui.commuter
 
-import android.Manifest
-import android.annotation.SuppressLint
 import android.content.Context
-import android.content.pm.PackageManager
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.kobuggi.hyuabot.CommuterBusPageQuery
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.cache.normalized.FetchPolicy
 import com.apollographql.cache.normalized.fetchPolicy
-import com.google.android.gms.location.LocationServices
-import com.google.android.gms.location.Priority
-import com.google.android.gms.tasks.CancellationTokenSource
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Clock
 import java.time.ZonedDateTime
 import javax.inject.Inject
-import kotlin.coroutines.resume
 import kotlinx.coroutines.CancellationException
+import app.kobuggi.hyuabot.ui.map.MapLocation
+import java.time.LocalDate
+import java.util.Locale
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withTimeoutOrNull
 
 enum class CommuterLoad { Idle, First, Refresh }
 
@@ -58,6 +50,8 @@ class CommuterViewModel @Inject constructor(
     private val _state = MutableStateFlow(CommuterUiState())
     val state: StateFlow<CommuterUiState> = _state.asStateFlow()
     private var loadJob: Job? = null
+    private var locationJob: Job? = null
+    private var lastLocation: GeoPoint? = null
     private var fixture: CommuterFixture? = null
 
     /** 픽스처가 있으면 네트워크·위치·시계를 쓰지 않는다 (디버그 빌드 전용). */
@@ -89,47 +83,45 @@ class CommuterViewModel @Inject constructor(
         _state.update {
             it.copy(load = if (refresh && it.hasContext) CommuterLoad.Refresh else CommuterLoad.First, failed = false)
         }
+        // 위치(최대 4초)는 따로 받는다: 첫 정류장 기준으로 먼저 그리고, 위치가 오면 가까운 정류장으로 바꾼다.
+        requestLocation()
         loadJob = viewModelScope.launch {
             val now = ZonedDateTime.now(clock)
             val today = now.toLocalDate()
-            val location = async { currentLocation() }
-            val page = try {
-                apolloClient.query(CommuterBusPageQuery(today)).fetchPolicy(FetchPolicy.NetworkOnly).execute()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                null
+            // 캠퍼스 허브가 오늘 이미 받아 둔 응답이 메모리 캐시에 있으면 바로 그리고, 네트워크로 조용히 갱신한다.
+            val cached = if (!_state.value.hasContext) fetch(today, FetchPolicy.CacheOnly) else null
+            if (cached != null) show(cached, now)
+            val data = fetch(today, FetchPolicy.NetworkOnly)
+            when {
+                data != null -> show(data, now)
+                cached != null -> Unit // 캐시로 그린 내용을 오류 화면으로 바꾸지 않는다
+                else -> _state.update { it.copy(load = CommuterLoad.Idle, failed = true) }
             }
-            val data = page?.data
-            if (data == null || page.exception != null) {
-                location.cancel()
-                _state.update { it.copy(load = CommuterLoad.Idle, failed = true) }
-                return@launch
-            }
-            val korean = java.util.Locale.getDefault().language == "ko"
-            val routes = CommuterLogic.routes(
-                data.commute.map { r ->
-                    CommuterLogic.CommuteInput(
-                        r.name, r.description.korean, r.description.english,
-                        r.timetable.map { t ->
-                            CommuterLogic.EntryInput(
-                                t.name, t.order, t.time.toString(), t.stop?.name, t.stop?.description, t.stop?.latitude, t.stop?.longitude,
-                            )
-                        },
-                    )
-                },
-                korean,
-            )
-            val context = CommuterServiceContext(
-                date = today,
-                nowMinutes = now.hour * 60 + now.minute,
-                periodType = data.shuttle.period?.type,
-                holidayType = data.shuttle.holiday?.type,
-                userLocation = location.await(),
-            )
-            _state.update {
-                it.copy(load = CommuterLoad.Idle, failed = false, routes = routes, context = context, locationGranted = hasLocationPermission())
-            }
+        }
+    }
+
+    private suspend fun fetch(date: LocalDate, policy: FetchPolicy): CommuterBusPageQuery.Data? {
+        val page = try {
+            apolloClient.query(CommuterBusPageQuery(date)).fetchPolicy(policy).execute()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return null
+        }
+        return page.data?.takeIf { page.exception == null }
+    }
+
+    private fun show(data: CommuterBusPageQuery.Data, now: ZonedDateTime) {
+        val context = CommuterServiceContext(
+            date = now.toLocalDate(),
+            nowMinutes = now.hour * 60 + now.minute,
+            periodType = data.shuttle.period?.type,
+            holidayType = data.shuttle.holiday?.type,
+            userLocation = lastLocation,
+        )
+        val routes = data.toRoutes(korean = Locale.getDefault().language == "ko")
+        _state.update {
+            it.copy(load = CommuterLoad.Idle, failed = false, routes = routes, context = context, locationGranted = hasLocationPermission())
         }
     }
 
@@ -155,9 +147,15 @@ class CommuterViewModel @Inject constructor(
     /** 위치 권한을 막 허용받았을 때: 위치만 다시 받아 강조를 갱신한다. */
     fun refreshLocation() {
         if (fixture != null) return
-        viewModelScope.launch {
-            val point = currentLocation() ?: return@launch
-            loadJob?.join() // 진행 중인 불러오기가 끝난 뒤에 적용해야 덮어쓰이지 않는다
+        requestLocation()
+    }
+
+    /** 위치를 받으면 기억해 두고(이후 불러오기에도 쓴다), 이미 그린 내용이 있으면 바로 반영한다. */
+    private fun requestLocation() {
+        locationJob?.cancel()
+        locationJob = viewModelScope.launch {
+            val point = MapLocation.current(appContext) ?: return@launch
+            lastLocation = point
             _state.update { s -> s.context?.let { s.copy(context = it.copy(userLocation = point), locationGranted = true) } ?: s }
         }
     }
@@ -172,23 +170,5 @@ class CommuterViewModel @Inject constructor(
 
     fun openSheet(stop: CommuterStop) = _state.update { it.copy(sheetStop = stop) }
 
-    private fun hasLocationPermission() =
-        listOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION).any {
-            ContextCompat.checkSelfPermission(appContext, it) == PackageManager.PERMISSION_GRANTED
-        }
-
-    @SuppressLint("MissingPermission")
-    private suspend fun currentLocation(): GeoPoint? {
-        if (!hasLocationPermission()) return null
-        val client = LocationServices.getFusedLocationProviderClient(appContext)
-        return withTimeoutOrNull(4_000) {
-            suspendCancellableCoroutine { continuation ->
-                val source = CancellationTokenSource()
-                continuation.invokeOnCancellation { source.cancel() }
-                client.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, source.token)
-                    .addOnSuccessListener { continuation.resume(it?.let { l -> GeoPoint(l.latitude, l.longitude) }) }
-                    .addOnFailureListener { continuation.resume(null) }
-            }
-        }
-    }
+    private fun hasLocationPermission() = MapLocation.hasPermission(appContext)
 }

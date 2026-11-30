@@ -9,6 +9,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.net.toUri
@@ -34,9 +35,9 @@ class ContactFragment @Inject constructor() : Fragment() {
             setContent {
                 HyuabotTheme {
                     val state by viewModel.uiState.collectAsStateWithLifecycle()
-                    ContactScreen(
-                        state = state,
-                        actions = ContactActions(
+                    // 검색어를 칠 때마다 행 전체가 다시 구성되지 않도록 동작 묶음은 한 번만 만든다.
+                    val actions = remember(viewModel) {
+                        ContactActions(
                             onBack = { findNavController().popBackStack() },
                             onQuery = viewModel::setQuery,
                             onDepartment = viewModel::selectDepartment,
@@ -48,8 +49,9 @@ class ContactFragment @Inject constructor() : Fragment() {
                             onCopy = ::copyPhone,
                             onShare = ::share,
                             onRetry = viewModel::refresh,
-                        ),
-                    )
+                        )
+                    }
+                    ContactScreen(state = state, actions = actions)
                 }
             }
         }

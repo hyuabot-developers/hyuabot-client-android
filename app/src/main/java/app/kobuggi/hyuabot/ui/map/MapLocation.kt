@@ -13,7 +13,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
-/** 지도의 '내 위치' 버튼이 쓰는 현재 위치 조회. */
+/** 기기의 현재 위치 조회 (지도 내 위치 버튼 · 통학버스 · 캠퍼스 허브 공용). */
 object MapLocation {
     private val PERMISSIONS = arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
     private const val TIMEOUT_MS = 4_000L

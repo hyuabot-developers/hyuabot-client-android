@@ -61,7 +61,7 @@ object CalendarFixture {
         val hidden = params["hidden"].orEmpty().split(",").mapNotNull { it.trim().toIntOrNull() }.toSet()
         val loading = params["loading"] == "1"
         val error = !loading && params["error"] == "1"
-        val events = if (params["empty"] == "1" || error) emptyList() else events(params["cats"] == "1")
+        val events = if (params["empty"] == "1" || error || loading) emptyList() else events(params["cats"] == "1")
         return CalendarFixtureData(events, today, month, selected, hidden, loading, error)
     }
 }
