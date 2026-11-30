@@ -3,13 +3,9 @@ package app.kobuggi.hyuabot.ui.cafeteria
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -19,12 +15,14 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.service.time.MealPeriod
 import app.kobuggi.hyuabot.ui.common.compose.hyuabotSegmentedButtonColors
 import app.kobuggi.hyuabot.ui.common.compose.hyuabotSegmentTrack
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentHeight
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentLabel
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentPadding
 
 /**
  * 조식 · 중식 · 석식 세그먼트. 불러오는 동안에는 누를 수 없고 흐려진다.
@@ -50,18 +48,12 @@ internal fun CafeteriaMealSegments(selected: MealPeriod, enabled: Boolean, onSel
                 selected = meal == selected,
                 onClick = { onSelect(meal) },
                 shape = SegmentedButtonDefaults.itemShape(index, MealPeriod.entries.size),
-                modifier = Modifier.heightIn(min = 40.dp),
+                modifier = Modifier.heightIn(min = HyuabotSegmentHeight),
                 enabled = enabled,
                 colors = colors,
-                icon = {
-                    SegmentedButtonDefaults.Icon(
-                        active = meal == selected,
-                        activeContent = { Icon(CafeteriaIcons.Check, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                    )
-                },
-                label = {
-                    Text(stringResource(meal.labelRes), style = MaterialTheme.typography.labelLarge, maxLines = 2, textAlign = TextAlign.Center)
-                },
+                contentPadding = HyuabotSegmentPadding,
+                icon = {},
+                label = { HyuabotSegmentLabel(stringResource(meal.labelRes)) },
             )
         }
     }

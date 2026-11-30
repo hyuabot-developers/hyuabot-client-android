@@ -51,6 +51,9 @@ import app.kobuggi.hyuabot.ui.common.compose.SettingsScaffold
 import app.kobuggi.hyuabot.ui.common.compose.rememberSkeletonPulse
 import app.kobuggi.hyuabot.ui.common.compose.skeletonPulse
 import app.kobuggi.hyuabot.ui.common.compose.hyuabotSegmentTrack
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentHeight
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentLabel
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentPadding
 
 /** 전철 시간표 화면의 동작. */
 data class SubwayTimetableActions(
@@ -139,11 +142,12 @@ private fun SubwayDaySegmentedRow(selected: SubwayDayType, enabled: Boolean, onS
                 selected = day == selected,
                 onClick = { onSelect(day) },
                 shape = SegmentedButtonDefaults.itemShape(index, SubwayDayType.entries.size),
-                modifier = if (large) Modifier.heightIn(min = 42.dp) else Modifier.height(42.dp),
+                modifier = if (large) Modifier.heightIn(min = HyuabotSegmentHeight) else Modifier.height(HyuabotSegmentHeight),
                 enabled = enabled,
                 colors = colors,
-                icon = { SubwaySegmentIcon(active = day == selected) },
-                label = { SubwaySegmentLabel(stringResource(day.labelRes), large) },
+                contentPadding = HyuabotSegmentPadding,
+                icon = {},
+                label = { HyuabotSegmentLabel(stringResource(day.labelRes)) },
             )
         }
     }

@@ -71,7 +71,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -88,6 +87,8 @@ import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
 import app.kobuggi.hyuabot.ui.common.compose.LocalTopBarNestedScroll
 import app.kobuggi.hyuabot.ui.common.compose.hyuabotSegmentedButtonColors
 import app.kobuggi.hyuabot.ui.common.compose.hyuabotSegmentTrack
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentLabel
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentPadding
 
 /** 통학버스 보드의 고정 수치 (dp). 정렬선: 시각 20–64 · 레일 82 · 본문 100 · 지도 버튼 끝 370. */
 private object CommuterDimens {
@@ -431,16 +432,9 @@ private fun RouteSegments(routes: List<CommuterRouteItem>, enabled: Boolean, top
                 modifier = Modifier.height(CommuterDimens.SegmentHeight).semantics { contentDescription = description },
                 enabled = enabled,
                 colors = colors,
-                contentPadding = PaddingValues(horizontal = 4.dp),
+                contentPadding = HyuabotSegmentPadding,
                 icon = {},
-                label = {
-                    Text(
-                        label,
-                        style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = Tnum),
-                        maxLines = 2,
-                        textAlign = TextAlign.Center,
-                    )
-                },
+                label = { HyuabotSegmentLabel(label) },
             )
         }
     }

@@ -23,7 +23,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButtonColors
-import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -157,27 +156,6 @@ private fun SubwayHeroLastBadge() {
 /** 노선 · 요일 세그먼트가 함께 쓰는 색: 공통 면 기반 색을 그대로 쓴다. */
 @Composable
 internal fun subwaySegmentedButtonColors(): SegmentedButtonColors = hyuabotSegmentedButtonColors()
-
-/** 세그먼트 아이콘 자리: 선택 칸에만 체크 18. */
-@Composable
-internal fun SubwaySegmentIcon(active: Boolean) {
-    SegmentedButtonDefaults.Icon(
-        active = active,
-        activeContent = { Icon(SubwayIcons.Check, contentDescription = null, modifier = Modifier.size(18.dp)) },
-    )
-}
-
-/** 세그먼트 라벨: 큰 글꼴이면 2줄까지. */
-@Composable
-internal fun SubwaySegmentLabel(text: String, large: Boolean) {
-    Text(
-        text,
-        style = MaterialTheme.typography.labelLarge,
-        maxLines = if (large) 2 else 1,
-        overflow = TextOverflow.Ellipsis,
-        textAlign = TextAlign.Center,
-    )
-}
 
 // ───────────────────────── 히어로 ─────────────────────────
 
