@@ -142,9 +142,10 @@ object AppNavigator {
             args.getInt("stopID", 0), args.getInt("firstRouteID", 0),
             args.getInt("secondRouteID", 0), args.getInt("thirdRouteID", 0),
         )
-        R.id.subwayRealtimeFragment -> SubwayRoute
+        R.id.subwayRealtimeFragment -> SubwayRoute(args.getString("subwayFixture").orEmpty())
         R.id.subwayTimetableFragment -> SubwayTimetableRoute(
             args.getString("stationID") ?: "K449", args.getString("heading") ?: "up",
+            args.getString("subwayFixture").orEmpty(),
         )
         R.id.cafeteriaFragment -> CafeteriaRoute(args.getString("tab").orEmpty(), args.getString("cafeteriaFixture").orEmpty())
         R.id.menuFragment -> CampusRoute(args.getString("campusFixture").orEmpty())

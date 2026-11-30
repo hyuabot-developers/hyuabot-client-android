@@ -35,10 +35,11 @@ data class BusTimetableRoute(
     val thirdRouteID: Int = 0,
 )
 
-@Serializable object SubwayRoute
+@Serializable
+data class SubwayRoute(val fixture: String = "")
 
 @Serializable
-data class SubwayTimetableRoute(val stationID: String = "K449", val heading: String = "up")
+data class SubwayTimetableRoute(val stationID: String = "K449", val heading: String = "up", val fixture: String = "")
 
 @Serializable
 data class CafeteriaRoute(val tab: String = "", val fixture: String = "")

@@ -368,53 +368,60 @@
     <string name="subway_tab_blue">4호선</string>
     <string name="subway_tab_yellow">수인분당선</string>
     <string name="subway_tab_transfer">빠른 환승</string>
-    <string name="subway_blue_up">4호선 (사당.당고개)</string>
-    <string name="subway_blue_down">4호선 (안산.오이도)</string>
-    <string name="subway_yellow_up">수인선 (왕십리.수원)</string>
-    <string name="subway_yellow_down">수인선 (오이도.인천)</string>
-    <string name="subway_transfer_incheon_oido">인천·오이도</string>
-    <string name="subway_transfer_ilsan_bucheon">일산·부천</string>
-    <plurals name="subway_transfer_up_item_format">
-        <item quantity="one">[%1$s행] %2$s\n▶ [%3$s행] %4$d분 후 (오이도)</item>
-        <item quantity="other">[%1$s행] %2$s\n▶ [%3$s행] %4$d분 후 (오이도)</item>
-    </plurals>
-    <plurals name="subway_transfer_down_item_format">
-        <item quantity="one">[%1$s행] %2$d분 후 (%3$s)\n▶ [%4$s행] %5$d분 후 (오이도)</item>
-        <item quantity="other">[%1$s행] %2$d분 후 (%3$s)\n▶ [%4$s행] %5$d분 후 (오이도)</item>
-    </plurals>
-    <plurals name="subway_transfer_down_item_format_no_transfer">
-        <item quantity="one">[%1$s행] %2$d분 후 (%3$s)</item>
-        <item quantity="other">[%1$s행] %2$d분 후 (%3$s)</item>
-    </plurals>
-    <plurals name="subway_transfer_choji_item_format">
-        <item quantity="one">[%1$s행] %2$d분 후\n▶ [%3$s행] %4$d분 후 (초지)</item>
-        <item quantity="other">[%1$s행] %2$d분 후\n▶ [%3$s행] %4$d분 후 (초지)</item>
-    </plurals>
-    <string name="subway_transfer_destination_format">%1$s행</string>
-    <string name="subway_transfer_board_at_hanyang">한대앞 탑승</string>
-    <string name="subway_transfer_station_format">%1$s 환승</string>
-    <string name="subway_transfer_current_location_format">%1$s 부근</string>
-    <plurals name="subway_transfer_minutes_after_format">
-        <item quantity="one">%1$d분 후</item>
-        <item quantity="other">%1$d분 후</item>
-    </plurals>
-    <plurals name="subway_transfer_wait_time_format">
-        <item quantity="one">%1$d분 대기</item>
-        <item quantity="other">%1$d분 대기</item>
-    </plurals>
-    <!-- 전철 도착 정보 없음 -->
-    <!-- 전철 도착 정보 시간 -->
-    <string name="subway_realtime_destination_format">%1$s행</string>
-    <string name="subway_realtime_destination_format_last">%1$s행(막차)</string>
-    <plurals name="subway_realtime_format">
-        <item quantity="one">%1$d분 (%2$s · %3$d전)</item>
-        <item quantity="other">%1$d분 (%2$s · %3$d전)</item>
-    </plurals>
-    <!-- 전철 시간표 -->
-    <plurals name="subway_realtime_timetable_format">
-        <item quantity="one">%1$d분</item>
-        <item quantity="other">%1$d분</item>
-    </plurals>
+    <string name="subway_segment_group">노선</string>
+    <string name="subway_direction_line4_up">사당·당고개 방면</string>
+    <string name="subway_direction_line4_down">안산·오이도 방면</string>
+    <string name="subway_direction_suin_up">왕십리·수원 방면</string>
+    <string name="subway_direction_suin_down">오이도·인천 방면</string>
+    <string name="subway_transfer_from_hanyang">한대앞 출발</string>
+    <string name="subway_transfer_from_incheon">인천 출발</string>
+    <string name="subway_line_name_line4">4호선</string>
+    <string name="subway_line_name_suin">수인분당선</string>
+    <string name="subway_line_name_merged">4호선·수인분당선</string>
+    <string name="subway_badge_line4">4</string>
+    <string name="subway_badge_suin">수인</string>
+    <string name="subway_station_name">한대앞</string>
+    <string name="subway_oido">오이도</string>
+    <string name="subway_timetable_link">시간표</string>
+    <string name="subway_timetable_link_a11y">%1$s %2$s 시간표</string>
+    <string name="subway_soon_arrival">곧 도착</string>
+    <string name="subway_soon_departure">곧 출발</string>
+    <string name="subway_minutes_value">%1$d분</string>
+    <string name="subway_minutes_unit">분</string>
+    <string name="subway_minutes_after">%1$d분 후</string>
+    <string name="subway_wait_minutes">%1$d분 대기</string>
+    <string name="subway_departure_clock">%1$s 출발</string>
+    <string name="subway_destination">%1$s행</string>
+    <string name="subway_position_entering">%1$s 진입</string>
+    <string name="subway_position_arrived">%1$s 도착</string>
+    <string name="subway_position_departed">%1$s 출발</string>
+    <string name="subway_scheduled">시간표 기준</string>
+    <string name="subway_last">막차</string>
+    <string name="subway_first">첫차</string>
+    <string name="subway_service_ended">운행 종료</string>
+    <string name="subway_empty_ended">오늘 운행이 끝났어요</string>
+    <string name="subway_empty_last">위 열차가 오늘 막차예요</string>
+    <string name="subway_empty_no_more">이후 열차 정보가 아직 없어요</string>
+    <string name="subway_empty_transfer">오늘 갈아탈 열차가 더 없어요</string>
+    <string name="subway_error_title">전철 정보를 불러오지 못했어요</string>
+    <string name="subway_timetable_error_title">시간표를 불러오지 못했어요</string>
+    <string name="subway_error_body">네트워크 연결을 확인한 뒤 다시 시도해 주세요.</string>
+    <string name="subway_retry">다시 시도</string>
+    <string name="subway_loading">불러오는 중</string>
+    <string name="subway_a11y_hero">한대앞. %1$s</string>
+    <string name="subway_a11y_current">현재 %1$s</string>
+    <string name="subway_a11y_direct">갈아타지 않음</string>
+    <string name="subway_a11y_transfer">%1$s 환승 %2$d분 대기</string>
+    <string name="subway_a11y_timetable_cell_next">다음 열차 %1$d분 후</string>
+    <string name="subway_a11y_past">지난 열차</string>
+    <string name="subway_back_a11y">뒤로, 전철</string>
+    <string name="subway_timetable_weekdays">평일</string>
+    <string name="subway_timetable_weekends">주말·공휴일</string>
+    <string name="subway_timetable_fold">지난 열차 %1$d회 보기</string>
+    <string name="subway_timetable_hour">%1$02d시</string>
+    <string name="subway_timetable_hour_a11y">%1$d시 출발</string>
+    <string name="subway_timetable_hour_midnight_a11y">%1$d시 자정 이후 출발</string>
+    <string name="subway_timetable_grid_a11y">%1$s %2$s %3$s 시간표</string>
     <!-- 전철 종착역 -->
     <string name="subway_station_K209">청량리</string>
     <string name="subway_station_K210">왕십리</string>
@@ -433,15 +440,6 @@
     <string name="subway_station_S07">일산</string>
     <string name="subway_station_S11">대곡</string>
     <string name="subway_station_S16">소사</string>
-    <string name="subway_station_choji">초지</string>
-    <!-- 전철 시간표 탭 -->
-    <string name="subway_timetable_tab_weekdays">평일</string>
-    <string name="subway_timetable_tab_weekends">주말</string>
-    <string name="subway_timetable_title_line4_up">4호선 (사당·당고개)</string>
-    <string name="subway_timetable_title_line4_down">4호선 (안산·오이도)</string>
-    <string name="subway_timetable_title_suin_up">수인선 (왕십리·수원)</string>
-    <string name="subway_timetable_title_suin_down">수인선 (오이도·인천)</string>
-    <string name="subway_timetable_time_format">%1$s시 %2$s분</string>
     <!-- 학식 -->
     <string name="cafeteria">학식</string>
     <string name="cafeteria_tab_breakfast">조식</string>
@@ -657,8 +655,6 @@
     <string name="shuttle_realtime_error">셔틀버스 도착 정보를 불러오는데 실패했습니다.</string>
     <string name="shuttle_timetable_error">셔틀버스 시간표를 불러오는데 실패했습니다.</string>
     <string name="shuttle_stop_info_error">셔틀버스 정류장 정보를 불러오는데 실패했습니다.</string>
-    <string name="subway_realtime_error">전철 도착 정보를 불러오는데 실패했습니다.</string>
-    <string name="subway_timetable_error">전철 시간표를 불러오는데 실패했습니다.</string>
     <string name="shuttle_via_title">차량별 경로 조회</string>
     <string name="bus_timetable_empty">시간표가 제공되지 않는 노선입니다.</string>
     <string name="bus_stop_gwangmyeong_station">광명역</string>

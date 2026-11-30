@@ -1,16 +1,16 @@
-package app.kobuggi.hyuabot.ui.subway.realtime
+package app.kobuggi.hyuabot.ui.subway
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-class SubwayRequestSelectionTest {
+class SubwayRequestKeysTest {
     @Test
-    fun `request includes the data needed by every tab`() {
+    fun `request includes the stations every tab needs`() {
         val keys = subwayRequestKeys("weekends")
-        assertEquals(listOf("K449", "K251", "K258", "S26"), keys.map { it.stationID })
+        assertEquals(listOf("K449", "K251", "K258", "K456"), keys.map { it.stationID })
         assertEquals(
-            listOf(listOf("up", "down"), listOf("up", "down"), listOf("down"), listOf("up")),
+            listOf(listOf("up", "down"), listOf("up", "down"), listOf("up", "down"), listOf("up")),
             keys.map { it.direction },
         )
         keys.forEach { assertEquals(listOf("weekends"), it.weekdays) }

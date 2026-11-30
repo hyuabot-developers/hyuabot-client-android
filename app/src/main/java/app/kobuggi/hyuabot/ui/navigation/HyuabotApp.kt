@@ -80,7 +80,7 @@ internal fun NavDestination?.statusBarStyle(): StatusBarStyle = when {
     hasRoute(MapRoute::class) -> StatusBarStyle.Transparent
     // Every Compose screen under the Campus tab (and Inquiry) draws on the surface colour; the
     // View-based transit tabs keep the brand strip.
-    hierarchy.any { it.hasRoute(CampusGraph::class) } || hasRoute(InquiryRoute::class) -> StatusBarStyle.Surface
+    hierarchy.any { it.hasRoute(CampusGraph::class) || it.hasRoute(SubwayGraph::class) } || hasRoute(InquiryRoute::class) -> StatusBarStyle.Surface
     else -> StatusBarStyle.Brand
 }
 
@@ -212,8 +212,6 @@ private fun timetableTitle(destination: NavDestination?, backStackEntry: NavBack
             shuttleTimetableTitle(context, backStackEntry.toRoute())
         destination.hasRoute(BusTimetableRoute::class) ->
             busTimetableTitle(context, backStackEntry.toRoute())
-        destination.hasRoute(SubwayTimetableRoute::class) ->
-            subwayTimetableTitle(context, backStackEntry.toRoute())
         else -> null
     }
 }
@@ -281,14 +279,16 @@ private fun HyuabotNavHost(navController: NavHostController, startGraph: Any) {
                 )
             }
         }
-        navigation<SubwayGraph>(startDestination = SubwayRoute) {
+        navigation<SubwayGraph>(startDestination = SubwayRoute()) {
             composable<SubwayRoute>(
                 deepLinks = listOf("${APP}subway", "$HTTPS/subway").map { navDeepLink<SubwayRoute>(basePath = it) },
-            ) { LegacyFragment<SubwayRealtimeFragment>() }
+            ) { entry ->
+                LegacyFragment<SubwayRealtimeFragment>(bundleOf("subwayFixture" to entry.toRoute<SubwayRoute>().fixture))
+            }
             composable<SubwayTimetableRoute> { entry ->
                 val route = entry.toRoute<SubwayTimetableRoute>()
                 LegacyFragment<SubwayTimetableFragment>(
-                    bundleOf("stationID" to route.stationID, "heading" to route.heading),
+                    bundleOf("stationID" to route.stationID, "heading" to route.heading, "subwayFixture" to route.fixture),
                 )
             }
         }

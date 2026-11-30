@@ -38,3 +38,9 @@ The cafeteria page accepts a debug-only fixture, for example
 `hyuabot://debug/cafeteria?state=sheetLocation`. Supported states are `default`,
 `tomorrow`, `loading`, `failed`, `emptyMeal`, `emptyDay`, `sheet`, and
 `sheetLocation`. Force-stop the app first when the cafeteria page is already open.
+
+The subway realtime page accepts a debug-only fixture, for example
+`hyuabot://debug/subway?state=transfer`. Supported states are `default` (`line4`),
+`suin`, `transfer`, `late`, `lateTransfer`, `loading`, `loadingTransfer`, and `error`.
+The subway timetable page (`subway-timetable`) supports `default`, `weekend`, `oido`,
+`last`, `loading`, and `error`. Force-stop the app first when the page is already open.

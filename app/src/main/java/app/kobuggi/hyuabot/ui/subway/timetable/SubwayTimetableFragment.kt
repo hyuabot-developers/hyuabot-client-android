@@ -4,54 +4,56 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Toast
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
-import androidx.navigation.fragment.navArgs
-import app.kobuggi.hyuabot.R
-import app.kobuggi.hyuabot.databinding.FragmentSubwayTimetableBinding
-import app.kobuggi.hyuabot.util.setSkeletonLoading
-import com.google.android.material.tabs.TabLayoutMediator
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.fragment.findNavController
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotTheme
+import app.kobuggi.hyuabot.ui.subway.SubwayDisplayLogic
+import app.kobuggi.hyuabot.ui.subway.SubwayFixture
+import app.kobuggi.hyuabot.ui.subway.SubwayHeading
+import app.kobuggi.hyuabot.ui.subway.SubwayTimetableActions
+import app.kobuggi.hyuabot.ui.subway.SubwayTimetableScreen
+import app.kobuggi.hyuabot.ui.subway.SubwayTimetableViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
+/** 전철 시간표(방면 카드의 '시간표 ›'). 화면은 [SubwayTimetableScreen]이 그리고 Fragment는 호스트(뒤로)만 맡는다. */
 @AndroidEntryPoint
 class SubwayTimetableFragment @Inject constructor() : Fragment() {
-    private val binding by lazy { FragmentSubwayTimetableBinding.inflate(layoutInflater) }
     private val viewModel by viewModels<SubwayTimetableViewModel>()
-    private val args by navArgs<SubwayTimetableFragmentArgs>()
 
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View {
-        val viewPagerAdapter = SubwayTimetableViewPagerAdapter(childFragmentManager, lifecycle)
-        val tabLabelList = listOf(
-            R.string.subway_timetable_tab_weekdays,
-            R.string.subway_timetable_tab_weekends,
-        )
-        viewModel.apply {
-            fetchData(args.stationID, args.heading)
-            isLoading.observe(viewLifecycleOwner) {
-                binding.loadingLayout.setSkeletonLoading(it)
-            }
-            queryError.observe(viewLifecycleOwner) {
-                it?.let { Toast.makeText(requireContext(), getString(R.string.subway_timetable_error), Toast.LENGTH_SHORT).show() }
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+        // Debug only: hyuabot://debug/subway-timetable?state=default|weekend|oido|last|loading|error.
+        val fixture = SubwayFixture.stateName(arguments)?.let(SubwayFixture::timetable)
+        if (fixture != null) {
+            viewModel.startFixture(fixture)
+        } else {
+            viewModel.start(
+                arguments?.getString("stationID") ?: SubwayDisplayLogic.LINE4_STATION_ID,
+                arguments?.getString("heading") ?: SubwayHeading.Up.api,
+            )
+        }
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                HyuabotTheme {
+                    val state by viewModel.state.collectAsStateWithLifecycle()
+                    val actions = remember(viewModel) {
+                        SubwayTimetableActions(
+                            onBack = { findNavController().popBackStack() },
+                            onSelectDay = viewModel::selectDay,
+                            onExpand = viewModel::expand,
+                            onRetry = viewModel::load,
+                        )
+                    }
+                    SubwayTimetableScreen(state = state, actions = actions)
+                }
             }
         }
-        binding.viewPager.adapter = viewPagerAdapter
-        TabLayoutMediator(binding.tabLayout, binding.viewPager) { tab, position ->
-            tab.text = getString(tabLabelList[position])
-        }.attach()
-        return binding.root
-    }
-
-    override fun onDestroyView() {
-        super.onDestroyView()
-        childFragmentManager.fragments.toList().forEach {
-            childFragmentManager.beginTransaction().remove(it).commitAllowingStateLoss()
-        }
-        binding.viewPager.adapter = null
     }
 }
