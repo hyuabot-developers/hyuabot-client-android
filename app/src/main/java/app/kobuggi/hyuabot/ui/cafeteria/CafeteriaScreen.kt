@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -35,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -167,7 +170,19 @@ fun CafeteriaScreen(state: CafeteriaUiState, actions: CafeteriaActions, modifier
                 CafeteriaLoad.Failed -> item(key = "failed", contentType = CafeteriaItem.Failed) { CafeteriaFailedBlock(actions.onRetry) }
                 is CafeteriaLoad.Ready -> if (emptyState != null) {
                     item(key = "empty", contentType = CafeteriaItem.Empty) {
-                        CafeteriaEmptyBlock(emptyState, state.date, mealTitle, actions.onSelectMeal, actions.onPickDate)
+                        // 날짜판·식사 탭 아래 남은 높이의 한가운데에 놓는다.
+                        val remaining by remember {
+                            derivedStateOf {
+                                val info = listState.layoutInfo
+                                val used = info.visibleItemsInfo.filter { it.key == "board" || it.key == "meals" }.sumOf { it.size }
+                                (info.viewportSize.height - used - info.afterContentPadding).coerceAtLeast(0)
+                            }
+                        }
+                        val height = with(LocalDensity.current) { remaining.toDp() }
+                        CafeteriaEmptyBlock(
+                            emptyState, state.date, mealTitle, actions.onSelectMeal, actions.onPickDate,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 240.dp).height(height),
+                        )
                     }
                 } else {
                     itemsIndexed(cards, key = { _, card -> card.seq }, contentType = { _, _ -> CafeteriaItem.Card }) { index, card ->

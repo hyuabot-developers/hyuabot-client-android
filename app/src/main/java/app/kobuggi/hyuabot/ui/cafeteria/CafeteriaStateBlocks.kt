@@ -39,6 +39,7 @@ internal fun CafeteriaEmptyBlock(
     mealTitle: String,
     onSelectMeal: (MealPeriod) -> Unit,
     onPickDate: (LocalDate) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val (title, body, action) = when (empty) {
         is CafeteriaEmptyState.NoMenusForMeal -> Triple<String, String?, String>(
@@ -52,19 +53,22 @@ internal fun CafeteriaEmptyBlock(
             stringResource(R.string.cafeteria_empty_day_action),
         )
     }
-    MessageBlock(
-        icon = CafeteriaIcons.ForkKnife,
-        title = title,
-        body = body,
-        actionLabel = action,
-        onAction = {
-            when (empty) {
-                is CafeteriaEmptyState.NoMenusForMeal -> onSelectMeal(empty.alternative)
-                CafeteriaEmptyState.NoMenusForDay -> onPickDate(date.plusDays(1))
-            }
-        },
-        modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 56.dp),
-    )
+    Box(modifier, contentAlignment = Alignment.Center) {
+        MessageBlock(
+            icon = CafeteriaIcons.ForkKnife,
+            title = title,
+            body = body,
+            actionLabel = action,
+            onAction = {
+                when (empty) {
+                    is CafeteriaEmptyState.NoMenusForMeal -> onSelectMeal(empty.alternative)
+                    CafeteriaEmptyState.NoMenusForDay -> onPickDate(date.plusDays(1))
+                }
+            },
+            modifier = Modifier.padding(horizontal = 32.dp),
+            actionGap = if (body == null) 12.dp else 20.dp,
+        )
+    }
 }
 
 /** 받아 둔 값도 없이 불러오기에 실패했을 때. TalkBack이 바로 알린다. */
