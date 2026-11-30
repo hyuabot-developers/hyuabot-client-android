@@ -36,7 +36,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -70,7 +69,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import app.kobuggi.hyuabot.R
-import app.kobuggi.hyuabot.ui.common.compose.sectionHeaderStyle
+import app.kobuggi.hyuabot.ui.common.compose.SectionHeading
 import app.kobuggi.hyuabot.ui.common.compose.ReportBarCollapsed
 import app.kobuggi.hyuabot.ui.common.compose.ErrorCard
 import app.kobuggi.hyuabot.ui.common.compose.Godo
@@ -102,14 +101,8 @@ data class CampusActions(
 )
 
 private val ScreenGutter = 20.dp
-private val SectionGap = 16.dp
 private val HeroRadius = 20.dp
 private val CardRadius = 16.dp
-/** 카드 위 제목·링크는 카드 모서리 곡선 안쪽으로 들인다 (화면 여백 20 + 12). */
-private val CardInset = 12.dp
-private val HeaderInset = ScreenGutter + CardInset
-/** 카드 위 제목과 카드 사이 간격. */
-private val HeaderGap = 6.dp
 private val HeroDim = Color.White.copy(alpha = 0.72f)
 private val HeroChevronTint = Color.White.copy(alpha = 0.6f)
 private val HeroRule = Color.White.copy(alpha = 0.16f)
@@ -487,52 +480,16 @@ private fun EventHero(hero: CampusHero.Events, onClick: () -> Unit) {
 // region sections
 
 @Composable
-private fun SectionHeader(title: String, modifier: Modifier = Modifier) {
-    Text(
-        title,
-        style = sectionHeaderStyle().fullLine(),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.semantics { heading() },
-    )
-}
-
-@Composable
 private fun cardColor() = MaterialTheme.colorScheme.surfaceContainerLow
 
+/** 다가오는 일정 묶음. '전체 보기' 링크 없이 각 행을 눌러 학사일정을 연다. */
 @Composable
 private fun EventsSection(events: List<CampusEvent>, actions: CampusActions) {
-    val scheme = MaterialTheme.colorScheme
     val openCalendar = { actions.onSelect(CampusDestination.Calendar) }
-    // 머리 줄: 보이는 높이 18, 터치 48(위아래 15씩 넓힘) → 위 여백은 28 - 15, 카드는 6 아래에 오도록 9만 끌어올린다.
-    Column(modifier = Modifier.padding(top = SectionGap - 15.dp)) {
-        Row(
-            // 오른쪽 32 - 8: '전체 보기' 글자 오른쪽 끝은 카드 모서리 안쪽(32), 터치는 그 바깥 8까지.
-            modifier = Modifier.fillMaxWidth().padding(start = HeaderInset, end = HeaderInset - 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            SectionHeader(stringResource(R.string.campus_events_title))
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(role = Role.Button, onClick = openCalendar)
-                    .minimumInteractiveComponentSize()
-                    .padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(stringResource(R.string.campus_events_all), style = HeroLabel.fullLine(), color = scheme.primary)
-                Icon(CampusIcons.LinkChevron, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(12.dp))
-            }
-        }
-        // 터치 높이 48로 넓힌 머리 줄과 보드의 간격(머리 아래 6)의 차이만큼 카드를 끌어올린다.
+    Column {
+        SectionHeading(stringResource(R.string.campus_events_title))
         Column(
             modifier = Modifier
-                .layout { measurable, constraints ->
-                    val pull = 9.dp.roundToPx()
-                    val placeable = measurable.measure(constraints)
-                    layout(placeable.width, placeable.height - pull) { placeable.place(0, -pull) }
-                }
                 .padding(horizontal = ScreenGutter)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(CardRadius))
@@ -616,13 +573,14 @@ private fun EventRow(event: CampusEvent, showsDivider: Boolean, onClick: () -> U
 @Composable
 private fun ToolsSection(actions: CampusActions) {
     val columns = CampusLogic.toolColumns(LocalDensity.current.fontScale)
-    Column(
-        modifier = Modifier
-            .padding(top = SectionGap, start = ScreenGutter, end = ScreenGutter)
-            .onGloballyPositioned { actions.onToolsBounds(it.boundsInRoot()) },
-    ) {
-        SectionHeader(stringResource(R.string.campus_tools_title), Modifier.padding(start = CardInset, bottom = HeaderGap))
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column {
+        SectionHeading(stringResource(R.string.campus_tools_title))
+        Column(
+            modifier = Modifier
+                .padding(horizontal = ScreenGutter)
+                .onGloballyPositioned { actions.onToolsBounds(it.boundsInRoot()) },
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             tools.chunked(columns).forEach { rowTools ->
                 Row(
                     modifier = Modifier.height(IntrinsicSize.Min),
@@ -665,11 +623,12 @@ private fun ToolTile(tool: CampusTool, modifier: Modifier, onClick: () -> Unit) 
 
 @Composable
 private fun SupportSection(actions: CampusActions) {
-    Column(modifier = Modifier.padding(top = SectionGap, start = ScreenGutter, end = ScreenGutter)) {
-        SectionHeader(stringResource(R.string.campus_support_title), Modifier.padding(start = CardInset, bottom = HeaderGap))
+    Column {
+        SectionHeading(stringResource(R.string.campus_support_title))
         // 행은 보이는 높이 44, 터치 48: 48 높이 행을 4씩 겹쳐 쌓고(겹친 곳은 아래 행이 받음) 위아래 2를 묶음 모서리에서 잘라낸다.
         Column(
             modifier = Modifier
+                .padding(horizontal = ScreenGutter)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(CardRadius))
                 .background(cardColor())

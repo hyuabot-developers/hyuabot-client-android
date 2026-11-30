@@ -530,7 +530,6 @@
     <string name="campus_map_short">Map</string>
     <string name="campus_contact_short">Contacts</string>
     <string name="campus_events_title">Upcoming events</string>
-    <string name="campus_events_all">See all</string>
     <string name="campus_commuter_running">Running</string>
     <string name="campus_commuter_before_run">Not yet departed</string>
     <string name="campus_commuter_arrival">Arrives %2$s at %1$s</string>

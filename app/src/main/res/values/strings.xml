@@ -578,7 +578,6 @@
     <string name="campus_map_short">지도</string>
     <string name="campus_contact_short">연락처</string>
     <string name="campus_events_title">다가오는 일정</string>
-    <string name="campus_events_all">전체 보기</string>
     <string name="campus_commuter_running">운행 중</string>
     <string name="campus_commuter_before_run">출발 전</string>
     <string name="campus_commuter_arrival">%1$s %2$s 도착</string>

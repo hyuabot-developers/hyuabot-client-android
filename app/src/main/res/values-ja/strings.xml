@@ -507,7 +507,6 @@
     <string name="campus_map_short">マップ</string>
     <string name="campus_contact_short">連絡先</string>
     <string name="campus_events_title">今後の予定</string>
-    <string name="campus_events_all">すべて見る</string>
     <string name="campus_commuter_running">運行中</string>
     <string name="campus_commuter_before_run">出発前</string>
     <string name="campus_commuter_arrival">%1$s %2$s 到着</string>

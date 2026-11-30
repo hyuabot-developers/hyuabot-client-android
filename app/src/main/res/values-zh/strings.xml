@@ -507,7 +507,6 @@
     <string name="campus_map_short">地图</string>
     <string name="campus_contact_short">联系方式</string>
     <string name="campus_events_title">近期日程</string>
-    <string name="campus_events_all">查看全部</string>
     <string name="campus_commuter_running">运行中</string>
     <string name="campus_commuter_before_run">未发车</string>
     <string name="campus_commuter_arrival">%1$s %2$s 到达</string>
