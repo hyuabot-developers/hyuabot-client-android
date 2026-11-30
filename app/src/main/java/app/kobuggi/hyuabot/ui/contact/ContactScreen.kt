@@ -42,7 +42,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -109,6 +108,7 @@ import app.kobuggi.hyuabot.ui.common.compose.sectionHeaderStyle
 import app.kobuggi.hyuabot.ui.common.compose.skeletonPulse
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
 import app.kobuggi.hyuabot.ui.common.compose.ReportBarCollapsed
+import app.kobuggi.hyuabot.ui.common.compose.hyuabotFilterChipColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -141,7 +141,7 @@ private object ContactDimens {
     const val ToastMillis = 2400L
 }
 
-private val ChipStyle = TextStyle(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold)
+private val ChipStyle = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold)
 
 @Composable
 fun ContactScreen(state: ContactUiState, actions: ContactActions) {
@@ -418,20 +418,8 @@ private fun DepartmentChips(state: ContactUiState, onDepartment: (String?) -> Un
                     label = { Text(label, style = ChipStyle, maxLines = 1) },
                     modifier = Modifier.heightIn(min = ContactDimens.ChipHeight),
                     shape = RoundedCornerShape(8.dp),
-                    colors = FilterChipDefaults.filterChipColors(
-                        containerColor = Color.Transparent,
-                        labelColor = scheme.onSurfaceVariant,
-                        selectedContainerColor = scheme.primaryContainer,
-                        selectedLabelColor = scheme.onPrimaryContainer,
-                    ),
-                    border = FilterChipDefaults.filterChipBorder(
-                        enabled = true,
-                        selected = selected,
-                        borderColor = scheme.outline,
-                        selectedBorderColor = scheme.primaryContainer,
-                        borderWidth = 1.dp,
-                        selectedBorderWidth = 1.dp,
-                    ),
+                    colors = hyuabotFilterChipColors(),
+                    border = null,
                 )
             }
         }

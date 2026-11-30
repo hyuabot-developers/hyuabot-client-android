@@ -49,6 +49,10 @@ import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotPullToRefresh
 import app.kobuggi.hyuabot.ui.common.compose.LocalTopBarNestedScroll
 import app.kobuggi.hyuabot.ui.common.compose.ReportBarCollapsed
+import app.kobuggi.hyuabot.ui.common.compose.hyuabotSegmentTrack
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentHeight
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentLabel
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentPadding
 import app.kobuggi.hyuabot.ui.navigation.TabReselect
 import app.kobuggi.hyuabot.ui.navigation.TopLevelTab
 import java.time.LocalDateTime
@@ -244,7 +248,7 @@ private fun TransferCard(direction: TransferDirection, routes: List<SubwayTransf
 }
 
 /**
- * 4호선 · 수인분당선 · 빠른 환승 세그먼트(글자만, 선택 칸에 체크). 불러오는 동안에는 누를 수 없고 흐려진다.
+ * 4호선 · 수인분당선 · 빠른 환승 세그먼트(글자만, 체크 없음 · 통학버스 노선 칸과 같은 모양). 불러오는 동안에는 누를 수 없고 흐려진다.
  * 높이 42(칸 40 + 1px 테두리), 큰 글꼴에서는 라벨 2줄까지 늘어난다.
  */
 @Composable
@@ -258,6 +262,7 @@ private fun SubwayLineSegmentedRow(selected: SubwayTab, enabled: Boolean, onSele
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
             .alpha(if (enabled) 1f else 0.5f)
+            .hyuabotSegmentTrack()
             .semantics { contentDescription = groupLabel }
             .onGloballyPositioned { onBounds(it.boundsInRoot()) },
         space = (-1).dp,
@@ -267,11 +272,12 @@ private fun SubwayLineSegmentedRow(selected: SubwayTab, enabled: Boolean, onSele
                 selected = tab == selected,
                 onClick = { onSelect(tab) },
                 shape = SegmentedButtonDefaults.itemShape(index, SubwayTab.entries.size),
-                modifier = if (large) Modifier.fillMaxHeight().heightIn(min = 42.dp) else Modifier.height(42.dp),
+                modifier = if (large) Modifier.fillMaxHeight().heightIn(min = HyuabotSegmentHeight) else Modifier.height(HyuabotSegmentHeight),
                 enabled = enabled,
                 colors = colors,
-                icon = { SubwaySegmentIcon(active = tab == selected) },
-                label = { SubwaySegmentLabel(stringResource(tab.labelRes), large) },
+                contentPadding = HyuabotSegmentPadding,
+                icon = {},
+                label = { HyuabotSegmentLabel(stringResource(tab.labelRes)) },
             )
         }
     }
