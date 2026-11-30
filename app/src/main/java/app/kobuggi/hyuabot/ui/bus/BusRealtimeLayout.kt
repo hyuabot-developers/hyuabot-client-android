@@ -188,11 +188,15 @@ object BusStopNames {
         else -> null
     }
 
-    /** 목적지 정류장이 정해져 있지 않은 카드의 방면: 안산 쪽 정류장은 캠퍼스, 캠퍼스 쪽 정류장은 안산. */
+    /** 목적지 정류장이 정해져 있지 않은 카드의 방면(정류장별). */
     @StringRes
     fun defaultDirectionRes(stopId: Int): Int? = when (stopId) {
-        216000074, 216000077, 217000264, 217000140, 216000691 -> R.string.bus_direction_campus
-        216000152, 216000028, 216000690 -> R.string.bus_direction_ansan
+        216000074, 217000264 -> R.string.bus_stop_seongan_entrance
+        216000077, 217000140 -> R.string.bus_stop_technopark
+        216000152 -> R.string.bus_direction_jungang
+        216000691 -> R.string.bus_direction_hanyangdae_station
+        216000028 -> R.string.bus_direction_jungang_terminal
+        216000690 -> R.string.bus_direction_ansan
         else -> null
     }
 

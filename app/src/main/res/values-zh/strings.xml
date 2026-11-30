@@ -248,7 +248,7 @@
     <string name="bus_stop_gyodae">教大站</string>
     <string name="bus_stop_gangnam">江南站</string>
     <string name="bus_stop_yangjae">良才站</string>
-    <string name="bus_stop_yangjae_forest">梅轩站</string>
+    <string name="bus_stop_yangjae_forest">良才市民森林站</string>
     <string name="bus_stop_suwon_station">水原站</string>
     <string name="bus_quick_settings_title">公交设置</string>
     <string name="bus_quick_settings_show_secondary_eta">显示到达时间</string>
@@ -1057,6 +1057,9 @@
     <string name="bus_stop_technopark">京畿科技园</string>
     <string name="bus_direction_campus">汉阳大学</string>
     <string name="bus_direction_ansan">安山</string>
+    <string name="bus_direction_jungang">中央站</string>
+    <string name="bus_direction_hanyangdae_station">汉大前站</string>
+    <string name="bus_direction_jungang_terminal">中央站·长途汽车站</string>
     <string name="bus_stop_first_last_caption">首班·末班</string>
     <string name="bus_settings_section_location">位置</string>
     <string name="bus_settings_location_title">当前位置</string>

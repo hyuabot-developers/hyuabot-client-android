@@ -265,7 +265,7 @@
     <string name="bus_stop_gyodae">Gyodae Station</string>
     <string name="bus_stop_gangnam">Gangnam Station</string>
     <string name="bus_stop_yangjae">Yangjae Station</string>
-    <string name="bus_stop_yangjae_forest">Maeheon Station</string>
+    <string name="bus_stop_yangjae_forest">Yangjae Citizen\'s Forest Stn.</string>
     <string name="bus_stop_suwon_station">Suwon Station</string>
     <string name="bus_quick_settings_title">Bus settings</string>
     <string name="bus_quick_settings_show_secondary_eta">Show arrival time</string>
@@ -1102,6 +1102,9 @@
     <string name="bus_stop_technopark">Gyeonggi Technopark</string>
     <string name="bus_direction_campus">Hanyang Univ.</string>
     <string name="bus_direction_ansan">Ansan</string>
+    <string name="bus_direction_jungang">Jungang Stn.</string>
+    <string name="bus_direction_hanyangdae_station">Hanyang Univ. Stn.</string>
+    <string name="bus_direction_jungang_terminal">Jungang Stn. / Intercity Terminal</string>
     <string name="bus_stop_first_last_caption">First · Last</string>
     <string name="bus_settings_section_location">Location</string>
     <string name="bus_settings_location_title">Current location</string>

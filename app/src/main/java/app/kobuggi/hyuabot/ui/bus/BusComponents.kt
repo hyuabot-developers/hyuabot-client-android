@@ -188,7 +188,7 @@ private fun HeroCell(entry: BusHeroEntry, cards: List<BusCardModel>, modifier: M
         if (row.isSoon) {
             Text(
                 stringResource(R.string.bus_soon_arrival),
-                style = typography.titleLarge.copy(fontSize = 28.sp, lineHeight = 48.sp, letterSpacing = (-0.5).sp),
+                style = typography.titleLarge.copy(fontSize = 36.sp, lineHeight = 48.sp, letterSpacing = (-0.5).sp),
                 color = bigColor,
                 maxLines = 1,
                 modifier = Modifier.heightIn(min = 48.dp),
@@ -386,15 +386,16 @@ internal fun BusArrivalRowItem(row: BusArrivalRow, destinationName: String) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BusRouteBadge(row.route)
+        BusRouteNumber(row.route)
         Spacer(Modifier.weight(1f))
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             if (row.isSoon) {
                 Text(
                     stringResource(R.string.bus_soon_arrival),
-                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold),
                     color = LocalHyuabotColors.current.accentText,
                     maxLines = 1,
+                    textAlign = TextAlign.End,
                 )
             } else {
                 Text(

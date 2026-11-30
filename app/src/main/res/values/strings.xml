@@ -305,7 +305,7 @@
     <string name="bus_stop_gyodae">교대역</string>
     <string name="bus_stop_gangnam">강남역</string>
     <string name="bus_stop_yangjae">양재역</string>
-    <string name="bus_stop_yangjae_forest">매헌역</string>
+    <string name="bus_stop_yangjae_forest">양재시민의숲역</string>
     <string name="bus_stop_suwon_station">수원역</string>
     <string name="bus_quick_settings_title">버스 설정</string>
     <string name="bus_quick_settings_show_secondary_eta">도착 시간 표시</string>
@@ -1112,6 +1112,9 @@
     <string name="bus_stop_technopark">경기테크노파크</string>
     <string name="bus_direction_campus">한양대</string>
     <string name="bus_direction_ansan">안산</string>
+    <string name="bus_direction_jungang">중앙역</string>
+    <string name="bus_direction_hanyangdae_station">한대앞역</string>
+    <string name="bus_direction_jungang_terminal">중앙역·시외버스터미널</string>
     <string name="bus_stop_first_last_caption">첫차 · 막차</string>
     <string name="bus_settings_section_location">위치</string>
     <string name="bus_settings_location_title">현재 위치</string>

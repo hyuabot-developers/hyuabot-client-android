@@ -72,8 +72,8 @@ import com.naver.maps.geometry.LatLng
 import com.naver.maps.map.CameraUpdate
 import com.naver.maps.map.MapView
 import com.naver.maps.map.NaverMapOptions
+import app.kobuggi.hyuabot.ui.map.MapMarkerBitmaps
 import com.naver.maps.map.overlay.Marker
-import com.naver.maps.map.overlay.OverlayImage
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -410,23 +410,11 @@ internal fun BusStopSheet(
             is BusSheetState.Ready -> {
                 val model = state.value
                 StopMap(model.latitude, model.longitude, name.ifEmpty { model.stopName })
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp, start = 4.dp, end = 4.dp, bottom = 8.dp),
-                    verticalAlignment = Alignment.Bottom,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Text(
-                        name.ifEmpty { model.stopName },
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, lineHeight = 26.sp),
-                        modifier = Modifier.weight(1f).semantics { heading() },
-                    )
-                    Text(
-                        stringResource(R.string.bus_stop_first_last_caption),
-                        style = sectionHeaderStyle(),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                    )
-                }
+                Text(
+                    stringResource(R.string.bus_stop_first_last_caption),
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, lineHeight = 26.sp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp, start = 4.dp, end = 4.dp, bottom = 8.dp).semantics { heading() },
+                )
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     model.routes.forEach { RouteRunningCard(it) }
                 }
@@ -490,7 +478,8 @@ private fun StopMap(latitude: Double, longitude: Double, name: String) {
     val description = stringResource(R.string.bus_stop_map_a11y, name)
     val mapView = remember { MapView(context, NaverMapOptions().useTextureView(true)) }
     MapViewLifecycle(mapView)
-    LaunchedEffect(mapView, latitude, longitude, dark) {
+    val bitmaps = remember(dark) { MapMarkerBitmaps(context, dark) }
+    LaunchedEffect(mapView, latitude, longitude, dark, name) {
         mapView.getMapAsync { naver ->
             naver.uiSettings.apply {
                 isScrollGesturesEnabled = false
@@ -506,9 +495,14 @@ private fun StopMap(latitude: Double, longitude: Double, name: String) {
             naver.isNightModeEnabled = dark
             val position = LatLng(latitude, longitude)
             naver.moveCamera(CameraUpdate.scrollAndZoomTo(position, MAP_ZOOM))
+            val icon = bitmaps.busStop(name, maxLabelDp = 280f * context.resources.configuration.fontScale.coerceAtLeast(1f))
             Marker().apply {
                 this.position = position
-                icon = OverlayImage.fromResource(R.drawable.ic_bus_marker)
+                this.icon = icon.image
+                width = Marker.SIZE_AUTO
+                height = Marker.SIZE_AUTO
+                anchor = android.graphics.PointF(0.5f, icon.anchorY)
+                isHideCollidedSymbols = true
                 map = naver
             }
         }
@@ -574,7 +568,7 @@ internal fun BusDepartureLogSheet(
                         expanded = expanded,
                         color = MaterialTheme.colorScheme.primary,
                         onClick = { expanded = !expanded },
-                        modifier = Modifier.padding(top = 8.dp),
+                        modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp),
                     )
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

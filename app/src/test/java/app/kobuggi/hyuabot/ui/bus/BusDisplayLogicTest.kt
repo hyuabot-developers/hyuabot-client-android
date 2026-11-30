@@ -142,7 +142,7 @@ class BusDisplayLogicTest {
     }
 
     @Test
-    fun `hero takes two earliest rows from distinct stop route pairs`() {
+    fun `hero takes the earliest row of each section`() {
         fun row(route: String, minutes: Int) = BusArrivalRow(route, true, 3, minutes, false, BusSeats.Unknown, null)
         val cards = listOf(
             BusCardModel(BusSectionSpec(1, listOf(10), listOf("A")), listOf(row("A", 3), row("A", 6))),
