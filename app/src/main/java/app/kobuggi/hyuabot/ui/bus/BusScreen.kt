@@ -54,6 +54,7 @@ data class BusActions(
     val onLog: (BusSectionSpec) -> Unit = {},
     val onRefresh: () -> Unit = {},
     val onRetry: () -> Unit = {},
+    val onNotice: (String) -> Unit = {},
     val onSegmentBounds: (Rect) -> Unit = {},
 )
 
@@ -200,7 +201,7 @@ private fun LazyListScope.busReadyItems(
 ) {
     val tabModel = model.tab(tab)
     if (model.notices.isNotEmpty()) {
-        item(key = "notice", contentType = BusItem.Notice) { BusNoticeRow(model.notices, noticeIndex, onNextNotice) }
+        item(key = "notice", contentType = BusItem.Notice) { BusNoticeRow(model.notices, noticeIndex, onNextNotice, actions.onNotice) }
     }
     if (tabModel.hero.isNotEmpty()) {
         item(key = "hero-$tab", contentType = BusItem.Hero) { BusHero(tabModel.hero, tabModel.cards) }

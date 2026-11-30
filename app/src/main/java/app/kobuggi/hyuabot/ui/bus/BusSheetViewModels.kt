@@ -47,13 +47,15 @@ class BusStopSheetViewModel @Inject constructor(private val apolloClient: Apollo
     val state: StateFlow<BusSheetState<BusStopSheetModel>> = _state.asStateFlow()
 
     private var loadedFor: Pair<Int, List<Int>>? = null
+    private var job: kotlinx.coroutines.Job? = null
 
     fun load(stopId: Int, routeIds: List<Int>, force: Boolean = false) {
         val target = stopId to routeIds
         if (!force && loadedFor == target && _state.value is BusSheetState.Ready) return
         loadedFor = target
         _state.value = BusSheetState.Loading
-        viewModelScope.launch {
+        job?.cancel()
+        job = viewModelScope.launch {
             val response = try {
                 apolloClient.query(BusStopDialogQuery(routeIds.map { BusRouteStopInput(route = it, stop = stopId) }))
                     .fetchPolicy(FetchPolicy.NetworkOnly).execute()
@@ -95,10 +97,13 @@ class BusDepartureLogViewModel @Inject constructor(private val apolloClient: Apo
     private val _state = MutableStateFlow<BusSheetState<BusDepartureLogModel>>(BusSheetState.Loading)
     val state: StateFlow<BusSheetState<BusDepartureLogModel>> = _state.asStateFlow()
 
+    private var job: kotlinx.coroutines.Job? = null
+
     fun load(stopId: Int, routeIds: List<Int>, today: LocalDate = LocalDate.now()) {
         val dates = BusDisplayLogic.logColumnDates(today)
         _state.value = BusSheetState.Loading
-        viewModelScope.launch {
+        job?.cancel()
+        job = viewModelScope.launch {
             val response = try {
                 apolloClient.query(
                     BusDepartureLogDialogQuery(

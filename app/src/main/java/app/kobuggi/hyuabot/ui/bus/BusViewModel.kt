@@ -65,7 +65,7 @@ class BusViewModel @Inject constructor(
     private val _seoulTarget = MutableStateFlow(BusSeoulTargetStop.GANGNAM)
     val seoulTarget: StateFlow<BusSeoulTargetStop> = _seoulTarget.asStateFlow()
 
-    private val _locationGroup = MutableStateFlow<BusLocationGroup?>(null)
+    private val _locationGroup = MutableStateFlow<BusLocationGroup?>(lastLocationGroup)
     val locationGroup: StateFlow<BusLocationGroup?> = _locationGroup.asStateFlow()
 
     /** 위치 그룹 · 서울 목적지에 따른 카드 배치. */
@@ -73,8 +73,14 @@ class BusViewModel @Inject constructor(
         BusRealtimeLayout.forGroup(group, target)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, BusRealtimeLayout.forGroup(null, BusSeoulTargetStop.GANGNAM))
 
-    private val _selectedTab = MutableStateFlow(BusTab.City)
+    private val _selectedTab = MutableStateFlow(lastSelectedTab)
     val selectedTab: StateFlow<BusTab> = _selectedTab.asStateFlow()
+
+    private companion object {
+        // 시간표 등으로 나갔다 돌아와도 탭 · 위치 그룹이 유지되도록 프로세스 동안만 기억한다.
+        var lastSelectedTab: BusTab = BusTab.City
+        var lastLocationGroup: BusLocationGroup? = null
+    }
 
     private var loadedKey: Triple<BusRealtimeLayout, Boolean, String>? = null
     private var requestGeneration = 0
@@ -102,13 +108,16 @@ class BusViewModel @Inject constructor(
 
     fun selectTab(tab: BusTab) {
         _selectedTab.value = tab
+        lastSelectedTab = tab
     }
 
     /** 위치로 구한 그룹을 적용한다. 그룹이 바뀌면 그 그룹의 기본 탭으로 옮기고 다시 받는다. */
     fun setLocationGroup(group: BusLocationGroup?) {
         if (_locationGroup.value == group) return
         _locationGroup.value = group
+        lastLocationGroup = group
         _selectedTab.value = BusRealtimeLayout.forGroup(group, _seoulTarget.value).defaultTab
+        lastSelectedTab = _selectedTab.value
         refetchIfLoaded()
     }
 
@@ -133,11 +142,9 @@ class BusViewModel @Inject constructor(
         val now = LocalDateTime.now()
         val language = if (DynamicTextTranslator.currentAppLanguageTag().startsWith("ko")) "KOREAN" else "ENGLISH"
         val generation = ++requestGeneration
-        val layout = layout.value
+        val layout = BusRealtimeLayout.forGroup(_locationGroup.value, _seoulTarget.value)
         val showSecondary = _showSecondaryEta.value
-        if (holidayCalendar.holidays.value.isEmpty()) {
-            viewModelScope.launch { if (holidayCalendar.refreshIfNeeded(now)) fetch() }
-        }
+        viewModelScope.launch { if (holidayCalendar.refreshIfNeeded(now)) fetch() }
         val holidays = holidayCalendar.holidays.value
         val input = busInput(layout, showSecondary, BusDisplayLogic.logRequestDates(now, holidays))
         val key = Triple(layout, showSecondary, language)
@@ -150,7 +157,7 @@ class BusViewModel @Inject constructor(
         } catch (_: Exception) {
             null
         }
-        val stale = generation <= lastAppliedGeneration || layout != this.layout.value || showSecondary != _showSecondaryEta.value
+        val stale = generation <= lastAppliedGeneration || layout != BusRealtimeLayout.forGroup(_locationGroup.value, _seoulTarget.value) || showSecondary != _showSecondaryEta.value
         if (stale) return
         val data = response?.data
         if (data != null && response.exception == null) {

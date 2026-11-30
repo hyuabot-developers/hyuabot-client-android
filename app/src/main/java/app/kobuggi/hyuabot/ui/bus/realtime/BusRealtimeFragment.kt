@@ -162,6 +162,10 @@ class BusRealtimeFragment @Inject constructor() : Fragment() {
                 },
                 onRefresh = viewModel::refresh,
                 onRetry = viewModel::refresh,
+                onNotice = { url ->
+                    AnalyticsManager.logSelect(AnalyticsItem.NOTICE_OPEN)
+                    AppNavigator.navigate(R.id.noticeWebViewFragment, bundleOf("url" to url), from = BusRoute::class)
+                },
                 onSegmentBounds = ::placeAnchor,
             )
         }

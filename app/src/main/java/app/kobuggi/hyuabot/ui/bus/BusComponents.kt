@@ -25,6 +25,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import app.kobuggi.hyuabot.service.translation.DynamicTextTranslator
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -241,18 +243,30 @@ internal fun BusHeroSkeleton() {
 
 /** 공지 행: 최소 52 · r16 · 왼쪽 타일 32 · 제목 1줄 · 'n/N'. 누르면 다음 공지. */
 @Composable
-internal fun BusNoticeRow(notices: List<BusNotice>, index: Int, onNext: () -> Unit, modifier: Modifier = Modifier) {
+internal fun BusNoticeRow(
+    notices: List<BusNotice>,
+    index: Int,
+    onNext: () -> Unit,
+    onOpen: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     if (notices.isEmpty()) return
     val scheme = MaterialTheme.colorScheme
     val current = index.coerceIn(0, notices.lastIndex)
-    val description = stringResource(R.string.bus_notice_a11y, current + 1, notices.size, notices[current].title)
+    val resources = androidx.compose.ui.platform.LocalContext.current.resources
+    val rawTitle = notices[current].title
+    val title by androidx.compose.runtime.produceState(
+        initialValue = DynamicTextTranslator.cachedOrOriginal(resources, rawTitle),
+        rawTitle,
+    ) { value = DynamicTextTranslator.translateForResources(resources, rawTitle) }
+    val description = stringResource(R.string.bus_notice_a11y, current + 1, notices.size, title)
     Row(
         modifier = modifier
             .padding(start = BusGutter, end = BusGutter, top = 12.dp)
             .fillMaxWidth()
             .clip(RoundedCornerShape(BusCardRadius))
             .background(scheme.surfaceContainerLow)
-            .clickable(role = Role.Button, onClick = onNext)
+            .clickable(role = Role.Button) { notices[current].url.takeIf { it.isNotEmpty() }?.let(onOpen) ?: onNext() }
             .heightIn(min = 52.dp)
             .padding(start = 10.dp, end = 16.dp)
             .semantics(mergeDescendants = true) { contentDescription = description },
@@ -265,9 +279,9 @@ internal fun BusNoticeRow(notices: List<BusNotice>, index: Int, onNext: () -> Un
         ) {
             Icon(BusIcons.Megaphone, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(18.dp))
         }
-        Crossfade(targetState = current, modifier = Modifier.weight(1f), label = "notice") { shown ->
+        Crossfade(targetState = current, modifier = Modifier.weight(1f), label = "notice") { _ ->
             Text(
-                notices[shown].title,
+                title,
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Normal),
                 color = scheme.onSurface,
                 maxLines = 1,
