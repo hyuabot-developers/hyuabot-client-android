@@ -28,28 +28,3 @@ internal fun shuttleTimetableTitle(context: Context, route: ShuttleTimetableRout
         context.getString(R.string.home_movement_timetable)
     }
 }
-
-internal fun busTimetableTitle(context: Context, route: BusTimetableRoute): String {
-    val routeName = when (route.firstRouteID) {
-        216000068 -> "10-1"
-        216000061 -> "3102"
-        216000096 -> "3100/3101"
-        216000075 -> "50"
-        else -> null
-    }
-    val stop = when (route.stopID) {
-        216000379 -> R.string.bus_stop_convention
-        216000381 -> R.string.bus_stop_cluster
-        216000383 -> R.string.bus_stop_dormitory
-        216000138 -> R.string.bus_stop_sangnoksu_station
-        216000719 -> R.string.bus_stop_main_gate
-        216000759 -> R.string.bus_stop_terminal
-        213000487 -> R.string.bus_stop_gwangmyeong_station
-        else -> null
-    }
-    return if (routeName != null && stop != null) {
-        context.getString(R.string.bus_header_format, routeName, context.getString(stop))
-    } else {
-        context.getString(R.string.home_movement_timetable)
-    }
-}

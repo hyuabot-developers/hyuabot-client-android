@@ -1,310 +1,289 @@
 package app.kobuggi.hyuabot.ui.bus.realtime
 
-import app.kobuggi.hyuabot.util.AnalyticsItem
-import app.kobuggi.hyuabot.util.AnalyticsManager
-
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Toast
+import android.widget.FrameLayout
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationCompat
+import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
-import androidx.navigation.fragment.findNavController
-import androidx.viewpager2.widget.ViewPager2
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import app.kobuggi.hyuabot.BuildConfig
 import app.kobuggi.hyuabot.R
-import app.kobuggi.hyuabot.databinding.FragmentBusRealtimeBinding
 import app.kobuggi.hyuabot.service.preferences.UserPreferencesRepository
-import app.kobuggi.hyuabot.service.safeNavigate
 import app.kobuggi.hyuabot.ui.MainActivity
-import app.kobuggi.hyuabot.ui.common.coachmark.Coachmarks
-import app.kobuggi.hyuabot.ui.common.coachmark.CoachmarkShape
+import app.kobuggi.hyuabot.ui.bus.BusActions
+import app.kobuggi.hyuabot.ui.bus.BusDepartureLogSheet
+import app.kobuggi.hyuabot.ui.bus.BusDepartureLogViewModel
+import app.kobuggi.hyuabot.ui.bus.BusFixture
+import app.kobuggi.hyuabot.ui.bus.BusHelpSheet
+import app.kobuggi.hyuabot.ui.bus.BusLocationGroup
+import app.kobuggi.hyuabot.ui.bus.BusScreen
+import app.kobuggi.hyuabot.ui.bus.BusSectionSpec
+import app.kobuggi.hyuabot.ui.bus.BusSettingsSheet
+import app.kobuggi.hyuabot.ui.bus.BusStopSheet
+import app.kobuggi.hyuabot.ui.bus.BusStopSheetViewModel
+import app.kobuggi.hyuabot.ui.bus.BusViewModel
 import app.kobuggi.hyuabot.ui.common.coachmark.CoachmarkStep
+import app.kobuggi.hyuabot.ui.common.coachmark.Coachmarks
+import app.kobuggi.hyuabot.ui.common.coachmark.placeAt
 import app.kobuggi.hyuabot.ui.common.coachmark.showCoachmarkOnce
-import app.kobuggi.hyuabot.util.setSkeletonLoading
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotTheme
+import app.kobuggi.hyuabot.ui.navigation.AppNavigator
+import app.kobuggi.hyuabot.ui.navigation.BusRoute
+import app.kobuggi.hyuabot.util.AnalyticsItem
+import app.kobuggi.hyuabot.util.AnalyticsManager
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
-import com.google.android.material.tabs.TabLayoutMediator
 import dagger.hilt.android.AndroidEntryPoint
-import java.lang.Runnable
 import javax.inject.Inject
-import app.kobuggi.hyuabot.util.disableViewStateSaving
+import kotlinx.coroutines.delay
 
+/** 열려 있는 시트. 같은 종류가 둘 열리지 않는다. */
+private sealed interface OpenSheet {
+    data object Settings : OpenSheet
+
+    data object Help : OpenSheet
+
+    data class Stop(val spec: BusSectionSpec) : OpenSheet
+
+    data class Log(val spec: BusSectionSpec) : OpenSheet
+}
+
+/** 버스 탭. 화면은 [BusScreen]이 그리고 Fragment는 호스트(15초 갱신 · 위치 · 이동 · 시트 · 코치마크 · 로그)만 맡는다. */
 @AndroidEntryPoint
 class BusRealtimeFragment @Inject constructor() : Fragment() {
-    private val binding by lazy { FragmentBusRealtimeBinding.inflate(layoutInflater) }
-    private val viewModel: BusRealtimeViewModel by viewModels()
-
     @Inject
     lateinit var userPreferencesRepository: UserPreferencesRepository
 
-    private var currentPosition = 0
-    private var manuallyScrolled = false
-    private var setClosestStop = false
-    private var lastSelectedLocation: Location? = null
-    private var lastResultLocationCheckAt = 0L
-    private val scrollHandler = Handler(Looper.getMainLooper())
-    private val autoScrollRunnable = Runnable {
-        val adapter = binding.noticeViewPager.adapter
-        if (adapter != null && adapter.itemCount > 1 && !manuallyScrolled && isResumed) {
-            currentPosition = (binding.noticeViewPager.currentItem + 1) % adapter.itemCount
-            binding.noticeViewPager.setCurrentItem(currentPosition, true)
-            scheduleNoticeAutoScroll()
-        }
-    }
+    private val viewModel by viewModels<BusViewModel>()
+    private val stopSheetViewModel by viewModels<BusStopSheetViewModel>()
+    private val logSheetViewModel by viewModels<BusDepartureLogViewModel>()
 
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View {
-        viewModel.initSelectedStopID()
-        viewModel.queryError.observe(viewLifecycleOwner) {
-            it?.let { Toast.makeText(requireContext(), getString(R.string.bus_realtime_error), Toast.LENGTH_SHORT).show() }
+    /** Compose 세그먼트 위치를 따라가는 투명 View. 코치마크(View 기반)가 가리킬 대상이다. */
+    private var segmentAnchor: View? = null
+    private var hasPlacedGroup = false
+    private var lastLocation: Location? = null
+
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+        val ctx = requireContext()
+        val anchor = View(ctx).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
+        segmentAnchor = anchor
+        val compose = ComposeView(ctx).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent { HyuabotTheme { BusContent() } }
         }
-        viewModel.isLoading.observe(viewLifecycleOwner) {
-            binding.loadingLayout.setSkeletonLoading(it)
+        val root = FrameLayout(ctx).apply {
+            addView(compose, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            addView(anchor, FrameLayout.LayoutParams(0, 0))
         }
-        viewModel.notices.observe(viewLifecycleOwner) { notices ->
-            if (notices.isNotEmpty()) {
-                binding.noticeLayout.visibility = View.VISIBLE
-                (binding.noticeViewPager.adapter as BusNoticeAdapter).updateList(notices)
-                currentPosition = binding.noticeViewPager.currentItem.coerceAtMost(notices.lastIndex)
-                scheduleNoticeAutoScroll()
-            } else {
-                binding.noticeLayout.visibility = View.GONE
-                stopNoticeAutoScroll()
-            }
-        }
-        viewModel.stopCoordinates.observe(viewLifecycleOwner) { buses ->
-            if (buses.isNotEmpty()) {
-                moveToNearestStop(LocationServices.getFusedLocationProviderClient(requireActivity()))
-            }
-        }
-        viewModel.result.observe(viewLifecycleOwner) {
-            // Re-evaluate the nearest stop while polling, but not a high-accuracy fix on every 15 s response.
-            val now = SystemClock.elapsedRealtime()
-            if (hasLocationPermission() && !viewModel.stopCoordinates.value.isNullOrEmpty() &&
-                now - lastResultLocationCheckAt >= RESULT_LOCATION_CHECK_INTERVAL_MILLIS
-            ) {
-                lastResultLocationCheckAt = now
-                moveToNearestStop(LocationServices.getFusedLocationProviderClient(requireActivity()))
-            }
-        }
-        val viewpagerAdapter = BusRealtimeViewPagerAdapter(childFragmentManager, lifecycle)
-        val noticeAdapter = BusNoticeAdapter(emptyList())
-        val tabLabelList = listOf(
-            R.string.bus_tab_city,
-            R.string.bus_tab_seoul,
-            R.string.bus_tab_suwon,
-            R.string.bus_tab_other
-        )
-        binding.viewPager.adapter = viewpagerAdapter
-        binding.viewPager.offscreenPageLimit = 1
-        binding.busQuickSettingsButton.setOnClickListener { openQuickSettings() }
-        childFragmentManager.setFragmentResultListener(
-            BusQuickSettingsDialog.REQUEST_KEY,
-            viewLifecycleOwner,
-        ) { _, result ->
-            if (result.containsKey(BusQuickSettingsDialog.KEY_SHOW_SECONDARY_ETA)) {
-                viewModel.setShowSecondaryEta(result.getBoolean(BusQuickSettingsDialog.KEY_SHOW_SECONDARY_ETA))
-                viewModel.fetchData()
-            }
-            result.getString(BusQuickSettingsDialog.KEY_SEOUL_TARGET)?.let {
-                viewModel.setSeoulTarget(BusSeoulTargetStop.from(it))
-                viewModel.fetchData()
-            }
-            if (result.getBoolean(BusQuickSettingsDialog.KEY_OPEN_HELP, false)) {
-                AnalyticsManager.logSelect(AnalyticsItem.BUS_OPEN_HELP)
-                BusRealtimeFragmentDirections.actionBusRealtimeFragmentToBusHelpDialogFragment().also {
-                    findNavController().safeNavigate(it)
-                }
-            }
-            if (result.getBoolean(BusQuickSettingsDialog.KEY_OPEN_INQUIRY, false)) {
-                BusRealtimeFragmentDirections.actionBusRealtimeFragmentToInquiryChatFragment().also {
-                    findNavController().safeNavigate(it)
-                }
-            }
-        }
-        binding.noticeViewPager.adapter = noticeAdapter
-        binding.noticeViewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
-            override fun onPageScrollStateChanged(state: Int) {
-                if (state == ViewPager2.SCROLL_STATE_DRAGGING) {
-                    manuallyScrolled = true
-                    stopNoticeAutoScroll()
-                }
-                if (state == ViewPager2.SCROLL_STATE_IDLE && manuallyScrolled) {
-                    currentPosition = binding.noticeViewPager.currentItem
-                }
-            }
-        })
-        TabLayoutMediator(binding.tabLayout, binding.viewPager) { tab, position ->
-            tab.text = getString(tabLabelList[position])
-        }.attach()
         showCoachmarkOnce(userPreferencesRepository, Coachmarks.BUS) {
             listOf(
-                CoachmarkStep(
-                    { binding.tabLayout },
-                    R.string.coachmark_bus_tab_title, R.string.coachmark_bus_tab_desc
-                ),
-                CoachmarkStep(
-                    { binding.busQuickSettingsButton },
-                    R.string.coachmark_bus_stop_title, R.string.coachmark_bus_stop_desc,
-                    shape = CoachmarkShape.ROUNDED_RECT
-                ),
-                CoachmarkStep(
-                    {
-                        firstVisibleBusChildView(
-                            R.id.departure_log_first,
-                            R.id.departure_log_second,
-                            R.id.departure_log_third
-                        )
-                    },
-                    R.string.coachmark_bus_log_title, R.string.coachmark_bus_log_desc,
-                    centered = true
-                ),
+                CoachmarkStep({ segmentAnchor }, R.string.coachmark_bus_tab_title, R.string.coachmark_bus_tab_desc),
+                CoachmarkStep({ null }, R.string.coachmark_bus_log_title, R.string.coachmark_bus_log_desc, centered = true),
             )
         }
-        return binding.root.also { disableViewStateSaving(it) }
+        return root
     }
 
-    private fun openQuickSettings() {
-        if (childFragmentManager.findFragmentByTag(BUS_QUICK_SETTINGS_TAG) != null) return
-        BusQuickSettingsDialog.newInstance(
-            showSecondaryEta = viewModel.showSecondaryEta.value ?: true,
-            seoulTarget = viewModel.seoulTarget.value ?: BusSeoulTargetStop.GANGNAM,
-        ).show(childFragmentManager, BUS_QUICK_SETTINGS_TAG)
-    }
-
-    private fun firstVisibleBusChildView(vararg ids: Int): View? {
-        val root = childFragmentManager.findFragmentByTag("f${binding.viewPager.currentItem}")?.view ?: return null
-        for (id in ids) {
-            val target = root.findViewById<View>(id)
-            if (target != null && target.isShown) return target
+    @Composable
+    private fun BusContent() {
+        val liveState by viewModel.state.collectAsStateWithLifecycle()
+        val liveLayout by viewModel.layout.collectAsStateWithLifecycle()
+        val liveTab by viewModel.selectedTab.collectAsStateWithLifecycle()
+        val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+        val showSecondaryEta by viewModel.showSecondaryEta.collectAsStateWithLifecycle()
+        val seoulTarget by viewModel.seoulTarget.collectAsStateWithLifecycle()
+        // Debug only: hyuabot://debug/bus?state=default|seoul|suwon|campus|artist|gangnam|late|loading|error|settings|stop|log|help.
+        val fixture = remember { BusFixture.stateName(arguments)?.let(BusFixture::realtime) }
+        var fixtureTab by remember { mutableStateOf(fixture?.tab) }
+        var sheet by remember {
+            mutableStateOf<OpenSheet?>(
+                fixture?.sheet?.let { kind ->
+                    val spec = fixture.layout.sections(fixture.tab).first()
+                    when (kind) {
+                        BusFixture.Sheet.Settings -> OpenSheet.Settings
+                        BusFixture.Sheet.Help -> OpenSheet.Help
+                        BusFixture.Sheet.Stop -> OpenSheet.Stop(spec)
+                        BusFixture.Sheet.Log -> OpenSheet.Log(spec)
+                    }
+                },
+            )
         }
-        return null
+        if (fixture == null) {
+            // 보이는 동안(STARTED)만 15초마다 갱신한다. 화면을 떠나면 반복이 멈추고, 돌아오면 바로 한 번 받는다.
+            val lifecycle = LocalLifecycleOwner.current.lifecycle
+            LaunchedEffect(lifecycle) {
+                lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    while (true) {
+                        viewModel.fetch()
+                        delay(POLL_MILLIS)
+                    }
+                }
+            }
+        }
+        val actions = remember(viewModel) {
+            BusActions(
+                onSelectTab = { tab -> if (fixture == null) viewModel.selectTab(tab) else fixtureTab = tab },
+                onSettings = { sheet = OpenSheet.Settings },
+                onStopInfo = { spec ->
+                    stopSheetViewModel.load(spec.stopId, spec.routeIds)
+                    sheet = OpenSheet.Stop(spec)
+                },
+                onTimetable = ::openTimetable,
+                onLog = { spec ->
+                    AnalyticsManager.logSelect(AnalyticsItem.BUS_SHOW_DEPARTURE_LOG)
+                    logSheetViewModel.load(spec.stopId, spec.routeIds)
+                    sheet = OpenSheet.Log(spec)
+                },
+                onRefresh = viewModel::refresh,
+                onRetry = viewModel::refresh,
+                onSegmentBounds = ::placeAnchor,
+            )
+        }
+        BusScreen(
+            state = fixture?.state ?: liveState,
+            layout = fixture?.layout ?: liveLayout,
+            selectedTab = if (fixture != null) fixtureTab ?: fixture.tab else liveTab,
+            isRefreshing = fixture == null && isRefreshing,
+            actions = actions,
+        )
+        val close = { sheet = null }
+        when (val open = sheet) {
+            null -> Unit
+            OpenSheet.Settings -> BusSettingsSheet(
+                showSecondaryEta = showSecondaryEta,
+                seoulTarget = seoulTarget,
+                onShowSecondaryEta = viewModel::setShowSecondaryEta,
+                onSeoulTarget = viewModel::setSeoulTarget,
+                onHelp = {
+                    AnalyticsManager.logSelect(AnalyticsItem.BUS_OPEN_HELP)
+                    sheet = OpenSheet.Help
+                },
+                onInquiry = {
+                    sheet = null
+                    AppNavigator.navigate(
+                        R.id.inquiryChatFragment,
+                        bundleOf("entryScreen" to "bus", "entryScreenName" to getString(R.string.tabbar_bus)),
+                        from = BusRoute::class,
+                    )
+                },
+                onDismiss = close,
+            )
+            OpenSheet.Help -> BusHelpSheet(onDismiss = close)
+            is OpenSheet.Stop -> {
+                val stopState by stopSheetViewModel.state.collectAsStateWithLifecycle()
+                BusStopSheet(
+                    spec = open.spec,
+                    state = if (fixture != null) BusFixture.stopSheet() else stopState,
+                    onRetry = { stopSheetViewModel.load(open.spec.stopId, open.spec.routeIds, force = true) },
+                    onDismiss = close,
+                )
+            }
+            is OpenSheet.Log -> {
+                val logState by logSheetViewModel.state.collectAsStateWithLifecycle()
+                BusDepartureLogSheet(
+                    spec = open.spec,
+                    state = if (fixture != null) BusFixture.logSheet() else logState,
+                    onRetry = { logSheetViewModel.load(open.spec.stopId, open.spec.routeIds) },
+                    onDismiss = close,
+                )
+            }
+        }
+    }
+
+    private fun openTimetable(spec: BusSectionSpec) {
+        AnalyticsManager.logSelect(AnalyticsItem.BUS_SHOW_ENTIRE_TIMETABLE)
+        val ids = spec.routeIds
+        val args = bundleOf(
+            "stopID" to spec.stopId,
+            "firstRouteID" to ids.getOrElse(0) { 0 },
+            "secondRouteID" to ids.getOrElse(1) { 0 },
+            "thirdRouteID" to ids.getOrElse(2) { 0 },
+        )
+        AppNavigator.navigate(R.id.busTimetableFragment, args, from = BusRoute::class)
+    }
+
+    private fun placeAnchor(bounds: Rect) {
+        segmentAnchor?.placeAt(bounds)
+    }
+
+    // ───────────────────────── 위치 → 위치 그룹 ─────────────────────────
+
+    override fun onResume() {
+        super.onResume()
+        hasPlacedGroup = false
+        lastLocation = null
+        if (BusFixture.stateName(arguments) == null) {
+            view?.post { if (isAdded && view != null) resolveLocationGroup(LocationServices.getFusedLocationProviderClient(requireActivity())) }
+        }
     }
 
     @SuppressLint("MissingPermission")
-    private fun moveToNearestStop(client: FusedLocationProviderClient) {
+    private fun resolveLocationGroup(client: FusedLocationProviderClient) {
         if (!hasLocationPermission()) {
             (activity as? MainActivity)?.requestForegroundLocationPermission {
-                if (isAdded) {
-                    moveToNearestStop(LocationServices.getFusedLocationProviderClient(requireActivity()))
-                }
+                if (isAdded) resolveLocationGroup(LocationServices.getFusedLocationProviderClient(requireActivity()))
             }
             return
         }
 
-        val allStops = viewModel.stopCoordinates.value?.distinctBy { it.stop.seq } ?: emptyList()
-
-        fun candidates(seqToRes: Map<Int, Int>): List<Triple<Int, Double, Double>> {
-            return allStops.filter { it.stop.seq in seqToRes.keys }.map { item ->
-                Triple(seqToRes.getValue(item.stop.seq), item.stop.latitude, item.stop.longitude)
-            }
+        fun apply(location: Location) {
+            if (hasPlacedGroup && (lastLocation?.distanceTo(location) ?: Float.MAX_VALUE) < SWITCH_HYSTERESIS_METERS) return
+            hasPlacedGroup = true
+            lastLocation = Location(location)
+            viewModel.setLocationGroup(BusLocationGroup.resolve(location.latitude, location.longitude))
         }
 
-        val campusStopMap = mapOf(
-            216000379 to R.string.bus_stop_convention,
-            216000381 to R.string.bus_stop_cluster,
-            216000383 to R.string.bus_stop_dormitory,
-        )
-        val seoulRemoteStopMap = mapOf(
-            121000060 to R.string.bus_stop_seocho,
-            121000929 to R.string.bus_stop_gyodae,
-            121000974 to R.string.bus_stop_gangnam,
-            121000970 to R.string.bus_stop_yangjae,
-            121000220 to R.string.bus_stop_yangjae_forest,
-        )
-        val cityCandidates = candidates(campusStopMap)
-        val seoulFirstCandidates = candidates(campusStopMap + seoulRemoteStopMap)
-        val seoulSecondCandidates = candidates(mapOf(216000719 to R.string.bus_stop_main_gate) + seoulRemoteStopMap)
-        val suwonCandidates = candidates(
-            mapOf(
-                216000070 to R.string.bus_stop_entrance,
-                202000106 to R.string.bus_stop_suwon_station,
-            )
-        )
-
-        if (cityCandidates.isEmpty() && seoulFirstCandidates.isEmpty() && seoulSecondCandidates.isEmpty() && suwonCandidates.isEmpty()) return
-
-        fun nearestKey(candidateList: List<Triple<Int, Double, Double>>, location: Location): Int? {
-            return candidateList.minByOrNull { (_, lat, lng) ->
-                (lat - location.latitude) * (lat - location.latitude) +
-                    (lng - location.longitude) * (lng - location.longitude)
-            }?.first
-        }
-
-        fun selectNearest(location: Location) {
-            if (setClosestStop && (lastSelectedLocation?.distanceTo(location) ?: Float.MAX_VALUE) < DEPARTURE_SWITCH_HYSTERESIS_METERS) return
-            setClosestStop = true
-            lastSelectedLocation = Location(location)
-            var changed = false
-            nearestKey(cityCandidates, location)?.takeIf { it != viewModel.selectedStopID.value }?.let {
-                viewModel.setSelectedStopID(it)
-                changed = true
-            }
-            nearestKey(seoulFirstCandidates, location)?.takeIf { it != viewModel.seoulFirstStopID.value }?.let {
-                viewModel.setSeoulFirstStopID(it)
-                changed = true
-            }
-            nearestKey(seoulSecondCandidates, location)?.takeIf { it != viewModel.seoulSecondStopID.value }?.let {
-                viewModel.setSeoulSecondStopID(it)
-                changed = true
-            }
-            nearestKey(suwonCandidates, location)?.takeIf { it != viewModel.suwonStopID.value }?.let {
-                viewModel.setSuwonStopID(it)
-                changed = true
-            }
-            // Only a different stop needs new data; the regular 15 s poll keeps the current stops fresh.
-            if (changed) viewModel.fetchData()
-        }
-
-        fun selectFromLastLocation() {
+        fun fromLastLocation() {
             client.lastLocation
-                .addOnSuccessListener { location ->
-                    if (location != null && isFresh(location)) selectNearest(location)
-                }
-                .addOnFailureListener { Log.e("BusRealtimeFragment", "Failed to read last location", it) }
+                .addOnSuccessListener { location -> if (location != null && isFresh(location)) apply(location) }
+                .addOnFailureListener { Log.e(TAG, "Failed to read last location", it) }
         }
 
-        // Debug-only emulator support: a mock provider location wins so location-driven stop switching can be exercised.
+        // Debug-only emulator support: a mock provider location wins so location-driven layouts can be exercised.
         val locationManager = requireContext().getSystemService(LocationManager::class.java)
-        val mockLocation = if (!BuildConfig.DEBUG) null else listOf(
-            LocationManager.GPS_PROVIDER,
-            LocationManager.NETWORK_PROVIDER,
-            "fused",
-        ).mapNotNull { provider ->
-            runCatching { locationManager.getLastKnownLocation(provider) }.getOrNull()
-        }.filter { LocationCompat.isMock(it) }
-            .maxByOrNull { it.elapsedRealtimeNanos }
+        val mockLocation = if (!BuildConfig.DEBUG) {
+            null
+        } else {
+            listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, "fused").mapNotNull { provider ->
+                runCatching { locationManager.getLastKnownLocation(provider) }.getOrNull()
+            }.filter { LocationCompat.isMock(it) }.maxByOrNull { it.elapsedRealtimeNanos }
+        }
         if (mockLocation != null) {
-            selectNearest(mockLocation)
+            apply(mockLocation)
             return
         }
-
         val tokenSource = CancellationTokenSource()
         client.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, tokenSource.token)
-            .addOnSuccessListener { location ->
-                if (location != null) selectNearest(location) else selectFromLastLocation()
-            }
+            .addOnSuccessListener { location -> if (location != null) apply(location) else fromLastLocation() }
             .addOnFailureListener {
-                Log.e("BusRealtimeFragment", "Failed to get current location", it)
-                selectFromLastLocation()
+                Log.e(TAG, "Failed to get current location", it)
+                fromLastLocation()
             }
     }
 
@@ -319,52 +298,15 @@ class BusRealtimeFragment @Inject constructor() : Fragment() {
             ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
     }
 
-    override fun onPause() {
-        super.onPause()
-        viewModel.stop()
-        stopNoticeAutoScroll()
-    }
-
-    override fun onResume() {
-        super.onResume()
-        setClosestStop = false
-        lastSelectedLocation = null
-        binding.viewPager.post {
-            if (isAdded && view != null && viewModel.stopCoordinates.value?.isNotEmpty() == true) {
-                moveToNearestStop(LocationServices.getFusedLocationProviderClient(requireActivity()))
-            }
-        }
-        viewModel.start()
-        manuallyScrolled = false
-        scheduleNoticeAutoScroll()
-    }
-
     override fun onDestroyView() {
-        stopNoticeAutoScroll()
+        segmentAnchor = null
         super.onDestroyView()
-        childFragmentManager.fragments.toList().forEach {
-            childFragmentManager.beginTransaction().remove(it).commitAllowingStateLoss()
-        }
-        binding.viewPager.adapter = null
     }
 
-    private fun scheduleNoticeAutoScroll() {
-        stopNoticeAutoScroll()
-        val itemCount = binding.noticeViewPager.adapter?.itemCount ?: 0
-        if (itemCount > 1 && !manuallyScrolled && isResumed) {
-            scrollHandler.postDelayed(autoScrollRunnable, NOTICE_AUTO_SCROLL_INTERVAL_MILLIS)
-        }
-    }
-
-    private fun stopNoticeAutoScroll() {
-        scrollHandler.removeCallbacks(autoScrollRunnable)
-    }
-
-    companion object {
-        private const val LOCATION_MAX_AGE_MILLIS = 60_000L
-        private const val DEPARTURE_SWITCH_HYSTERESIS_METERS = 75f
-        private const val RESULT_LOCATION_CHECK_INTERVAL_MILLIS = 60_000L
-        private const val NOTICE_AUTO_SCROLL_INTERVAL_MILLIS = 5_000L
-        private const val BUS_QUICK_SETTINGS_TAG = "BusQuickSettingsDialog"
+    private companion object {
+        const val TAG = "BusRealtimeFragment"
+        const val POLL_MILLIS = 15_000L
+        const val LOCATION_MAX_AGE_MILLIS = 60_000L
+        const val SWITCH_HYSTERESIS_METERS = 75f
     }
 }

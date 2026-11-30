@@ -1,82 +1,60 @@
 package app.kobuggi.hyuabot.ui.bus.timetable
 
-import app.kobuggi.hyuabot.util.AnalyticsItem
-import app.kobuggi.hyuabot.util.AnalyticsManager
-
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Toast
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.fragment.findNavController
-import androidx.navigation.fragment.navArgs
-import app.kobuggi.hyuabot.R
-import app.kobuggi.hyuabot.databinding.FragmentBusTimetableBinding
-import app.kobuggi.hyuabot.service.safeNavigate
-import app.kobuggi.hyuabot.util.setSkeletonLoading
-import com.google.android.material.tabs.TabLayoutMediator
+import app.kobuggi.hyuabot.ui.bus.BusFixture
+import app.kobuggi.hyuabot.ui.bus.BusTimetableActions
+import app.kobuggi.hyuabot.ui.bus.BusTimetableScreen
+import app.kobuggi.hyuabot.ui.bus.BusTimetableViewModel
+import app.kobuggi.hyuabot.ui.bus.busRouteNamesFor
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotTheme
 import dagger.hilt.android.AndroidEntryPoint
-import java.time.LocalDate
+import java.time.LocalDateTime
 import javax.inject.Inject
 
+/** 버스 시간표(카드 바닥의 '전체 시간표'). 화면은 [BusTimetableScreen]이 그리고 Fragment는 호스트(뒤로)만 맡는다. */
 @AndroidEntryPoint
 class BusTimetableFragment @Inject constructor() : Fragment() {
-    private val binding by lazy { FragmentBusTimetableBinding.inflate(layoutInflater) }
-    private val viewModel: BusTimetableViewModel by viewModels()
-    private val args: BusTimetableFragmentArgs by navArgs()
+    private val viewModel by viewModels<BusTimetableViewModel>()
 
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View {
-        val firstRouteID = args.firstRouteID
-        val secondRouteID = args.secondRouteID
-        val thirdRouteID = args.thirdRouteID
-        val routes = listOf(firstRouteID, secondRouteID, thirdRouteID).filter { it > 0 }
-        viewModel.fetchData(routes, args.stopID)
-        viewModel.queryError.observe(viewLifecycleOwner) {
-            it?.let { Toast.makeText(requireContext(), getString(R.string.bus_timetable_error), Toast.LENGTH_SHORT).show() }
-        }
-        viewModel.isLoading.observe(viewLifecycleOwner) {
-            binding.loadingLayout.setSkeletonLoading(it)
-        }
-
-        val viewpagerAdapter = BusTimetableViewPagerAdapter(childFragmentManager, lifecycle)
-        val tabLabelList = listOf(
-            R.string.weekdays,
-            R.string.saturdays,
-            R.string.sundays
-        )
-        binding.viewPager.adapter = viewpagerAdapter
-        binding.viewPager.setCurrentItem(when (LocalDate.now().dayOfWeek.value) {
-            1, 2, 3, 4, 5 -> 0
-            6 -> 1
-            7 -> 2
-            else -> 0
-        }, false)
-        binding.infoFab.setOnClickListener {
-            AnalyticsManager.logSelect(AnalyticsItem.BUS_ROUTE_INFO)
-            BusTimetableFragmentDirections.actionBusTimetableFragmentToBusRouteInfoDialogFragment(
-                routeID = args.firstRouteID,
-                stopID = args.stopID
-            ).also {
-                findNavController().safeNavigate(it)
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+        val stopId = arguments?.getInt("stopID", 0) ?: 0
+        val routeIds = listOf("firstRouteID", "secondRouteID", "thirdRouteID").map { arguments?.getInt(it, 0) ?: 0 }.filter { it > 0 }
+        // Debug only: hyuabot://debug/bus-timetable?state=default|saturday|merged|empty|late|loading|error.
+        val fixture = BusFixture.stateName(arguments)?.let(BusFixture::timetable)
+        if (fixture == null) viewModel.load(stopId, routeIds)
+        return ComposeView(requireContext()).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                HyuabotTheme {
+                    val liveState by viewModel.state.collectAsStateWithLifecycle()
+                    val holidays by viewModel.holidays.collectAsStateWithLifecycle()
+                    val actions = remember(viewModel) {
+                        BusTimetableActions(
+                            onBack = { findNavController().popBackStack() },
+                            onRetry = { viewModel.load(stopId, routeIds, force = true) },
+                        )
+                    }
+                    BusTimetableScreen(
+                        state = fixture?.state ?: liveState,
+                        stopId = fixture?.stopId ?: stopId,
+                        routeNames = fixture?.routeNames ?: busRouteNamesFor(stopId, routeIds),
+                        holidays = holidays,
+                        actions = actions,
+                        initialNow = fixture?.now ?: LocalDateTime.now(),
+                    )
+                }
             }
         }
-        TabLayoutMediator(binding.tabLayout, binding.viewPager) { tab, position ->
-            tab.text = getString(tabLabelList[position])
-        }.attach()
-        return binding.root
-    }
-
-    override fun onDestroyView() {
-        super.onDestroyView()
-        childFragmentManager.fragments.toList().forEach {
-            childFragmentManager.beginTransaction().remove(it).commitAllowingStateLoss()
-        }
-        binding.viewPager.adapter = null
     }
 }

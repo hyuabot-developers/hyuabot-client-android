@@ -44,3 +44,12 @@ The subway realtime page accepts a debug-only fixture, for example
 `suin`, `transfer`, `late`, `lateTransfer`, `loading`, `loadingTransfer`, and `error`.
 The subway timetable page (`subway-timetable`) supports `default`, `weekend`, `oido`,
 `last`, `loading`, and `error`. Force-stop the app first when the page is already open.
+
+The bus realtime page accepts a debug-only fixture, for example
+`hyuabot://debug/bus?state=seoul`. Supported states are `default` (`city`), `seoul`,
+`suwon`, `campus`, `artist`, `gangnam`, `late`, `loading`, `error`, and the sheets
+`settings`, `stop`, `log`, and `help`. The bus timetable page (`bus-timetable`) supports
+`default`, `saturday`, `merged`, `empty`, `late`, `loading`, and `error`. The old
+`bus-help-dialog`, `bus-stop-info`, `bus-departure-dialog` and `bus-route-dialog` links
+are gone; the sheets are part of the bus page now. Force-stop the app first when the page
+is already open.

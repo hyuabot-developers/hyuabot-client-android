@@ -38,6 +38,7 @@ internal object DebugDeepLinkRouter {
             if (route == "map") putString("mapFixture", uri.encodedQuery.orEmpty())
             if (route == "cafeteria") putString("cafeteriaFixture", uri.encodedQuery.orEmpty())
             if (route == "subway" || route == "subway-realtime" || route == "subway-timetable") putString("subwayFixture", uri.encodedQuery.orEmpty())
+            if (route == "bus" || route == "bus-realtime" || route == "bus-timetable") putString("busFixture", uri.encodedQuery.orEmpty())
             if (route == "calendar") putString("calendarFixture", uri.encodedQuery.orEmpty())
             if (route == "inquiry") putString("inquiryFixture", uri.encodedQuery.orEmpty())
             if (route == "reading-room") putString("readingRoomFixture", uri.encodedQuery.orEmpty())
@@ -55,10 +56,6 @@ internal object DebugDeepLinkRouter {
             "shuttle-timetable-filter-dialog" -> R.id.shuttleTimetableFilterDialogFragment
             "bus", "bus-realtime" -> R.id.busRealtimeFragment
             "bus-timetable" -> R.id.busTimetableFragment
-            "bus-help-dialog" -> R.id.busHelpDialogFragment
-            "bus-stop-info" -> R.id.busStopInfoFragment
-            "bus-departure-dialog" -> R.id.busDepartureLogDialogFragment
-            "bus-route-dialog" -> R.id.busRouteInfoDialogFragment
             "subway", "subway-realtime" -> R.id.subwayRealtimeFragment
             "subway-timetable" -> R.id.subwayTimetableFragment
             "cafeteria" -> R.id.cafeteriaFragment
