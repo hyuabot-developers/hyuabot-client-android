@@ -49,6 +49,7 @@ import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.ui.cafeteria.CafeteriaIcons
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
 import app.kobuggi.hyuabot.ui.common.compose.MessageBlock
+import app.kobuggi.hyuabot.ui.common.compose.hyuabotSegmentedButtonColors
 import app.kobuggi.hyuabot.ui.common.compose.rememberSkeletonPulse
 import app.kobuggi.hyuabot.ui.common.compose.skeletonPulse
 import java.time.LocalDateTime
@@ -153,28 +154,9 @@ private fun SubwayHeroLastBadge() {
 
 // ───────────────────────── 세그먼트 ─────────────────────────
 
-/**
- * 노선 · 요일 세그먼트가 함께 쓰는 색: 선택 칸만 primaryContainer로 채운다.
- * 비활성(불러오는 중)이면 선택 칸도 채움 없이 onSurface 글자 + 체크만 남고, 행 전체는 호출부가 alpha로 흐린다.
- */
+/** 노선 · 요일 세그먼트가 함께 쓰는 색: 공통 면 기반 색을 그대로 쓴다. */
 @Composable
-internal fun subwaySegmentedButtonColors(): SegmentedButtonColors {
-    val scheme = MaterialTheme.colorScheme
-    return SegmentedButtonDefaults.colors(
-        activeContainerColor = scheme.primaryContainer,
-        activeContentColor = scheme.onPrimaryContainer,
-        activeBorderColor = scheme.outline,
-        inactiveContainerColor = Color.Transparent,
-        inactiveContentColor = scheme.onSurface,
-        inactiveBorderColor = scheme.outline,
-        disabledActiveContainerColor = Color.Transparent,
-        disabledActiveContentColor = scheme.onSurface,
-        disabledActiveBorderColor = scheme.outline,
-        disabledInactiveContainerColor = Color.Transparent,
-        disabledInactiveContentColor = scheme.onSurface,
-        disabledInactiveBorderColor = scheme.outline,
-    )
-}
+internal fun subwaySegmentedButtonColors(): SegmentedButtonColors = hyuabotSegmentedButtonColors()
 
 /** 세그먼트 아이콘 자리: 선택 칸에만 체크 18. */
 @Composable

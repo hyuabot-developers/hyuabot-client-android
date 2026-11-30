@@ -49,6 +49,7 @@ import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotPullToRefresh
 import app.kobuggi.hyuabot.ui.common.compose.LocalTopBarNestedScroll
 import app.kobuggi.hyuabot.ui.common.compose.ReportBarCollapsed
+import app.kobuggi.hyuabot.ui.common.compose.hyuabotSegmentTrack
 import app.kobuggi.hyuabot.ui.navigation.TabReselect
 import app.kobuggi.hyuabot.ui.navigation.TopLevelTab
 import java.time.LocalDateTime
@@ -258,6 +259,7 @@ private fun SubwayLineSegmentedRow(selected: SubwayTab, enabled: Boolean, onSele
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
             .alpha(if (enabled) 1f else 0.5f)
+            .hyuabotSegmentTrack()
             .semantics { contentDescription = groupLabel }
             .onGloballyPositioned { onBounds(it.boundsInRoot()) },
         space = (-1).dp,

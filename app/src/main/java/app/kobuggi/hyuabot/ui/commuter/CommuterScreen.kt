@@ -86,6 +86,8 @@ import app.kobuggi.hyuabot.ui.common.compose.ReportBarCollapsed
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotPullToRefresh
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
 import app.kobuggi.hyuabot.ui.common.compose.LocalTopBarNestedScroll
+import app.kobuggi.hyuabot.ui.common.compose.hyuabotSegmentedButtonColors
+import app.kobuggi.hyuabot.ui.common.compose.hyuabotSegmentTrack
 
 /** 통학버스 보드의 고정 수치 (dp). 정렬선: 시각 20–64 · 레일 82 · 본문 100 · 지도 버튼 끝 370. */
 private object CommuterDimens {
@@ -406,28 +408,15 @@ private fun LocationOffNote(onOpenSettings: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RouteSegments(routes: List<CommuterRouteItem>, enabled: Boolean, topGap: Dp, onPick: (String) -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    val colors = SegmentedButtonDefaults.colors(
-        activeContainerColor = scheme.primaryContainer,
-        activeContentColor = scheme.onPrimaryContainer,
-        activeBorderColor = scheme.outline,
-        inactiveContainerColor = Color.Transparent,
-        inactiveContentColor = scheme.onSurface,
-        inactiveBorderColor = scheme.outline,
-        disabledActiveContainerColor = Color.Transparent,
-        disabledActiveContentColor = scheme.onSurface,
-        disabledActiveBorderColor = scheme.outline,
-        disabledInactiveContainerColor = Color.Transparent,
-        disabledInactiveContentColor = scheme.onSurface,
-        disabledInactiveBorderColor = scheme.outline,
-    )
+    val colors = hyuabotSegmentedButtonColors()
     // 로딩 중에는 노선 이름을 아직 모르므로 빈 칸 3개를 흐리게 그린다.
     val items = routes.ifEmpty { List(3) { CommuterRouteItem("", "", CommuterDirection.ToCampus, false) } }
     SingleChoiceSegmentedButtonRow(
         modifier = Modifier
             .padding(start = CommuterDimens.ScreenPadding, end = CommuterDimens.ScreenPadding, top = topGap, bottom = 16.dp)
             .fillMaxWidth()
-            .alpha(if (enabled) 1f else 0.5f),
+            .alpha(if (enabled) 1f else 0.5f)
+            .hyuabotSegmentTrack(),
         space = (-1).dp,
     ) {
         items.forEachIndexed { index, route ->

@@ -1,7 +1,6 @@
 package app.kobuggi.hyuabot.ui.inquiry
 
 import android.view.View
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -38,7 +37,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -94,6 +92,7 @@ import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.ui.common.compose.MessageBlock
 import app.kobuggi.hyuabot.ui.common.compose.sectionHeaderStyle
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
+import app.kobuggi.hyuabot.ui.common.compose.hyuabotFilterChipColors
 import app.kobuggi.hyuabot.ui.map.MapViewLifecycle
 import com.naver.maps.geometry.LatLng
 import com.naver.maps.map.CameraUpdate
@@ -854,17 +853,12 @@ private fun Composer(
                         label = {
                             Text(
                                 reply.chip(),
-                                style = MaterialTheme.typography.bodyLarge.sized(14, 18, bold = true),
+                                style = MaterialTheme.typography.labelLarge,
                             )
                         },
                         shape = RoundedCornerShape(8.dp),
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = Color.Transparent,
-                            labelColor = scheme.onSurfaceVariant,
-                            selectedContainerColor = scheme.primaryContainer,
-                            selectedLabelColor = scheme.onPrimaryContainer,
-                        ),
-                        border = if (selected) null else BorderStroke(1.dp, scheme.outline),
+                        colors = hyuabotFilterChipColors(),
+                        border = null,
                     )
                 }
             }

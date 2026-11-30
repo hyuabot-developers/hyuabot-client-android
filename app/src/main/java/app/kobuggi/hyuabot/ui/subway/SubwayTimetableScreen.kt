@@ -50,6 +50,7 @@ import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.ui.common.compose.SettingsScaffold
 import app.kobuggi.hyuabot.ui.common.compose.rememberSkeletonPulse
 import app.kobuggi.hyuabot.ui.common.compose.skeletonPulse
+import app.kobuggi.hyuabot.ui.common.compose.hyuabotSegmentTrack
 
 /** 전철 시간표 화면의 동작. */
 data class SubwayTimetableActions(
@@ -129,7 +130,8 @@ private fun SubwayDaySegmentedRow(selected: SubwayDayType, enabled: Boolean, onS
         modifier = Modifier
             .padding(start = SubwayGutter, end = SubwayGutter, top = 16.dp)
             .fillMaxWidth()
-            .alpha(if (enabled) 1f else 0.5f),
+            .alpha(if (enabled) 1f else 0.5f)
+            .hyuabotSegmentTrack(),
         space = (-1).dp,
     ) {
         SubwayDayType.entries.forEachIndexed { index, day ->
