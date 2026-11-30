@@ -1106,16 +1106,4 @@
     <string name="bus_direction_hanyangdae_station">Hanyang Univ. Stn.</string>
     <string name="bus_direction_jungang_terminal">Jungang Stn. / Intercity Terminal</string>
     <string name="bus_stop_first_last_caption">First · Last</string>
-    <string name="bus_settings_section_location">Location</string>
-    <string name="bus_settings_location_title">Current location</string>
-    <string name="bus_settings_location_body">Show the area you pick instead of GPS</string>
-    <string name="bus_settings_location_a11y">Current location, %1$s, change</string>
-    <string name="bus_location_auto">Auto (GPS)</string>
-    <string name="bus_location_none">Other areas</string>
-    <string name="bus_location_artist">Artist Housing</string>
-    <string name="bus_location_jungang">Jungang Stn.</string>
-    <string name="bus_location_campus">Campus</string>
-    <string name="bus_location_sangnoksu">Sangnoksu · Hanyang Univ. Stn.</string>
-    <string name="bus_location_kitech">KITECH</string>
-    <string name="bus_location_dormitory">Dormitory</string>
 </resources>

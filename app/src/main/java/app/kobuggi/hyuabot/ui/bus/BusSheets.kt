@@ -90,8 +90,6 @@ internal fun BusSettingsSheet(
     seoulTarget: BusSeoulTargetStop,
     onShowSecondaryEta: (Boolean) -> Unit,
     onSeoulTarget: (BusSeoulTargetStop) -> Unit,
-    locationOverride: String,
-    onLocationOverride: (String) -> Unit,
     onHelp: () -> Unit,
     onInquiry: () -> Unit,
     onDismiss: () -> Unit,
@@ -139,8 +137,6 @@ internal fun BusSettingsSheet(
             HorizontalDivider(Modifier.padding(start = 16.dp), color = scheme.outlineVariant)
             SeoulTargetRow(showSecondaryEta, seoulTarget, onSeoulTarget)
         }
-        SheetSectionHeader(stringResource(R.string.bus_settings_section_location))
-        BusSheetCard { LocationOverrideRow(locationOverride, onLocationOverride) }
         SheetSectionHeader(stringResource(R.string.bus_settings_section_support))
         BusSheetCard {
             SupportRow(BusIcons.CircleHelp, stringResource(R.string.bus_settings_help), onHelp)
@@ -211,82 +207,6 @@ private fun SeoulTargetRow(enabled: Boolean, target: BusSeoulTargetStop, onSelec
                         text = { Text(stringResource(option.titleRes), style = MaterialTheme.typography.bodyLarge) },
                         leadingIcon = {
                             if (option == target) Icon(BusIcons.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-                        },
-                        onClick = {
-                            expanded = false
-                            onSelect(option)
-                        },
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun locationLabel(value: String): String = when (value) {
-    BusViewModel.LOCATION_AUTO -> stringResource(R.string.bus_location_auto)
-    BusViewModel.LOCATION_NONE -> stringResource(R.string.bus_location_none)
-    else -> stringResource(
-        when (BusLocationGroup.entries.firstOrNull { it.name == value }) {
-            BusLocationGroup.Seocho -> R.string.bus_stop_seocho
-            BusLocationGroup.Yangjae -> R.string.bus_stop_yangjae
-            BusLocationGroup.Gyodae -> R.string.bus_stop_gyodae
-            BusLocationGroup.Gangnam -> R.string.bus_stop_gangnam
-            BusLocationGroup.YangjaeForest -> R.string.bus_stop_yangjae_forest
-            BusLocationGroup.SuwonStation -> R.string.bus_stop_suwon_station
-            BusLocationGroup.UiwangTollgate -> R.string.bus_stop_uiwang_tollgate
-            BusLocationGroup.Artist -> R.string.bus_location_artist
-            BusLocationGroup.Jungang -> R.string.bus_location_jungang
-            BusLocationGroup.Campus -> R.string.bus_location_campus
-            BusLocationGroup.SangnoksuHandae -> R.string.bus_location_sangnoksu
-            BusLocationGroup.Kitech -> R.string.bus_location_kitech
-            BusLocationGroup.Dormitory -> R.string.bus_location_dormitory
-            BusLocationGroup.Gwangmyeong -> R.string.bus_stop_gwangmyeong_station
-            null -> R.string.bus_location_none
-        },
-    )
-}
-
-/** 현재 위치 직접 지정: GPS 대신 고른 지역으로 카드 배치를 정한다(자동이면 GPS). */
-@Composable
-private fun LocationOverrideRow(current: String, onSelect: (String) -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    var expanded by remember { mutableStateOf(false) }
-    val currentName = locationLabel(current)
-    val description = stringResource(R.string.bus_settings_location_a11y, currentName)
-    val options = remember { listOf(BusViewModel.LOCATION_AUTO, BusViewModel.LOCATION_NONE) + BusLocationGroup.entries.map { it.name } }
-    Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        SheetRowText(
-            stringResource(R.string.bus_settings_location_title),
-            stringResource(R.string.bus_settings_location_body),
-            Modifier.weight(1f),
-        )
-        Box {
-            Row(
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .heightIn(min = 44.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable(role = Role.Button) { expanded = true }
-                    .padding(horizontal = 8.dp)
-                    .semantics { contentDescription = description },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(currentName, style = MaterialTheme.typography.titleSmall, color = scheme.primary, maxLines = 1)
-                Icon(BusIcons.ChevronsUpDown, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(14.dp))
-            }
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, modifier = Modifier.heightIn(max = 360.dp)) {
-                options.forEach { option ->
-                    DropdownMenuItem(
-                        text = { Text(locationLabel(option), style = MaterialTheme.typography.bodyLarge) },
-                        leadingIcon = {
-                            if (option == current) Icon(BusIcons.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                         },
                         onClick = {
                             expanded = false

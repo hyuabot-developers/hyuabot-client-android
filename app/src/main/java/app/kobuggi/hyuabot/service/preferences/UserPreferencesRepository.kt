@@ -473,28 +473,6 @@ class UserPreferencesRepository @Inject constructor(private val userDataStorePre
             }
     }
 
-    override suspend fun setBusLocationOverride(value: String) {
-        Result.runCatching {
-            userDataStorePreferences.edit { preferences ->
-                preferences[BUS_LOCATION_OVERRIDE_KEY] = value
-            }
-        }
-    }
-
-    override suspend fun getBusLocationOverride(): Flow<String> {
-        return userDataStorePreferences.data
-            .catch {
-                if (it is IOException) {
-                    emit(emptyPreferences())
-                } else {
-                    throw it
-                }
-            }
-            .map {
-                it[BUS_LOCATION_OVERRIDE_KEY] ?: "auto"
-            }
-    }
-
     override suspend fun setBusSeoulFirstStop(stopRes: Int) {
         Result.runCatching {
             userDataStorePreferences.edit { preferences ->
@@ -680,7 +658,6 @@ class UserPreferencesRepository @Inject constructor(private val userDataStorePre
         private val SHUTTLE_ALTERNATIVE_DISPLAY_MODE_KEY = stringPreferencesKey("shuttle_alternative_display_mode")
         private val BUS_SHOW_SECONDARY_ETA_KEY = booleanPreferencesKey("bus_show_secondary_eta")
         private val BUS_SEOUL_TARGET_STOP_KEY = stringPreferencesKey("bus_seoul_target_stop")
-        private val BUS_LOCATION_OVERRIDE_KEY = stringPreferencesKey("bus_location_override")
         private val BUS_SEOUL_FIRST_STOP_KEY = intPreferencesKey("bus_seoul_first_stop")
         private val BUS_SEOUL_SECOND_STOP_KEY = intPreferencesKey("bus_seoul_second_stop")
         private val BUS_SUWON_STOP_KEY = intPreferencesKey("bus_suwon_stop")

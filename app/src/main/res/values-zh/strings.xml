@@ -1061,16 +1061,4 @@
     <string name="bus_direction_hanyangdae_station">汉大前站</string>
     <string name="bus_direction_jungang_terminal">中央站·长途汽车站</string>
     <string name="bus_stop_first_last_caption">首班·末班</string>
-    <string name="bus_settings_section_location">位置</string>
-    <string name="bus_settings_location_title">当前位置</string>
-    <string name="bus_settings_location_body">用所选地区代替GPS显示</string>
-    <string name="bus_settings_location_a11y">当前位置，%1$s，更改</string>
-    <string name="bus_location_auto">自动(GPS)</string>
-    <string name="bus_location_none">其他地区</string>
-    <string name="bus_location_artist">艺术人</string>
-    <string name="bus_location_jungang">中央站</string>
-    <string name="bus_location_campus">校区</string>
-    <string name="bus_location_sangnoksu">常绿树·汉大前</string>
-    <string name="bus_location_kitech">生产技术研究院</string>
-    <string name="bus_location_dormitory">宿舍</string>
 </resources>

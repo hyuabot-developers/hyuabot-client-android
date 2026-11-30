@@ -1061,16 +1061,4 @@
     <string name="bus_direction_hanyangdae_station">漢大前駅</string>
     <string name="bus_direction_jungang_terminal">中央駅・市外バスターミナル</string>
     <string name="bus_stop_first_last_caption">始発・終電</string>
-    <string name="bus_settings_section_location">位置</string>
-    <string name="bus_settings_location_title">現在地</string>
-    <string name="bus_settings_location_body">GPSの代わりに選んだ地域で表示します</string>
-    <string name="bus_settings_location_a11y">現在地、%1$s、変更</string>
-    <string name="bus_location_auto">自動(GPS)</string>
-    <string name="bus_location_none">その他の地域</string>
-    <string name="bus_location_artist">芸術人</string>
-    <string name="bus_location_jungang">中央駅</string>
-    <string name="bus_location_campus">キャンパス</string>
-    <string name="bus_location_sangnoksu">常緑樹・漢大前</string>
-    <string name="bus_location_kitech">生産技術研究院</string>
-    <string name="bus_location_dormitory">寮</string>
 </resources>

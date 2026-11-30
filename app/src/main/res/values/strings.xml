@@ -1116,16 +1116,4 @@
     <string name="bus_direction_hanyangdae_station">한대앞역</string>
     <string name="bus_direction_jungang_terminal">중앙역·시외버스터미널</string>
     <string name="bus_stop_first_last_caption">첫차 · 막차</string>
-    <string name="bus_settings_section_location">위치</string>
-    <string name="bus_settings_location_title">현재 위치</string>
-    <string name="bus_settings_location_body">GPS 대신 고른 지역으로 보여 줘요</string>
-    <string name="bus_settings_location_a11y">현재 위치, %1$s, 변경</string>
-    <string name="bus_location_auto">자동(GPS)</string>
-    <string name="bus_location_none">그 외 지역</string>
-    <string name="bus_location_artist">예술인</string>
-    <string name="bus_location_jungang">중앙역</string>
-    <string name="bus_location_campus">한양대 캠퍼스</string>
-    <string name="bus_location_sangnoksu">상록수 · 한대앞</string>
-    <string name="bus_location_kitech">생산기술연구원</string>
-    <string name="bus_location_dormitory">기숙사</string>
 </resources>

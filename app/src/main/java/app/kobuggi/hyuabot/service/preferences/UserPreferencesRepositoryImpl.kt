@@ -34,10 +34,6 @@ interface UserPreferencesRepositoryImpl {
     suspend fun setBusSeoulTargetStop(destination: String)
     suspend fun getBusSeoulTargetStop(): Flow<String>
 
-    /** 버스 화면의 위치 직접 지정. "auto"면 GPS, "none"이면 어느 그룹도 아님, 그 밖에는 [app.kobuggi.hyuabot.ui.bus.BusLocationGroup] 이름. */
-    suspend fun setBusLocationOverride(value: String)
-
-    suspend fun getBusLocationOverride(): Flow<String>
     suspend fun setBusSeoulFirstStop(stopRes: Int)
     suspend fun getBusSeoulFirstStop(): Flow<Int>
     suspend fun setBusSeoulSecondStop(stopRes: Int)

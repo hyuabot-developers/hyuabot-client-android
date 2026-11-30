@@ -121,7 +121,6 @@ class BusRealtimeFragment @Inject constructor() : Fragment() {
         val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
         val showSecondaryEta by viewModel.showSecondaryEta.collectAsStateWithLifecycle()
         val seoulTarget by viewModel.seoulTarget.collectAsStateWithLifecycle()
-        val locationOverride by viewModel.locationOverride.collectAsStateWithLifecycle()
         // Debug only: hyuabot://debug/bus?state=default|seoul|suwon|campus|artist|gangnam|late|loading|error|settings|stop|log|help.
         val fixture = remember { BusFixture.stateName(arguments)?.let(BusFixture::realtime) }
         var fixtureTab by remember { mutableStateOf(fixture?.tab) }
@@ -148,14 +147,6 @@ class BusRealtimeFragment @Inject constructor() : Fragment() {
                         delay(POLL_MILLIS)
                     }
                 }
-            }
-        }
-        // 직접 지정을 '자동'으로 되돌리면 GPS로 다시 정한다.
-        LaunchedEffect(locationOverride) {
-            if (fixture == null && locationOverride == BusViewModel.LOCATION_AUTO && isResumed) {
-                hasPlacedGroup = false
-                lastLocation = null
-                resolveLocationGroup(LocationServices.getFusedLocationProviderClient(requireActivity()))
             }
         }
         val actions = remember(viewModel) {
@@ -196,8 +187,6 @@ class BusRealtimeFragment @Inject constructor() : Fragment() {
                 seoulTarget = seoulTarget,
                 onShowSecondaryEta = viewModel::setShowSecondaryEta,
                 onSeoulTarget = viewModel::setSeoulTarget,
-                locationOverride = locationOverride,
-                onLocationOverride = viewModel::setLocationOverride,
                 onHelp = {
                     AnalyticsManager.logSelect(AnalyticsItem.BUS_OPEN_HELP)
                     sheet = OpenSheet.Help
@@ -257,7 +246,7 @@ class BusRealtimeFragment @Inject constructor() : Fragment() {
         super.onResume()
         hasPlacedGroup = false
         lastLocation = null
-        if (BusFixture.stateName(arguments) == null && viewModel.locationOverride.value == BusViewModel.LOCATION_AUTO) {
+        if (BusFixture.stateName(arguments) == null) {
             view?.post { if (isAdded && view != null) resolveLocationGroup(LocationServices.getFusedLocationProviderClient(requireActivity())) }
         }
     }
