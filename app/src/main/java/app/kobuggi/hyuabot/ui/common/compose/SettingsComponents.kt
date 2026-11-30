@@ -114,7 +114,7 @@ fun SettingsSectionTitle(title: String, modifier: Modifier = Modifier, trailing:
     Surface(
         modifier = modifier.fillMaxWidth().semantics { heading() },
         shape = settingsItemShape(isFirst = true, isLast = false),
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Row(
             modifier = Modifier.heightIn(min = SettingsDimens.NavRowHeight).padding(horizontal = SettingsDimens.RowPaddingHorizontal),
@@ -184,7 +184,7 @@ fun SettingsRow(
             trailing?.invoke()
         }
     }
-    val color = MaterialTheme.colorScheme.surfaceContainerLowest
+    val color = MaterialTheme.colorScheme.surfaceContainerLow
     if (onClick != null) {
         Surface(
             onClick = onClick,
@@ -228,9 +228,12 @@ fun SettingsScaffold(
     actions: @Composable RowScope.() -> Unit = {},
     /** 본문이 당겨서 새로고침을 쓰면 true: 앱바 스크롤 연결을 루트가 아닌 새로고침 안쪽에 한 번만 붙인다. */
     pullToRefresh: Boolean = false,
+    /** 뒤로 아이콘 설명. 기본은 '뒤로', 도착지를 붙이려면 '뒤로, 설정'처럼 넘긴다. */
+    backDescription: String? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    ReportBarCollapsed(scrollBehavior.state.collapsedFraction > 0.5f)
     val scheme = MaterialTheme.colorScheme
     Scaffold(
         modifier = if (pullToRefresh) modifier else modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -239,10 +242,18 @@ fun SettingsScaffold(
         topBar = {
             Column {
                 LargeTopAppBar(
-                    title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
+                    // 보드: 뒤로 화살표와 큰 제목 모두 왼쪽 20(M3 기본 16 + 4).
+                    title = {
+                        Text(
+                            title,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(start = 4.dp).semantics { heading() },
+                        )
+                    },
                     navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(HyuabotIcons.Back, contentDescription = stringResource(R.string.setting_back))
+                        IconButton(onClick = onBack, modifier = Modifier.padding(start = 4.dp)) {
+                            Icon(HyuabotIcons.Back, contentDescription = backDescription ?: stringResource(R.string.setting_back))
                         }
                     },
                     actions = actions,
@@ -250,7 +261,7 @@ fun SettingsScaffold(
                     windowInsets = WindowInsets(0, 0, 0, 0),
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = scheme.surface,
-                        scrolledContainerColor = scheme.surface,
+                        scrolledContainerColor = scheme.surfaceContainer,
                     ),
                     scrollBehavior = scrollBehavior,
                 )
@@ -374,7 +385,7 @@ fun SheetRadioRow(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         shape = shape,
-        color = if (selected) scheme.primaryContainer else scheme.surfaceContainerLowest,
+        color = if (selected) scheme.primaryContainer else scheme.surfaceContainerLow,
     ) {
         Row(
             modifier = Modifier
@@ -411,7 +422,7 @@ fun SheetActionRow(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Row(
             modifier = Modifier
@@ -440,7 +451,7 @@ fun SheetAppRow(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Row(
             modifier = Modifier

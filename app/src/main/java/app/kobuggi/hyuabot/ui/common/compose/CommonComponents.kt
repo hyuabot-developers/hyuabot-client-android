@@ -195,7 +195,7 @@ fun ErrorCard(message: String, retryLabel: String, onRetry: () -> Unit, modifier
             .padding(start = 16.dp, end = 16.dp, top = topGap)
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
-            .background(scheme.surfaceContainerLowest)
+            .background(scheme.surfaceContainerLow)
             .padding(horizontal = 16.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),

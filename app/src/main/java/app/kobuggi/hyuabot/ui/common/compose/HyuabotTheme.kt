@@ -33,7 +33,7 @@ data class HyuabotColors(
 
 val LocalHyuabotColors = staticCompositionLocalOf<HyuabotColors> { error("HyuabotTheme is missing") }
 
-private val Godo = FontFamily(
+internal val Godo = FontFamily(
     Font(R.font.godo_medium, FontWeight.Normal),
     Font(R.font.godo_bold, FontWeight.Bold),
 )
