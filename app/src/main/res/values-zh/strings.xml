@@ -1005,7 +1005,6 @@
     <string name="bus_settings_help">帮助</string>
     <string name="bus_settings_inquiry">联系我们</string>
     <string name="bus_stop_map_a11y">%1$s 位置地图</string>
-    <string name="bus_stop_first_last_section">各线路首末班车</string>
     <string name="bus_stop_no_timetable">该线路没有时刻表</string>
     <string name="bus_stop_route_a11y_entry">往%1$s 首班 %2$s 末班 %3$s</string>
     <string name="bus_stop_route_a11y">%1$s路 %2$s</string>
@@ -1047,4 +1046,28 @@
     <string name="bus_timetable_no_service_body">请在其他日期标签中查看</string>
     <string name="bus_timetable_error_title">无法加载时刻表</string>
     <string name="bus_timetable_grid_a11y">%1$s %2$s 时刻表</string>
+    <string name="bus_stop_uiwang_tollgate">义王收费站</string>
+    <string name="bus_stop_seongeo_park">城渔公园·长途汽车站</string>
+    <string name="bus_stop_ansan_terminal">安山长途汽车站</string>
+    <string name="bus_stop_jungang_exit2">中央站2号出口</string>
+    <string name="bus_stop_jungang_exit1">中央站1号出口</string>
+    <string name="bus_stop_seongan_entrance">城安路入口</string>
+    <string name="bus_stop_hanyangdae_exit2">汉大前站2号出口</string>
+    <string name="bus_stop_daengigol">登伊谷</string>
+    <string name="bus_stop_technopark">京畿科技园</string>
+    <string name="bus_direction_campus">汉阳大学</string>
+    <string name="bus_direction_ansan">安山</string>
+    <string name="bus_stop_first_last_caption">首班·末班</string>
+    <string name="bus_settings_section_location">位置</string>
+    <string name="bus_settings_location_title">当前位置</string>
+    <string name="bus_settings_location_body">用所选地区代替GPS显示</string>
+    <string name="bus_settings_location_a11y">当前位置，%1$s，更改</string>
+    <string name="bus_location_auto">自动(GPS)</string>
+    <string name="bus_location_none">其他地区</string>
+    <string name="bus_location_artist">艺术人</string>
+    <string name="bus_location_jungang">中央站</string>
+    <string name="bus_location_campus">校区</string>
+    <string name="bus_location_sangnoksu">常绿树·汉大前</string>
+    <string name="bus_location_kitech">生产技术研究院</string>
+    <string name="bus_location_dormitory">宿舍</string>
 </resources>

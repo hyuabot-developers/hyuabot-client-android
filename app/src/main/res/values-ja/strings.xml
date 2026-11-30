@@ -1005,7 +1005,6 @@
     <string name="bus_settings_help">ヘルプ</string>
     <string name="bus_settings_inquiry">お問い合わせ</string>
     <string name="bus_stop_map_a11y">%1$s の位置地図</string>
-    <string name="bus_stop_first_last_section">路線別の始発・終電</string>
     <string name="bus_stop_no_timetable">時刻表がない路線です</string>
     <string name="bus_stop_route_a11y_entry">%1$s方面 始発 %2$s 終 %3$s</string>
     <string name="bus_stop_route_a11y">%1$s番 %2$s</string>
@@ -1047,4 +1046,28 @@
     <string name="bus_timetable_no_service_body">他の曜日のタブで確認してください</string>
     <string name="bus_timetable_error_title">時刻表を読み込めませんでした</string>
     <string name="bus_timetable_grid_a11y">%1$s %2$s 時刻表</string>
+    <string name="bus_stop_uiwang_tollgate">義王トールゲート</string>
+    <string name="bus_stop_seongeo_park">ソンオ公園・市外バスターミナル</string>
+    <string name="bus_stop_ansan_terminal">安山市外バスターミナル</string>
+    <string name="bus_stop_jungang_exit2">中央駅2番出口</string>
+    <string name="bus_stop_jungang_exit1">中央駅1番出口</string>
+    <string name="bus_stop_seongan_entrance">城安路入口</string>
+    <string name="bus_stop_hanyangdae_exit2">漢大前駅2番出口</string>
+    <string name="bus_stop_daengigol">テンイゴル</string>
+    <string name="bus_stop_technopark">京畿テクノパーク</string>
+    <string name="bus_direction_campus">漢陽大</string>
+    <string name="bus_direction_ansan">安山</string>
+    <string name="bus_stop_first_last_caption">始発・終電</string>
+    <string name="bus_settings_section_location">位置</string>
+    <string name="bus_settings_location_title">現在地</string>
+    <string name="bus_settings_location_body">GPSの代わりに選んだ地域で表示します</string>
+    <string name="bus_settings_location_a11y">現在地、%1$s、変更</string>
+    <string name="bus_location_auto">自動(GPS)</string>
+    <string name="bus_location_none">その他の地域</string>
+    <string name="bus_location_artist">芸術人</string>
+    <string name="bus_location_jungang">中央駅</string>
+    <string name="bus_location_campus">キャンパス</string>
+    <string name="bus_location_sangnoksu">常緑樹・漢大前</string>
+    <string name="bus_location_kitech">生産技術研究院</string>
+    <string name="bus_location_dormitory">寮</string>
 </resources>

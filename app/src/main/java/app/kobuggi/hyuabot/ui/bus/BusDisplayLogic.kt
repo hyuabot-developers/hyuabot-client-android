@@ -420,6 +420,8 @@ object BusDisplayLogic {
         }
         val sorted = items.filter { it.weekday == source && (routeFilter == null || it.route == routeFilter) }
             .map { it.route to serviceMinutes(it.time) }
+            // 자정 이후(다음 날 00:00~03:59) 편은 시간표에 싣지 않는다.
+            .filter { it.second < 1440 }
             .sortedWith(compareBy({ it.second }, { it.first }))
         return sorted.mapIndexed { index, (route, minutes) ->
             BusTimetableEntry(route, minutes, isFirst = index == 0, isLast = index == sorted.lastIndex)

@@ -1,6 +1,12 @@
 package app.kobuggi.hyuabot.ui.bus
 
+import android.annotation.SuppressLint
+import android.content.Intent
 import android.view.View
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,6 +26,10 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -62,6 +72,8 @@ import com.naver.maps.geometry.LatLng
 import com.naver.maps.map.CameraUpdate
 import com.naver.maps.map.MapView
 import com.naver.maps.map.NaverMapOptions
+import com.naver.maps.map.overlay.Marker
+import com.naver.maps.map.overlay.OverlayImage
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -70,19 +82,21 @@ import java.util.Locale
 
 // ───────────────────────── 설정 시트 ─────────────────────────
 
-/** 설정 시트(높이 400): '표시' 스위치 · 서울 방면 목적지 · '지원' 행. */
+/** 설정 시트(내용 높이): '표시' 스위치 · 서울 방면 목적지 · '지원' 행. */
 @Composable
 internal fun BusSettingsSheet(
     showSecondaryEta: Boolean,
     seoulTarget: BusSeoulTargetStop,
     onShowSecondaryEta: (Boolean) -> Unit,
     onSeoulTarget: (BusSeoulTargetStop) -> Unit,
+    locationOverride: String,
+    onLocationOverride: (String) -> Unit,
     onHelp: () -> Unit,
     onInquiry: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    BusSheet(stringResource(R.string.bus_settings_title), onDismiss, fixedHeight = 400.dp) {
+    BusSheet(stringResource(R.string.bus_settings_title), onDismiss) {
         SheetSectionHeader(stringResource(R.string.bus_settings_section_display), first = true)
         BusSheetCard {
             Row(
@@ -124,6 +138,8 @@ internal fun BusSettingsSheet(
             HorizontalDivider(Modifier.padding(start = 16.dp), color = scheme.outlineVariant)
             SeoulTargetRow(showSecondaryEta, seoulTarget, onSeoulTarget)
         }
+        SheetSectionHeader(stringResource(R.string.bus_settings_section_location))
+        BusSheetCard { LocationOverrideRow(locationOverride, onLocationOverride) }
         SheetSectionHeader(stringResource(R.string.bus_settings_section_support))
         BusSheetCard {
             SupportRow(BusIcons.CircleHelp, stringResource(R.string.bus_settings_help), onHelp)
@@ -207,6 +223,82 @@ private fun SeoulTargetRow(enabled: Boolean, target: BusSeoulTargetStop, onSelec
 }
 
 @Composable
+private fun locationLabel(value: String): String = when (value) {
+    BusViewModel.LOCATION_AUTO -> stringResource(R.string.bus_location_auto)
+    BusViewModel.LOCATION_NONE -> stringResource(R.string.bus_location_none)
+    else -> stringResource(
+        when (BusLocationGroup.entries.firstOrNull { it.name == value }) {
+            BusLocationGroup.Seocho -> R.string.bus_stop_seocho
+            BusLocationGroup.Yangjae -> R.string.bus_stop_yangjae
+            BusLocationGroup.Gyodae -> R.string.bus_stop_gyodae
+            BusLocationGroup.Gangnam -> R.string.bus_stop_gangnam
+            BusLocationGroup.YangjaeForest -> R.string.bus_stop_yangjae_forest
+            BusLocationGroup.SuwonStation -> R.string.bus_stop_suwon_station
+            BusLocationGroup.UiwangTollgate -> R.string.bus_stop_uiwang_tollgate
+            BusLocationGroup.Artist -> R.string.bus_location_artist
+            BusLocationGroup.Jungang -> R.string.bus_location_jungang
+            BusLocationGroup.Campus -> R.string.bus_location_campus
+            BusLocationGroup.SangnoksuHandae -> R.string.bus_location_sangnoksu
+            BusLocationGroup.Kitech -> R.string.bus_location_kitech
+            BusLocationGroup.Dormitory -> R.string.bus_location_dormitory
+            BusLocationGroup.Gwangmyeong -> R.string.bus_stop_gwangmyeong_station
+            null -> R.string.bus_location_none
+        },
+    )
+}
+
+/** 현재 위치 직접 지정: GPS 대신 고른 지역으로 카드 배치를 정한다(자동이면 GPS). */
+@Composable
+private fun LocationOverrideRow(current: String, onSelect: (String) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    var expanded by remember { mutableStateOf(false) }
+    val currentName = locationLabel(current)
+    val description = stringResource(R.string.bus_settings_location_a11y, currentName)
+    val options = remember { listOf(BusViewModel.LOCATION_AUTO, BusViewModel.LOCATION_NONE) + BusLocationGroup.entries.map { it.name } }
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        SheetRowText(
+            stringResource(R.string.bus_settings_location_title),
+            stringResource(R.string.bus_settings_location_body),
+            Modifier.weight(1f),
+        )
+        Box {
+            Row(
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .heightIn(min = 44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(role = Role.Button) { expanded = true }
+                    .padding(horizontal = 8.dp)
+                    .semantics { contentDescription = description },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(currentName, style = MaterialTheme.typography.titleSmall, color = scheme.primary, maxLines = 1)
+                Icon(BusIcons.ChevronsUpDown, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(14.dp))
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, modifier = Modifier.heightIn(max = 360.dp)) {
+                options.forEach { option ->
+                    DropdownMenuItem(
+                        text = { Text(locationLabel(option), style = MaterialTheme.typography.bodyLarge) },
+                        leadingIcon = {
+                            if (option == current) Icon(BusIcons.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                        },
+                        onClick = {
+                            expanded = false
+                            onSelect(option)
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun SupportRow(icon: ImageVector, title: String, onClick: () -> Unit) {
     Row(
         modifier = Modifier
@@ -250,6 +342,56 @@ internal fun BusHelpSheet(onDismiss: () -> Unit) {
     }
 }
 
+// ───────────────────────── 공지 시트 ─────────────────────────
+
+/** 공지 시트: 버스 시트 틀 안에 웹뷰. 앱 밖으로 나가는 링크(intent · 전화 등)는 외부 앱으로 넘긴다. */
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+internal fun BusNoticeSheet(url: String, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    var progress by remember { mutableIntStateOf(0) }
+    val webView = remember {
+        WebView(context).apply {
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                    val uri = request?.url ?: return false
+                    if (uri.scheme == "http" || uri.scheme == "https") return false
+                    runCatching {
+                        val intent = if (uri.toString().startsWith("intent://")) {
+                            Intent.parseUri(uri.toString(), Intent.URI_INTENT_SCHEME)
+                        } else {
+                            Intent(Intent.ACTION_VIEW, uri)
+                        }
+                        context.startActivity(intent)
+                    }
+                    return true
+                }
+            }
+            webChromeClient = object : WebChromeClient() {
+                override fun onProgressChanged(view: WebView?, newProgress: Int) {
+                    progress = newProgress
+                }
+            }
+            loadUrl(url)
+        }
+    }
+    DisposableEffect(webView) {
+        onDispose {
+            webView.stopLoading()
+            webView.webChromeClient = null
+            webView.destroy()
+        }
+    }
+    BusSheet(stringResource(R.string.menu_notice), onDismiss, fullHeight = true, scrollable = false, bodyPadding = false) {
+        if (progress in 1..99) {
+            LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth())
+        }
+        AndroidView(factory = { webView }, modifier = Modifier.fillMaxSize())
+    }
+}
+
 // ───────────────────────── 정류장 정보 시트 ─────────────────────────
 
 /** 정류장 정보 시트: 지도 184 · 정류장 이름 · 노선별 첫차 · 막차. */
@@ -267,18 +409,24 @@ internal fun BusStopSheet(
             BusSheetState.Failed -> SheetError(stringResource(R.string.bus_stop_load_error), onRetry)
             is BusSheetState.Ready -> {
                 val model = state.value
-                StopMap(model.latitude, model.longitude, name.ifEmpty { model.stopName }, spec.theme)
-                Text(
-                    name.ifEmpty { model.stopName },
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, lineHeight = 26.sp),
-                    modifier = Modifier.padding(top = 16.dp, start = 4.dp, end = 4.dp).semantics { heading() },
-                )
-                Text(
-                    stringResource(R.string.bus_stop_first_last_section),
-                    style = sectionHeaderStyle(),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp, start = 4.dp, bottom = 8.dp).semantics { heading() },
-                )
+                StopMap(model.latitude, model.longitude, name.ifEmpty { model.stopName })
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp, start = 4.dp, end = 4.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        name.ifEmpty { model.stopName },
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, lineHeight = 26.sp),
+                        modifier = Modifier.weight(1f).semantics { heading() },
+                    )
+                    Text(
+                        stringResource(R.string.bus_stop_first_last_caption),
+                        style = sectionHeaderStyle(),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     model.routes.forEach { RouteRunningCard(it) }
                 }
@@ -334,9 +482,9 @@ private fun RouteRunningCard(route: BusRouteRunning) {
     }
 }
 
-/** 제스처를 끈 정적 지도 + 가운데 핀(Compose로 그림). */
+/** 제스처를 끈 정적 지도 + 정류장 마커(통학버스 정류장 시트와 같은 마커). */
 @Composable
-private fun StopMap(latitude: Double, longitude: Double, name: String, theme: BusTheme) {
+private fun StopMap(latitude: Double, longitude: Double, name: String) {
     val context = LocalContext.current
     val dark = isSystemInDarkTheme()
     val description = stringResource(R.string.bus_stop_map_a11y, name)
@@ -356,10 +504,15 @@ private fun StopMap(latitude: Double, longitude: Double, name: String, theme: Bu
                 isLocationButtonEnabled = false
             }
             naver.isNightModeEnabled = dark
-            naver.moveCamera(CameraUpdate.scrollAndZoomTo(LatLng(latitude, longitude), 16.0))
+            val position = LatLng(latitude, longitude)
+            naver.moveCamera(CameraUpdate.scrollAndZoomTo(position, MAP_ZOOM))
+            Marker().apply {
+                this.position = position
+                icon = OverlayImage.fromResource(R.drawable.ic_bus_marker)
+                map = naver
+            }
         }
     }
-    val colors = theme.colors()
     Box(
         Modifier
             .fillMaxWidth()
@@ -371,20 +524,10 @@ private fun StopMap(latitude: Double, longitude: Double, name: String, theme: Bu
             factory = { mapView.apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS } },
             modifier = Modifier.matchParentSize(),
         )
-        Box(
-            Modifier
-                .align(Alignment.Center)
-                .size(48.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surface),
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(Modifier.size(40.dp).clip(CircleShape).background(colors.hero), contentAlignment = Alignment.Center) {
-                Icon(BusIcons.BusFront, contentDescription = null, tint = colors.onHero, modifier = Modifier.size(20.dp))
-            }
-        }
     }
 }
+
+private const val MAP_ZOOM = 15.0
 
 // ───────────────────────── 출발 기록 시트 ─────────────────────────
 

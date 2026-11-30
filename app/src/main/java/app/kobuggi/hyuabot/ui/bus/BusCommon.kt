@@ -50,7 +50,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kobuggi.hyuabot.R
@@ -233,7 +232,8 @@ internal fun BusErrorBlock(title: String, body: String?, retryLabel: String, onR
 
 /**
  * 버스 시트 틀(설정 · 정류장 정보 · 출발 기록 · 도움말): 위 모서리 28 · surfaceContainer · 핸들 32×4 위 16 ·
- * 머리 56(제목 22/28 B + 닫기 48) · 본문 세로 스크롤. [fixedHeight]가 있으면 그 높이(설정 400), 없으면 거의 전체 높이.
+ * 머리 56(제목 22/28 B + 닫기 48) · 본문 세로 스크롤. 기본은 내용만큼의 높이(화면을 넘으면 스크롤),
+ * [fullHeight]면 화면 높이를 다 쓴다. [scrollable]이 false면 본문이 스스로 스크롤한다(웹뷰).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -241,7 +241,9 @@ internal fun BusSheet(
     title: String,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    fixedHeight: Dp? = null,
+    fullHeight: Boolean = false,
+    scrollable: Boolean = true,
+    bodyPadding: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     ModalBottomSheet(
@@ -262,7 +264,7 @@ internal fun BusSheet(
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
         Column(
-            modifier = (if (fixedHeight != null) Modifier.height(fixedHeight) else Modifier.fillMaxHeight()).fillMaxWidth(),
+            modifier = (if (fullHeight) Modifier.fillMaxHeight() else Modifier).fillMaxWidth(),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 20.dp, end = 12.dp, top = 10.dp),
@@ -285,11 +287,11 @@ internal fun BusSheet(
             }
             Column(
                 modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(start = 20.dp, end = 20.dp, top = 4.dp)
+                    .weight(1f, fill = fullHeight)
+                    .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                    .then(if (bodyPadding) Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp) else Modifier)
                     .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(bottom = 34.dp),
+                    .then(if (bodyPadding) Modifier.padding(bottom = 34.dp) else Modifier),
                 content = content,
             )
         }

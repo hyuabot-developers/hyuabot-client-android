@@ -40,6 +40,7 @@ import app.kobuggi.hyuabot.ui.bus.BusDepartureLogViewModel
 import app.kobuggi.hyuabot.ui.bus.BusFixture
 import app.kobuggi.hyuabot.ui.bus.BusHelpSheet
 import app.kobuggi.hyuabot.ui.bus.BusLocationGroup
+import app.kobuggi.hyuabot.ui.bus.BusNoticeSheet
 import app.kobuggi.hyuabot.ui.bus.BusScreen
 import app.kobuggi.hyuabot.ui.bus.BusSectionSpec
 import app.kobuggi.hyuabot.ui.bus.BusSettingsSheet
@@ -68,6 +69,8 @@ private sealed interface OpenSheet {
     data object Settings : OpenSheet
 
     data object Help : OpenSheet
+
+    data class Notice(val url: String) : OpenSheet
 
     data class Stop(val spec: BusSectionSpec) : OpenSheet
 
@@ -118,6 +121,7 @@ class BusRealtimeFragment @Inject constructor() : Fragment() {
         val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
         val showSecondaryEta by viewModel.showSecondaryEta.collectAsStateWithLifecycle()
         val seoulTarget by viewModel.seoulTarget.collectAsStateWithLifecycle()
+        val locationOverride by viewModel.locationOverride.collectAsStateWithLifecycle()
         // Debug only: hyuabot://debug/bus?state=default|seoul|suwon|campus|artist|gangnam|late|loading|error|settings|stop|log|help.
         val fixture = remember { BusFixture.stateName(arguments)?.let(BusFixture::realtime) }
         var fixtureTab by remember { mutableStateOf(fixture?.tab) }
@@ -146,6 +150,14 @@ class BusRealtimeFragment @Inject constructor() : Fragment() {
                 }
             }
         }
+        // 직접 지정을 '자동'으로 되돌리면 GPS로 다시 정한다.
+        LaunchedEffect(locationOverride) {
+            if (fixture == null && locationOverride == BusViewModel.LOCATION_AUTO && isResumed) {
+                hasPlacedGroup = false
+                lastLocation = null
+                resolveLocationGroup(LocationServices.getFusedLocationProviderClient(requireActivity()))
+            }
+        }
         val actions = remember(viewModel) {
             BusActions(
                 onSelectTab = { tab -> if (fixture == null) viewModel.selectTab(tab) else fixtureTab = tab },
@@ -164,7 +176,7 @@ class BusRealtimeFragment @Inject constructor() : Fragment() {
                 onRetry = viewModel::refresh,
                 onNotice = { url ->
                     AnalyticsManager.logSelect(AnalyticsItem.NOTICE_OPEN)
-                    AppNavigator.navigate(R.id.noticeWebViewFragment, bundleOf("url" to url), from = BusRoute::class)
+                    sheet = OpenSheet.Notice(url)
                 },
                 onSegmentBounds = ::placeAnchor,
             )
@@ -184,6 +196,8 @@ class BusRealtimeFragment @Inject constructor() : Fragment() {
                 seoulTarget = seoulTarget,
                 onShowSecondaryEta = viewModel::setShowSecondaryEta,
                 onSeoulTarget = viewModel::setSeoulTarget,
+                locationOverride = locationOverride,
+                onLocationOverride = viewModel::setLocationOverride,
                 onHelp = {
                     AnalyticsManager.logSelect(AnalyticsItem.BUS_OPEN_HELP)
                     sheet = OpenSheet.Help
@@ -199,6 +213,7 @@ class BusRealtimeFragment @Inject constructor() : Fragment() {
                 onDismiss = close,
             )
             OpenSheet.Help -> BusHelpSheet(onDismiss = close)
+            is OpenSheet.Notice -> BusNoticeSheet(open.url, onDismiss = close)
             is OpenSheet.Stop -> {
                 val stopState by stopSheetViewModel.state.collectAsStateWithLifecycle()
                 BusStopSheet(
@@ -242,7 +257,7 @@ class BusRealtimeFragment @Inject constructor() : Fragment() {
         super.onResume()
         hasPlacedGroup = false
         lastLocation = null
-        if (BusFixture.stateName(arguments) == null) {
+        if (BusFixture.stateName(arguments) == null && viewModel.locationOverride.value == BusViewModel.LOCATION_AUTO) {
             view?.post { if (isAdded && view != null) resolveLocationGroup(LocationServices.getFusedLocationProviderClient(requireActivity())) }
         }
     }

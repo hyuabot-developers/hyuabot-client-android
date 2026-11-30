@@ -170,12 +170,29 @@ object BusStopNames {
         216000383 -> R.string.bus_stop_dormitory
         216000719 -> R.string.bus_stop_main_gate
         216000070 -> R.string.bus_stop_entrance
+        226000038 -> R.string.bus_stop_uiwang_tollgate
+        216000074 -> R.string.bus_stop_seongeo_park
+        216000077 -> R.string.bus_stop_ansan_terminal
+        217000264 -> R.string.bus_stop_jungang_exit2
+        217000140 -> R.string.bus_stop_jungang_exit1
+        216000152 -> R.string.bus_stop_seongan_entrance
+        216000722 -> R.string.bus_stop_hanyangdae_exit2
+        216000690, 216000691 -> R.string.bus_stop_daengigol
+        216000028 -> R.string.bus_stop_technopark
         202000106 -> R.string.bus_stop_suwon_station
         121000060 -> R.string.bus_stop_seocho
         121000929 -> R.string.bus_stop_gyodae
         121000974 -> R.string.bus_stop_gangnam
         121000970 -> R.string.bus_stop_yangjae
         121000220 -> R.string.bus_stop_yangjae_forest
+        else -> null
+    }
+
+    /** 목적지 정류장이 정해져 있지 않은 카드의 방면: 안산 쪽 정류장은 캠퍼스, 캠퍼스 쪽 정류장은 안산. */
+    @StringRes
+    fun defaultDirectionRes(stopId: Int): Int? = when (stopId) {
+        216000074, 216000077, 217000264, 217000140, 216000691 -> R.string.bus_direction_campus
+        216000152, 216000028, 216000690 -> R.string.bus_direction_ansan
         else -> null
     }
 

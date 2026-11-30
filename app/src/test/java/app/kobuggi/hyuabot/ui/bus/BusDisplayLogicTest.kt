@@ -192,13 +192,13 @@ class BusDisplayLogicTest {
     }
 
     @Test
-    fun `entries sort by service minutes and put post midnight last`() {
+    fun `entries sort by service minutes and drop post midnight`() {
         val items = listOf(item("B", "weekdays", 9, 0), item("A", "weekdays", 9, 0), item("A", "weekdays", 0, 45), item("A", "weekdays", 23, 45), item("A", "saturday", 8, 0))
         val entries = BusDisplayLogic.entries(items, BusTimetableDay.Weekdays, null)
-        assertEquals(listOf("A", "B", "A", "A"), entries.map { it.route })
-        assertEquals(listOf(540, 540, 1425, 1485), entries.map { it.minutes })
+        assertEquals(listOf("A", "B", "A"), entries.map { it.route })
+        assertEquals(listOf(540, 540, 1425), entries.map { it.minutes })
         assertTrue(entries.first().isFirst && entries.last().isLast)
-        assertEquals(LocalTime.of(0, 45), entries.last().time)
+        assertEquals(LocalTime.of(23, 45), entries.last().time)
         assertEquals(1, BusDisplayLogic.entries(items, BusTimetableDay.Weekdays, "B").size)
         assertEquals(1, BusDisplayLogic.entries(items, BusTimetableDay.Weekends, null).size)
     }

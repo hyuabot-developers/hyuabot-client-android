@@ -7,8 +7,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -25,6 +23,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -174,7 +176,7 @@ fun BusTimetableScreen(
                     } else {
                         if (layout.hiddenPastCount > 0 || (isToday && expanded)) {
                             item(key = "fold", contentType = TimetableItem.Fold) {
-                                Box(Modifier.fillMaxWidth().padding(top = 16.dp).animateContentSize(), contentAlignment = Alignment.Center) {
+                                Box(Modifier.fillMaxWidth().padding(top = 4.dp).animateContentSize(), contentAlignment = Alignment.Center) {
                                     BusFoldButton(
                                         text = if (expanded) {
                                             stringResource(R.string.bus_timetable_fold_hide)
@@ -238,37 +240,38 @@ private fun DayLabel(text: String, count: Int?, selected: Boolean) {
     }
 }
 
-/** 노선 필터 칩: '전체' + '%s번'. 보이는 32 · 터치 48 · 줄바꿈. */
-@OptIn(ExperimentalLayoutApi::class)
+/** 노선 필터 칩: '전체' + '%s번'. 연락처 화면과 같은 칩(높이 32 · 터치 44 · 테두리 없음 · 가로 스크롤). */
 @Composable
 private fun RouteChips(routes: List<String>, selected: String?, onSelect: (String?) -> Unit) {
-    val scheme = MaterialTheme.colorScheme
     val group = stringResource(R.string.bus_timetable_route_group)
-    FlowRow(
-        modifier = Modifier
-            .padding(start = BusGutter, end = BusGutter, top = 12.dp)
-            .fillMaxWidth()
-            .semantics { contentDescription = group },
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        (listOf<String?>(null) + routes).forEach { route ->
-            val label = route?.let { stringResource(R.string.bus_timetable_route_chip, it) } ?: stringResource(R.string.bus_timetable_route_all)
-            FilterChip(
-                selected = route == selected,
-                onClick = { onSelect(route) },
-                label = { Text(label, style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = BUS_TNUM), maxLines = 1) },
-                colors = hyuabotFilterChipColors(),
-                border = if (route == selected) null else androidx.compose.material3.FilterChipDefaults.filterChipBorder(
-                    enabled = true,
-                    selected = false,
-                    borderColor = scheme.outline,
-                    selectedBorderColor = scheme.primaryContainer,
-                ),
-                shape = RoundedCornerShape(8.dp),
-            )
+    val options = listOf<String?>(null) + routes
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 44.dp) {
+        LazyRow(
+            modifier = Modifier
+                .padding(top = 8.dp)
+                .height(44.dp)
+                .semantics { contentDescription = group },
+            contentPadding = PaddingValues(horizontal = BusGutter),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            items(options, key = { it ?: "all" }) { route ->
+                val label = route?.let { stringResource(R.string.bus_timetable_route_chip, it) } ?: stringResource(R.string.bus_timetable_route_all)
+                FilterChip(
+                    selected = route == selected,
+                    onClick = { onSelect(route) },
+                    label = { Text(label, style = ChipStyle, maxLines = 1) },
+                    modifier = Modifier.heightIn(min = 32.dp),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = hyuabotFilterChipColors(),
+                    border = null,
+                )
+            }
         }
     }
 }
+
+private val ChipStyle = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = BUS_TNUM)
 
 /** 시 블록: 시 열(폭 44) + 칸 격자(칸 사이 6). 04:00 이전은 '00시' + '자정 이후'. */
 @Composable

@@ -206,9 +206,12 @@ private fun LazyListScope.busReadyItems(
     if (tabModel.hero.isNotEmpty()) {
         item(key = "hero-$tab", contentType = BusItem.Hero) { BusHero(tabModel.hero, tabModel.cards) }
     }
-    tabModel.cards.forEach { card ->
+    tabModel.cards.forEachIndexed { index, card ->
         item(key = "card-$tab-${card.spec.stopId}-${card.spec.routeIds.joinToString("-")}", contentType = BusItem.Card) {
-            BusCard(BusCardDescription(card.spec)) {
+            BusCard(
+                BusCardDescription(card.spec),
+                topGap = if (index == 0 && tabModel.hero.isNotEmpty()) BusSectionGap else 16.dp,
+            ) {
                 BusCardHeader(card.spec) { actions.onStopInfo(card.spec) }
                 if (card.rows.isEmpty()) {
                     BusEmptyRow()

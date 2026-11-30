@@ -11,6 +11,9 @@ import androidx.compose.ui.unit.dp
 // 버스 화면 · 시간표 · 시트가 함께 쓰는 색과 치수 (DevBus1 · 공통: 버스 색).
 
 internal val BusGutter = 20.dp
+
+/** 세그먼트 · 공지 · 히어로 · 첫 카드 사이의 같은 세로 간격. */
+internal val BusSectionGap = 12.dp
 internal val BusCardRadius = 16.dp
 internal const val BUS_TNUM = "tnum"
 

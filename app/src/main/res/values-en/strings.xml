@@ -1050,7 +1050,6 @@
     <string name="bus_settings_help">Help</string>
     <string name="bus_settings_inquiry">Contact us</string>
     <string name="bus_stop_map_a11y">Map of %1$s</string>
-    <string name="bus_stop_first_last_section">First and last bus by route</string>
     <string name="bus_stop_no_timetable">No timetable is available for this route</string>
     <string name="bus_stop_route_a11y_entry">to %1$s first %2$s last %3$s</string>
     <string name="bus_stop_route_a11y">Route %1$s, %2$s</string>
@@ -1092,4 +1091,28 @@
     <string name="bus_timetable_no_service_body">Check another day tab</string>
     <string name="bus_timetable_error_title">Couldn\'t load the timetable</string>
     <string name="bus_timetable_grid_a11y">%1$s %2$s timetable</string>
+    <string name="bus_stop_uiwang_tollgate">Uiwang Tollgate</string>
+    <string name="bus_stop_seongeo_park">Seongeo Park · Intercity Terminal</string>
+    <string name="bus_stop_ansan_terminal">Ansan Intercity Terminal</string>
+    <string name="bus_stop_jungang_exit2">Jungang Stn. Exit 2</string>
+    <string name="bus_stop_jungang_exit1">Jungang Stn. Exit 1</string>
+    <string name="bus_stop_seongan_entrance">Seongan-gil Entrance</string>
+    <string name="bus_stop_hanyangdae_exit2">Hanyang Univ. Stn. Exit 2</string>
+    <string name="bus_stop_daengigol">Daengigol</string>
+    <string name="bus_stop_technopark">Gyeonggi Technopark</string>
+    <string name="bus_direction_campus">Hanyang Univ.</string>
+    <string name="bus_direction_ansan">Ansan</string>
+    <string name="bus_stop_first_last_caption">First · Last</string>
+    <string name="bus_settings_section_location">Location</string>
+    <string name="bus_settings_location_title">Current location</string>
+    <string name="bus_settings_location_body">Show the area you pick instead of GPS</string>
+    <string name="bus_settings_location_a11y">Current location, %1$s, change</string>
+    <string name="bus_location_auto">Auto (GPS)</string>
+    <string name="bus_location_none">Other areas</string>
+    <string name="bus_location_artist">Artist Housing</string>
+    <string name="bus_location_jungang">Jungang Stn.</string>
+    <string name="bus_location_campus">Campus</string>
+    <string name="bus_location_sangnoksu">Sangnoksu · Hanyang Univ. Stn.</string>
+    <string name="bus_location_kitech">KITECH</string>
+    <string name="bus_location_dormitory">Dormitory</string>
 </resources>

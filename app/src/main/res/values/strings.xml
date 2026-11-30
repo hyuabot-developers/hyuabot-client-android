@@ -1060,7 +1060,6 @@
     <string name="bus_settings_help">도움말</string>
     <string name="bus_settings_inquiry">문의하기</string>
     <string name="bus_stop_map_a11y">%1$s 위치 지도</string>
-    <string name="bus_stop_first_last_section">노선별 첫차 · 막차</string>
     <string name="bus_stop_no_timetable">시간표가 제공되지 않는 노선이에요</string>
     <string name="bus_stop_route_a11y_entry">%1$s 방면 첫차 %2$s 막차 %3$s</string>
     <string name="bus_stop_route_a11y">%1$s번 %2$s</string>
@@ -1102,4 +1101,28 @@
     <string name="bus_timetable_no_service_body">다른 요일 탭에서 확인해 주세요</string>
     <string name="bus_timetable_error_title">시간표를 불러오지 못했어요</string>
     <string name="bus_timetable_grid_a11y">%1$s %2$s 시간표</string>
+    <string name="bus_stop_uiwang_tollgate">의왕톨게이트</string>
+    <string name="bus_stop_seongeo_park">성어공원.시외버스터미널</string>
+    <string name="bus_stop_ansan_terminal">안산시외버스터미널</string>
+    <string name="bus_stop_jungang_exit2">중앙역2번출구</string>
+    <string name="bus_stop_jungang_exit1">중앙역1번출구</string>
+    <string name="bus_stop_seongan_entrance">성안길입구</string>
+    <string name="bus_stop_hanyangdae_exit2">한대앞역2번출구</string>
+    <string name="bus_stop_daengigol">댕이골</string>
+    <string name="bus_stop_technopark">경기테크노파크</string>
+    <string name="bus_direction_campus">한양대</string>
+    <string name="bus_direction_ansan">안산</string>
+    <string name="bus_stop_first_last_caption">첫차 · 막차</string>
+    <string name="bus_settings_section_location">위치</string>
+    <string name="bus_settings_location_title">현재 위치</string>
+    <string name="bus_settings_location_body">GPS 대신 고른 지역으로 보여 줘요</string>
+    <string name="bus_settings_location_a11y">현재 위치, %1$s, 변경</string>
+    <string name="bus_location_auto">자동(GPS)</string>
+    <string name="bus_location_none">그 외 지역</string>
+    <string name="bus_location_artist">예술인</string>
+    <string name="bus_location_jungang">중앙역</string>
+    <string name="bus_location_campus">한양대 캠퍼스</string>
+    <string name="bus_location_sangnoksu">상록수 · 한대앞</string>
+    <string name="bus_location_kitech">생산기술연구원</string>
+    <string name="bus_location_dormitory">기숙사</string>
 </resources>

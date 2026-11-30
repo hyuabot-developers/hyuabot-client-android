@@ -67,6 +67,13 @@ internal fun busShortName(stopId: Int): String {
     return res?.let { stringResource(it) }.orEmpty()
 }
 
+/** 방면 문구용 이름: 목적지 정류장이 있으면 그 짧은 이름, 없으면 정류장별 기본 방면(캠퍼스 · 안산). */
+@Composable
+internal fun busDirectionName(spec: BusSectionSpec): String {
+    spec.destinationStopId?.let { return busShortName(it) }
+    return BusStopNames.defaultDirectionRes(spec.stopId)?.let { stringResource(it) }.orEmpty()
+}
+
 internal val BusSectionSpec.theme: BusTheme
     get() = busThemeOf(routeNames.first())
 
@@ -124,13 +131,13 @@ internal fun BusHero(hero: List<BusHeroEntry>, cards: List<BusCardModel>, modifi
     val items = hero.take(2)
     val sentences = items.map { entry ->
         val spec = cards.firstOrNull { it.spec.stopId == entry.stopId && entry.row.route in it.spec.routeNames }?.spec
-        val destination = spec?.destinationStopId?.let { busShortName(it) }.orEmpty()
+        val destination = spec?.let { busDirectionName(it) }.orEmpty()
         busStopName(entry.stopId) + " " + busRowA11y(entry.row, destination)
     }
     val description = stringResource(R.string.bus_hero_a11y, sentences.joinToString(". "))
     Column(
         modifier = modifier
-            .padding(start = BusGutter, end = BusGutter, top = 16.dp)
+            .padding(start = BusGutter, end = BusGutter, top = BusSectionGap)
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
             .background(colors.hero)
@@ -163,7 +170,7 @@ private fun HeroCell(entry: BusHeroEntry, cards: List<BusCardModel>, modifier: M
     val typography = MaterialTheme.typography
     val bigColor = if (row.isRealtime) colors.onHero else colors.heroFaint
     val spec = cards.firstOrNull { it.spec.stopId == entry.stopId && row.route in it.spec.routeNames }?.spec
-    val destination = spec?.destinationStopId?.let { busShortName(it) }.orEmpty()
+    val destination = spec?.let { busDirectionName(it) }.orEmpty()
     val second = when {
         row.destinationArrival != null -> stringResource(R.string.bus_arrive_time, row.destinationArrival.clock())
         destination.isNotEmpty() -> stringResource(R.string.bus_direction, destination)
@@ -303,10 +310,10 @@ internal fun BusNoticeRow(
 
 /** 정류장 카드 바깥: r16 · 카드색 · clip. */
 @Composable
-internal fun BusCard(description: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+internal fun BusCard(description: String, modifier: Modifier = Modifier, topGap: androidx.compose.ui.unit.Dp = 16.dp, content: @Composable () -> Unit) {
     Column(
         modifier = modifier
-            .padding(start = BusGutter, end = BusGutter, top = 16.dp)
+            .padding(start = BusGutter, end = BusGutter, top = topGap)
             .fillMaxWidth()
             .clip(RoundedCornerShape(BusCardRadius))
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
@@ -323,13 +330,13 @@ internal fun BusCardDescription(spec: BusSectionSpec): String =
 internal fun BusCardHeader(spec: BusSectionSpec, onInfo: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val stop = busStopName(spec.stopId)
-    val destination = spec.destinationStopId?.let { busShortName(it) }.orEmpty()
+    val destination = busDirectionName(spec)
     Row(
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 stop,
                 style = MaterialTheme.typography.titleSmall,
