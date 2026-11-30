@@ -33,3 +33,8 @@ Useful arguments include `stopID`, `destinationID`, `firstRouteID`,
 `secondRouteID`, `thirdRouteID`, `routeID`, `seq`, `stationID`, `heading`,
 `tab`, `stop`, `to`, `url`, and `title`. Missing or invalid numeric values use
 safe preview defaults.
+
+The cafeteria page accepts a debug-only fixture, for example
+`hyuabot://debug/cafeteria?state=sheetLocation`. Supported states are `default`,
+`tomorrow`, `loading`, `failed`, `emptyMeal`, `emptyDay`, `sheet`, and
+`sheetLocation`. Force-stop the app first when the cafeteria page is already open.

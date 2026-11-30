@@ -296,7 +296,8 @@ private fun HyuabotNavHost(navController: NavHostController, startGraph: Any) {
             composable<CafeteriaRoute>(
                 deepLinks = listOf("${APP}cafeteria", "$HTTPS/cafeteria").map { navDeepLink<CafeteriaRoute>(basePath = it) },
             ) { entry ->
-                LegacyFragment<CafeteriaFragment>(bundleOf("tab" to entry.toRoute<CafeteriaRoute>().tab))
+                val route = entry.toRoute<CafeteriaRoute>()
+                LegacyFragment<CafeteriaFragment>(bundleOf("tab" to route.tab, "cafeteriaFixture" to route.fixture))
             }
         }
         navigation<CampusGraph>(startDestination = CampusRoute()) {
@@ -319,7 +320,15 @@ private fun HyuabotNavHost(navController: NavHostController, startGraph: Any) {
                 deepLinks = listOf("${APP}map", "$HTTPS/map").map { navDeepLink<MapRoute>(basePath = it) },
             ) { entry ->
                 val route = entry.toRoute<MapRoute>()
-                LegacyFragment<MapFragment>(bundleOf("mapFixture" to route.fixture, "mapFocusOffice" to route.focusOffice))
+                LegacyFragment<MapFragment>(
+                    bundleOf(
+                        "mapFixture" to route.fixture,
+                        "mapFocusOffice" to route.focusOffice,
+                        "mapFocusName" to route.focusName,
+                        "mapFocusLat" to route.focusLat,
+                        "mapFocusLng" to route.focusLng,
+                    ),
+                )
             }
             composable<CalendarRoute>(
                 deepLinks = listOf("${APP}calendar", "$HTTPS/calendar").map { navDeepLink<CalendarRoute>(basePath = it) },

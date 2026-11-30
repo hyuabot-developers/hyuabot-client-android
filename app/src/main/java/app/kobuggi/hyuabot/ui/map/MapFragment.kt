@@ -72,6 +72,10 @@ class MapFragment @Inject constructor() : Fragment() {
             arguments?.getBoolean("mapFocusOffice") == true -> {
                 viewModel.focusOffice(getString(R.string.inquiry_shuttle_lost_office), InquiryLogic.OFFICE_LATITUDE, InquiryLogic.OFFICE_LONGITUDE)
             }
+            !arguments?.getString("mapFocusName").isNullOrEmpty() -> {
+                val args = requireArguments()
+                viewModel.focusOffice(args.getString("mapFocusName").orEmpty(), args.getDouble("mapFocusLat"), args.getDouble("mapFocusLng"))
+            }
             else -> scheduleCoachmark()
         }
     }
