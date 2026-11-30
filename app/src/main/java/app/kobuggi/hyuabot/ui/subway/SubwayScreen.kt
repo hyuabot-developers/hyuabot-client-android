@@ -19,7 +19,6 @@ import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -49,9 +48,12 @@ import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotPullToRefresh
 import app.kobuggi.hyuabot.ui.common.compose.LocalTopBarNestedScroll
 import app.kobuggi.hyuabot.ui.common.compose.ReportBarCollapsed
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentTone
 import app.kobuggi.hyuabot.ui.common.compose.hyuabotSegmentTrack
+import app.kobuggi.hyuabot.ui.common.compose.hyuabotSegmentedButtonColors
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentHeight
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentLabel
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentShape
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentPadding
 import app.kobuggi.hyuabot.ui.navigation.TabReselect
 import app.kobuggi.hyuabot.ui.navigation.TopLevelTab
@@ -253,7 +255,12 @@ private fun TransferCard(direction: TransferDirection, routes: List<SubwayTransf
  */
 @Composable
 private fun SubwayLineSegmentedRow(selected: SubwayTab, enabled: Boolean, onSelect: (SubwayTab) -> Unit, onBounds: (Rect) -> Unit) {
-    val colors = subwaySegmentedButtonColors()
+    val tone = when (selected) {
+        SubwayTab.Line4 -> HyuabotSegmentTone.Line4
+        SubwayTab.Suin -> HyuabotSegmentTone.Suin
+        SubwayTab.Transfer -> HyuabotSegmentTone.Brand
+    }
+    val colors = hyuabotSegmentedButtonColors(tone)
     val groupLabel = stringResource(R.string.subway_segment_group)
     val large = isLargeFont()
     SingleChoiceSegmentedButtonRow(
@@ -262,16 +269,16 @@ private fun SubwayLineSegmentedRow(selected: SubwayTab, enabled: Boolean, onSele
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
             .alpha(if (enabled) 1f else 0.5f)
-            .hyuabotSegmentTrack()
+            .hyuabotSegmentTrack(tone)
             .semantics { contentDescription = groupLabel }
             .onGloballyPositioned { onBounds(it.boundsInRoot()) },
         space = (-1).dp,
     ) {
-        SubwayTab.entries.forEachIndexed { index, tab ->
+        SubwayTab.entries.forEach { tab ->
             SegmentedButton(
                 selected = tab == selected,
                 onClick = { onSelect(tab) },
-                shape = SegmentedButtonDefaults.itemShape(index, SubwayTab.entries.size),
+                shape = HyuabotSegmentShape,
                 modifier = if (large) Modifier.fillMaxHeight().heightIn(min = HyuabotSegmentHeight) else Modifier.height(HyuabotSegmentHeight),
                 enabled = enabled,
                 colors = colors,

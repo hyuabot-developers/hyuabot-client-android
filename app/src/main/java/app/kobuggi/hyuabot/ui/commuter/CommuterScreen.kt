@@ -40,7 +40,6 @@ import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -88,6 +87,7 @@ import app.kobuggi.hyuabot.ui.common.compose.LocalTopBarNestedScroll
 import app.kobuggi.hyuabot.ui.common.compose.hyuabotSegmentedButtonColors
 import app.kobuggi.hyuabot.ui.common.compose.hyuabotSegmentTrack
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentLabel
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentShape
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentPadding
 
 /** 통학버스 보드의 고정 수치 (dp). 정렬선: 시각 20–64 · 레일 82 · 본문 100 · 지도 버튼 끝 370. */
@@ -420,7 +420,7 @@ private fun RouteSegments(routes: List<CommuterRouteItem>, enabled: Boolean, top
             .hyuabotSegmentTrack(),
         space = (-1).dp,
     ) {
-        items.forEachIndexed { index, route ->
+        items.forEach { route ->
             val label = if (route.name.isEmpty()) "" else stringResource(R.string.commuter_segment_label, route.name, directionLabel(route.direction))
             val description = if (route.name.isEmpty()) "" else stringResource(
                 R.string.commuter_segment_a11y, route.name, directionLabel(route.direction), route.summary,
@@ -428,7 +428,7 @@ private fun RouteSegments(routes: List<CommuterRouteItem>, enabled: Boolean, top
             SegmentedButton(
                 selected = route.isSelected,
                 onClick = { onPick(route.name) },
-                shape = SegmentedButtonDefaults.itemShape(index, items.size),
+                shape = HyuabotSegmentShape,
                 modifier = Modifier.height(CommuterDimens.SegmentHeight).semantics { contentDescription = description },
                 enabled = enabled,
                 colors = colors,
