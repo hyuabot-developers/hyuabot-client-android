@@ -377,11 +377,15 @@ object BusDisplayLogic {
     }
 
     /** 히어로: 탭 안 모든 카드의 행을 분 순으로 늘어놓고 서로 다른 (정류장, 노선)에서 앞 2편. */
-    /** 히어로: 카드(섹션)마다 가장 빠른 한 편씩, 빠른 순으로 [HERO_COUNT]개. */
-    fun heroEntries(cards: List<BusCardModel>): List<BusHeroEntry> =
-        cards.mapNotNull { card -> card.rows.minByOrNull { it.minutes }?.let { BusHeroEntry(card.spec.stopId, it) } }
+    /** 히어로: 카드(섹션)마다 가장 빠른 한 편씩 빠른 순으로 [HERO_COUNT]개. 섹션이 하나면 이번 · 다음 버스. */
+    fun heroEntries(cards: List<BusCardModel>): List<BusHeroEntry> {
+        cards.singleOrNull()?.let { card ->
+            return card.rows.sortedBy { it.minutes }.take(HERO_COUNT).map { BusHeroEntry(card.spec.stopId, it) }
+        }
+        return cards.mapNotNull { card -> card.rows.minByOrNull { it.minutes }?.let { BusHeroEntry(card.spec.stopId, it) } }
             .sortedBy { it.row.minutes }
             .take(HERO_COUNT)
+    }
 
     // endregion
 

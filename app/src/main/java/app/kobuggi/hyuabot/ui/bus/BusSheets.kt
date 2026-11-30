@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -410,11 +411,7 @@ internal fun BusStopSheet(
             is BusSheetState.Ready -> {
                 val model = state.value
                 StopMap(model.latitude, model.longitude, name.ifEmpty { model.stopName })
-                Text(
-                    stringResource(R.string.bus_stop_first_last_caption),
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, lineHeight = 26.sp),
-                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp, start = 4.dp, end = 4.dp, bottom = 8.dp).semantics { heading() },
-                )
+                Spacer(Modifier.height(16.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     model.routes.forEach { RouteRunningCard(it) }
                 }
