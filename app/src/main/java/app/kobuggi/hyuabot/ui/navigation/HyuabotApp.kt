@@ -80,7 +80,7 @@ internal fun NavDestination?.statusBarStyle(): StatusBarStyle = when {
     hasRoute(MapRoute::class) -> StatusBarStyle.Transparent
     // Every Compose screen under the Campus tab (and Inquiry) draws on the surface colour; the
     // View-based transit tabs keep the brand strip.
-    hierarchy.any { it.hasRoute(CampusGraph::class) || it.hasRoute(SubwayGraph::class) } || hasRoute(InquiryRoute::class) -> StatusBarStyle.Surface
+    hierarchy.any { it.hasRoute(CampusGraph::class) || it.hasRoute(SubwayGraph::class) || it.hasRoute(BusGraph::class) } || hasRoute(InquiryRoute::class) -> StatusBarStyle.Surface
     else -> StatusBarStyle.Brand
 }
 
@@ -210,8 +210,6 @@ private fun timetableTitle(destination: NavDestination?, backStackEntry: NavBack
         destination == null -> null
         destination.hasRoute(ShuttleTimetableRoute::class) ->
             shuttleTimetableTitle(context, backStackEntry.toRoute())
-        destination.hasRoute(BusTimetableRoute::class) ->
-            busTimetableTitle(context, backStackEntry.toRoute())
         else -> null
     }
 }
@@ -263,10 +261,12 @@ private fun HyuabotNavHost(navController: NavHostController, startGraph: Any) {
                 )
             }
         }
-        navigation<BusGraph>(startDestination = BusRoute) {
+        navigation<BusGraph>(startDestination = BusRoute()) {
             composable<BusRoute>(
                 deepLinks = listOf("${APP}bus", "$HTTPS/bus").map { navDeepLink<BusRoute>(basePath = it) },
-            ) { LegacyFragment<BusRealtimeFragment>() }
+            ) { entry ->
+                LegacyFragment<BusRealtimeFragment>(bundleOf("busFixture" to entry.toRoute<BusRoute>().fixture))
+            }
             composable<BusTimetableRoute> { entry ->
                 val route = entry.toRoute<BusTimetableRoute>()
                 LegacyFragment<BusTimetableFragment>(
@@ -275,6 +275,7 @@ private fun HyuabotNavHost(navController: NavHostController, startGraph: Any) {
                         "firstRouteID" to route.firstRouteID,
                         "secondRouteID" to route.secondRouteID,
                         "thirdRouteID" to route.thirdRouteID,
+                        "busFixture" to route.fixture,
                     ),
                 )
             }

@@ -25,7 +25,8 @@ data class ShuttleRoute(val stop: String = "", val to: String = "")
 @Serializable
 data class ShuttleTimetableRoute(val stopID: Int = 1, val destinationID: Int = 1)
 
-@Serializable object BusRoute
+@Serializable
+data class BusRoute(val fixture: String = "")
 
 @Serializable
 data class BusTimetableRoute(
@@ -33,6 +34,7 @@ data class BusTimetableRoute(
     val firstRouteID: Int = 0,
     val secondRouteID: Int = 0,
     val thirdRouteID: Int = 0,
+    val fixture: String = "",
 )
 
 @Serializable

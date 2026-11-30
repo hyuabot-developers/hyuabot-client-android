@@ -203,6 +203,8 @@ type BusRunningTimeEntry {
   first: LocalTime!
 
   last: LocalTime!
+
+  terminal: BusStop!
 }
 
 type BusStop {
@@ -672,6 +674,8 @@ input PhonebookInput {
 
 type Query {
   homeWeather: HomeWeather
+
+  publicHolidays(start: Date!, end: Date!): [Date!]!
 
   notices(input: NoticeInput): [NoticeCategory!]!
 

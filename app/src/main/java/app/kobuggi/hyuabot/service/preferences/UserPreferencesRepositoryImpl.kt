@@ -33,6 +33,7 @@ interface UserPreferencesRepositoryImpl {
     suspend fun getShowBusSecondaryEta(): Flow<Boolean>
     suspend fun setBusSeoulTargetStop(destination: String)
     suspend fun getBusSeoulTargetStop(): Flow<String>
+
     suspend fun setBusSeoulFirstStop(stopRes: Int)
     suspend fun getBusSeoulFirstStop(): Flow<Int>
     suspend fun setBusSeoulSecondStop(stopRes: Int)

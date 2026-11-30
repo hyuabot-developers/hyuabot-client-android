@@ -8,8 +8,8 @@ query BusStopDialogQuery($routeStops: [BusRouteStopInput!]!) {
         route {
             name
             runningTime {
-                up { first, last }
-                down { first, last }
+                up { first, last, terminal { name } }
+                down { first, last, terminal { name } }
             }
         }
     }

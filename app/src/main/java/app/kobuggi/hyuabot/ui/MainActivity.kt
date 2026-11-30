@@ -41,7 +41,6 @@ import app.kobuggi.hyuabot.service.InquiryPush
 import app.kobuggi.hyuabot.service.InquiryService
 import app.kobuggi.hyuabot.service.alarm.ShuttleServiceNoticeScheduler
 import app.kobuggi.hyuabot.service.preferences.StartScreen
-import app.kobuggi.hyuabot.ui.bus.realtime.BusQuickSettingsDialog
 import app.kobuggi.hyuabot.ui.bus.realtime.BusSeoulTargetStop
 import app.kobuggi.hyuabot.ui.common.applyGodoTypography
 import app.kobuggi.hyuabot.ui.common.applyPermissionDialogButtonColors
@@ -530,11 +529,6 @@ class MainActivity : AppCompatActivity(), DialogInterface.OnDismissListener {
                 showSeoulBusStop = true,
                 seoulBusStop = BusSeoulTargetStop.GANGNAM,
             ).show(supportFragmentManager, "debug-home-quick-settings")
-
-            "bus-quick-settings" -> BusQuickSettingsDialog.newInstance(
-                showSecondaryEta = true,
-                seoulTarget = BusSeoulTargetStop.GANGNAM,
-            ).show(supportFragmentManager, "debug-bus-quick-settings")
 
             "shuttle-quick-settings" -> ShuttleQuickSettingsDialog.newInstance(
                 showByDestination = true,

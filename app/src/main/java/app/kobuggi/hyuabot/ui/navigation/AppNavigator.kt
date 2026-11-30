@@ -8,10 +8,6 @@ import androidx.navigation.NavDirections
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import app.kobuggi.hyuabot.R
-import app.kobuggi.hyuabot.ui.bus.realtime.BusDepartureDialog
-import app.kobuggi.hyuabot.ui.bus.realtime.BusHelpDialog
-import app.kobuggi.hyuabot.ui.bus.realtime.BusStopInfoFragment
-import app.kobuggi.hyuabot.ui.bus.timetable.BusRouteDialog
 import app.kobuggi.hyuabot.ui.notice.NoticeWebviewFragment
 import app.kobuggi.hyuabot.ui.shuttle.realtime.ShuttleHelpDialog
 import app.kobuggi.hyuabot.ui.shuttle.realtime.ShuttleStopDialog
@@ -137,10 +133,10 @@ object AppNavigator {
     private fun routeFor(destinationId: Int, args: Bundle): Any? = when (destinationId) {
         R.id.shuttleRealtimeFragment -> ShuttleRoute(args.getString("stop").orEmpty(), args.getString("to").orEmpty())
         R.id.shuttleTimetableFragment -> ShuttleTimetableRoute(args.getInt("stopID", 1), args.getInt("destinationID", 1))
-        R.id.busRealtimeFragment -> BusRoute
+        R.id.busRealtimeFragment -> BusRoute(args.getString("busFixture").orEmpty())
         R.id.busTimetableFragment -> BusTimetableRoute(
             args.getInt("stopID", 0), args.getInt("firstRouteID", 0),
-            args.getInt("secondRouteID", 0), args.getInt("thirdRouteID", 0),
+            args.getInt("secondRouteID", 0), args.getInt("thirdRouteID", 0), args.getString("busFixture").orEmpty(),
         )
         R.id.subwayRealtimeFragment -> SubwayRoute(args.getString("subwayFixture").orEmpty())
         R.id.subwayTimetableFragment -> SubwayTimetableRoute(
@@ -176,13 +172,6 @@ object AppNavigator {
         R.id.action_shuttleRealtimeFragment_to_noticeWebViewFragment to R.id.noticeWebViewFragment,
         R.id.action_shuttleRealtimeFragment_to_inquiryChatFragment to R.id.inquiryChatFragment,
         R.id.action_shuttleTimetableFragment_to_shuttleTimetableFilterDialogFragment to R.id.shuttleTimetableFilterDialogFragment,
-        R.id.action_busRealtimeFragment_to_busHelpDialogFragment to R.id.busHelpDialogFragment,
-        R.id.action_busRealtimeFragment_to_busTimetableFragment to R.id.busTimetableFragment,
-        R.id.action_busRealtimeFragment_to_busDepartureLogDialogFragment to R.id.busDepartureLogDialogFragment,
-        R.id.action_busRealtimeFragment_to_noticeWebViewFragment to R.id.noticeWebViewFragment,
-        R.id.action_busRealtimeFragment_to_busStopInfoFragment to R.id.busStopInfoFragment,
-        R.id.action_busRealtimeFragment_to_inquiryChatFragment to R.id.inquiryChatFragment,
-        R.id.action_busTimetableFragment_to_busRouteInfoDialogFragment to R.id.busRouteInfoDialogFragment,
         R.id.action_subwayRealtimeFragment_to_subwayTimetableFragment to R.id.subwayTimetableFragment,
         R.id.action_settingFragment_to_noticeWebViewFragment to R.id.noticeWebViewFragment,
         R.id.action_menuFragment_to_commuterFragment to R.id.commuterFragment,
@@ -200,10 +189,6 @@ object AppNavigator {
         R.id.shuttleHelpDialogFragment to { ShuttleHelpDialog() },
         R.id.shuttleTimetableDialogFragment to { ShuttleTimetableDialog() },
         R.id.shuttleTimetableFilterDialogFragment to { ShuttleTimetableFilterDialog() },
-        R.id.busHelpDialogFragment to { BusHelpDialog() },
-        R.id.busStopInfoFragment to { BusStopInfoFragment() },
-        R.id.busDepartureLogDialogFragment to { BusDepartureDialog() },
-        R.id.busRouteInfoDialogFragment to { BusRouteDialog() },
         R.id.noticeWebViewFragment to { NoticeWebviewFragment() },
     )
 
@@ -212,10 +197,6 @@ object AppNavigator {
         R.id.shuttleHelpDialogFragment to AnalyticsScreen.SHUTTLE_HELP,
         R.id.shuttleTimetableDialogFragment to AnalyticsScreen.SHUTTLE_STOP_TIMETABLE,
         R.id.shuttleTimetableFilterDialogFragment to AnalyticsScreen.SHUTTLE_TIMETABLE_FILTER,
-        R.id.busHelpDialogFragment to AnalyticsScreen.BUS_HELP,
-        R.id.busStopInfoFragment to AnalyticsScreen.BUS_STOP_INFO,
-        R.id.busDepartureLogDialogFragment to AnalyticsScreen.BUS_DEPARTURE_LOG,
-        R.id.busRouteInfoDialogFragment to AnalyticsScreen.BUS_ROUTE_INFO,
         R.id.noticeWebViewFragment to AnalyticsScreen.WEB_VIEW,
     )
 }
