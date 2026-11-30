@@ -32,6 +32,7 @@ class MapMarkerBitmaps(context: Context, private val dark: Boolean) {
     private val glyphPath: Path = PathParser.createPathFromPathData(MapIcons.PIN_GLYPH_PATH)
     private val balloonPath: Path = PathParser.createPathFromPathData(MapIcons.PIN_BALLOON_PATH)
     private val busPath: Path = PathParser.createPathFromPathData(BUS_GLYPH_PATH)
+    private val restaurantPath: Path = PathParser.createPathFromPathData(RESTAURANT_GLYPH_PATH)
     private val cache = mutableMapOf<String, MarkerIcon>()
 
     // 풍선·글리프는 DevTokens(brand / on-brand) 리소스, 테두리·이름·halo는 시안의 지도 팔레트.
@@ -49,6 +50,10 @@ class MapMarkerBitmaps(context: Context, private val dark: Boolean) {
     /** 정류장 핀: 동그란 풍선에 버스 그림. 중심이 위치이고, 이름은 아래에 붙는다. */
     fun busStop(label: String, maxLabelDp: Float = 120f): MarkerIcon =
         cache.getOrPut("s:$maxLabelDp:$label") { drawBusStop(label, maxLabelDp) }
+
+    /** 식당 핀: 정류장 핀과 같은 동그란 풍선에 수저 그림. */
+    fun restaurant(label: String, maxLabelDp: Float = 120f): MarkerIcon =
+        cache.getOrPut("r:$maxLabelDp:$label") { drawBusStop(label, maxLabelDp, restaurantPath) }
 
     fun cluster(size: Int): MarkerIcon {
         val text = MapLogic.clusterLabel(size)
@@ -138,7 +143,7 @@ class MapMarkerBitmaps(context: Context, private val dark: Boolean) {
         return MarkerIcon(OverlayImage.fromBitmap(bitmap), tipY / height)
     }
 
-    private fun drawBusStop(label: String, maxLabelDp: Float): MarkerIcon {
+    private fun drawBusStop(label: String, maxLabelDp: Float, glyphShape: Path = busPath): MarkerIcon {
         val diameter = dp(28f)
         val glyph = dp(17f)
         val halo = dp(3f)
@@ -183,7 +188,7 @@ class MapMarkerBitmaps(context: Context, private val dark: Boolean) {
             setScale(glyphScale, glyphScale)
             postTranslate(cx - glyph / 2f, cy - glyph / 2f)
         }
-        val bus = Path(busPath).apply { transform(matrix) }
+        val bus = Path(glyphShape).apply { transform(matrix) }
         canvas.drawPath(bus, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = glyphColor })
         val baseline = pad + diameter + dp(2f) + dp(14f) - labelPaint.descent() / 2f
         val haloPaint = Paint(labelPaint).apply {
@@ -204,6 +209,10 @@ class MapMarkerBitmaps(context: Context, private val dark: Boolean) {
         return text.take(end) + "…"
     }
 }
+
+private const val RESTAURANT_GLYPH_PATH =
+    "M11,9H9V2H7v7H5V2H3v7c0,2.12 1.66,3.84 3.75,3.97V22h2.5v-9.03C11.34,12.84 13,11.12 13,9V2h-2V9z" +
+        "M16,6v8h2.5v8H21V2C18.24,2 16,4.24 16,6z"
 
 private const val BUS_GLYPH_PATH =
     "M4,16c0,0.88 0.39,1.67 1,2.22V20c0,0.55 0.45,1 1,1h1c0.55,0 1,-0.45 1,-1v-1h8v1c0,0.55 0.45,1 1,1h1" +

@@ -1,0 +1,192 @@
+package app.kobuggi.hyuabot.ui.cafeteria
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
+
+/** 이 글자 배율부터 식당 이름을 두 줄까지 허용한다. */
+private const val FONT_SCALE_LARGE = 1.3f
+
+/**
+ * 식당 하나의 한 끼 메뉴 카드: 이름 · 운영 시간 · 상태 배지 머리 + 메뉴 행.
+ * 머리는 TalkBack 제목으로 '식당 식사, 시간, 상태'를 한 번에 읽는다.
+ */
+@Composable
+internal fun CafeteriaMenuCard(card: CafeteriaCard, mealTitle: String, topGap: Dp, onInfo: () -> Unit, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val name = stringResource(cafeteriaNameRes(card.seq))
+    val title = stringResource(R.string.cafeteria_card_title_a11y, name, mealTitle)
+    val timeText = card.timeText ?: stringResource(R.string.cafeteria_time_unknown)
+    val statusText = card.status?.let { stringResource(statusLabelRes(it)) }
+    val heading = listOfNotNull(title, timeText, statusText).joinToString(", ")
+    val infoLabel = stringResource(R.string.cafeteria_info_a11y, name)
+    val large = LocalDensity.current.fontScale >= FONT_SCALE_LARGE
+    Column(
+        modifier = modifier
+            .padding(start = CafeteriaGutter, end = CafeteriaGutter, top = topGap)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(CafeteriaCardRadius))
+            .background(scheme.surfaceContainerLow),
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 13.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Column(
+                Modifier.weight(1f).semantics(mergeDescendants = true) {
+                    heading()
+                    contentDescription = heading
+                },
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    name,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = if (large) 2 else 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                TimeLine(timeText, card.status)
+            }
+            IconButton(onClick = onInfo, modifier = Modifier.requiredSize(CafeteriaTouch).semantics { contentDescription = infoLabel }) {
+                Icon(CafeteriaIcons.Info, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
+            }
+        }
+        card.rows.forEach { row ->
+            HorizontalDivider(Modifier.padding(start = 16.dp), thickness = 1.dp, color = scheme.outlineVariant)
+            MenuRow(row)
+        }
+    }
+}
+
+/** 운영 시간 + 상태 배지. 좁거나 글자가 크면 배지가 다음 줄로 내려간다. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TimeLine(timeText: String, status: CafeteriaCardStatus?) {
+    FlowRow(
+        modifier = Modifier.heightIn(min = 22.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            timeText,
+            style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = TABULAR_NUMBERS),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        status?.let { StatusBadge(it) }
+    }
+}
+
+/** 운영 상태 알약. 운영 중은 강조색 점, 곧 마감은 오류색 점, 나머지는 점 없이 흐린 글자. 정보 시트도 쓴다. */
+@Composable
+internal fun StatusBadge(status: CafeteriaCardStatus, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val colors = LocalHyuabotColors.current
+    val (dot, text) = when (status) {
+        CafeteriaCardStatus.Open -> colors.accent to colors.accentText
+        CafeteriaCardStatus.ClosingSoon -> scheme.error to scheme.error
+        CafeteriaCardStatus.BeforeOpen, CafeteriaCardStatus.Closed -> null to scheme.onSurfaceVariant
+    }
+    Row(
+        modifier = modifier
+            .heightIn(min = 22.dp)
+            .clip(RoundedCornerShape(11.dp))
+            .background(scheme.surface)
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        if (dot != null) Box(Modifier.size(6.dp).clip(CircleShape).background(dot))
+        Text(
+            stringResource(statusLabelRes(status)),
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+            color = text,
+            maxLines = 1,
+        )
+    }
+}
+
+/** 메뉴 한 행: (천원의 아침밥 태그) · 대표 메뉴 · 가격, 아래에 반찬 두 줄까지. TalkBack은 한 문장으로 읽는다. */
+@Composable
+private fun MenuRow(row: CafeteriaMenuRow) {
+    val scheme = MaterialTheme.colorScheme
+    val spoken = row.spoken()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .semantics(mergeDescendants = true) { contentDescription = spoken },
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    row.tag?.let { MenuTag(it) }
+                    Text(row.main, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
+                }
+                row.price?.let { price ->
+                    Text(
+                        price,
+                        style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = TABULAR_NUMBERS),
+                        textAlign = TextAlign.End,
+                        maxLines = 1,
+                        softWrap = false,
+                        // 태그가 있으면 가격을 대표 메뉴 줄에 맞춘다(태그 22 + 간격 4).
+                        modifier = Modifier.widthIn(min = 56.dp).padding(top = if (row.tag != null) 26.dp else 0.dp),
+                    )
+                }
+            }
+            row.sides?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MenuTag(tag: String) {
+    Box(
+        Modifier
+            .heightIn(min = 22.dp)
+            .clip(RoundedCornerShape(11.dp))
+            .background(LocalHyuabotColors.current.brandTint)
+            .padding(horizontal = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(tag, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.primary)
+    }
+}

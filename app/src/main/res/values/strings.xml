@@ -444,7 +444,6 @@
     <string name="subway_timetable_time_format">%1$s시 %2$s분</string>
     <!-- 학식 -->
     <string name="cafeteria">학식</string>
-    <string name="cafeteria_tab_tomorrow_format">내일 %1$s</string>
     <string name="cafeteria_tab_breakfast">조식</string>
     <string name="cafeteria_tab_lunch">중식</string>
     <string name="cafeteria_tab_dinner">석식</string>
@@ -462,15 +461,9 @@
     <string name="cafeteria_15">창업보육센터</string>
     <!-- 학식 가격 -->
     <string name="cafeteria_running_time_format">운영 시간 : %1$s</string>
-    <string name="cafeteria_running_time_status_format">운영 시간 : %1$s · %2$s</string>
-    <string name="cafeteria_info">식당 정보</string>
-    <string name="cafeteria_running_time_title">운영 시간</string>
-    <string name="cafeteria_running_time_item_format">%1$s: %2$s</string>
     <string name="cafeteria_status_open">운영 중</string>
     <string name="cafeteria_status_soon">운영 전</string>
     <string name="cafeteria_status_closed">운영 종료</string>
-    <string name="cafeteria_status_has_menu">메뉴 있음</string>
-    <string name="cafeteria_status_no_menu">메뉴 없음</string>
     <string name="cafeteria_price_format">%1$s 원</string>
     <string name="widget_cafeteria_name">학식 메뉴</string>
     <string name="widget_cafeteria_description">현재 시간에 맞는 학식 메뉴를 보여줍니다.</string>
@@ -662,7 +655,6 @@
     <string name="bus_realtime_error">버스 도착 정보를 불러오는데 실패했습니다.</string>
     <string name="bus_route_info_error">버스 노선 정보를 불러오는데 실패했습니다.</string>
     <string name="bus_timetable_error">버스 시간표를 불러오는데 실패했습니다.</string>
-    <string name="cafeteria_error">학식 정보를 불러오는데 실패했습니다.</string>
     <string name="shuttle_realtime_error">셔틀버스 도착 정보를 불러오는데 실패했습니다.</string>
     <string name="shuttle_timetable_error">셔틀버스 시간표를 불러오는데 실패했습니다.</string>
     <string name="shuttle_stop_info_error">셔틀버스 정류장 정보를 불러오는데 실패했습니다.</string>
@@ -784,11 +776,7 @@
     <string name="shuttle_share_journey">여정 공유</string>
     <string name="shuttle_share_journey_title">셔틀 여정 공유</string>
     <string name="shuttle_share_journey_format">셔틀 같이 탈래요?\n\n승차  %1$s · %2$s\n하차  %3$s · %4$s\n\n실시간 정보는 여기서 볼 수 있어요\n%5$s</string>
-    <string name="cafeteria_share">학식 공유</string>
     <string name="cafeteria_share_title">학식 공유</string>
-    <string name="cafeteria_share_format">%1$s %2$s\n%3$s</string>
-    <string name="cafeteria_action_bar_title">식단 공유</string>
-    <string name="cafeteria_menu_translating">메뉴를 번역하는 중입니다…</string>
     <string name="shortcut_shuttle_short">셔틀</string>
     <string name="shortcut_shuttle_long">셔틀버스 도착 정보</string>
     <string name="shortcut_cafeteria_short">학식</string>
@@ -1000,4 +988,36 @@
         <item quantity="other">휴아봇은 아래 오픈소스 소프트웨어 %1$d개를 사용해요. 항목을 누르면 라이선스 전문을 볼 수 있어요.</item>
     </plurals>
     <string name="contact_load_failed">연락처를 불러오지 못했어요</string>
+    <string name="cafeteria_status_closing_soon">곧 마감</string>
+    <string name="cafeteria_today">오늘</string>
+    <string name="cafeteria_today_a11y">오늘 메뉴로 이동</string>
+    <string name="cafeteria_share_a11y">%1$s %2$s 메뉴 공유</string>
+    <string name="cafeteria_date_pick_a11y">날짜 직접 선택, 현재 %1$s</string>
+    <string name="cafeteria_month_pattern">yyyy년 M월</string>
+    <string name="cafeteria_full_date_pattern">M월 d일 EEEE</string>
+    <string name="cafeteria_prev_week">이전 주</string>
+    <string name="cafeteria_next_week">다음 주</string>
+    <string name="cafeteria_week_a11y">%1$s부터 %2$s까지</string>
+    <string name="cafeteria_day_today_a11y">%1$s, 오늘</string>
+    <string name="cafeteria_meal_group">식사 시간</string>
+    <string name="cafeteria_card_title_a11y">%1$s %2$s</string>
+    <string name="cafeteria_info_a11y">%1$s 운영 시간·위치 보기</string>
+    <string name="cafeteria_time_unknown">운영 시간 정보 없음</string>
+    <string name="cafeteria_loading_a11y">불러오는 중</string>
+    <string name="cafeteria_empty_meal_title">%1$s 메뉴가 없어요</string>
+    <string name="cafeteria_empty_meal_body">이 날 %1$s을 운영하는 식당이 없어요.</string>
+    <string name="cafeteria_empty_meal_action">%1$s 메뉴 보기</string>
+    <string name="cafeteria_empty_day_title">등록된 메뉴가 없어요</string>
+    <string name="cafeteria_empty_day_body">%1$s에는 식당에서 올린 메뉴가 없어요. 주말·공휴일에는 일부 식당만 운영해요.</string>
+    <string name="cafeteria_empty_day_action">다음 날 메뉴 보기</string>
+    <string name="cafeteria_error_title">학식 메뉴를 불러오지 못했어요</string>
+    <string name="cafeteria_error_body">네트워크 연결을 확인한 뒤 다시 시도해 주세요.</string>
+    <string name="cafeteria_retry">다시 시도</string>
+    <string name="cafeteria_sheet_title_a11y">%1$s 정보</string>
+    <string name="cafeteria_sheet_close">닫기</string>
+    <string name="cafeteria_sheet_hours">운영 시간</string>
+    <string name="cafeteria_sheet_location">위치</string>
+    <string name="cafeteria_sheet_closed">운영 안 함</string>
+    <string name="cafeteria_sheet_row_a11y">%1$s, %2$s</string>
+    <string name="cafeteria_sheet_map_link">지도 탭에서 위치 보기</string>
 </resources>

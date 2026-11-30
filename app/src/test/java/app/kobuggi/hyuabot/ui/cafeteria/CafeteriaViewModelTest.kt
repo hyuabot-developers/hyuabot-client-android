@@ -1,125 +1,253 @@
 package app.kobuggi.hyuabot.ui.cafeteria
 
-import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import app.kobuggi.hyuabot.CafeteriaPageQuery
-import app.kobuggi.hyuabot.service.cafeteria.CafeteriaMenuSelector
 import app.kobuggi.hyuabot.service.cafeteria.CafeteriaRepository
 import app.kobuggi.hyuabot.service.time.CampusTime
 import app.kobuggi.hyuabot.service.time.MealPeriod
 import app.kobuggi.hyuabot.test.MainDispatcherRule
 import app.kobuggi.hyuabot.test.UserPreferencesRepositoryTestFactory
-import app.kobuggi.hyuabot.util.QueryError
+import com.apollographql.cache.normalized.FetchPolicy
 import java.io.IOException
 import java.time.LocalDate
-import java.time.temporal.ChronoUnit
-import java.util.TimeZone
+import java.time.ZonedDateTime
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CafeteriaViewModelTest {
     @get:Rule
-    val instantTaskExecutorRule = InstantTaskExecutorRule()
-
-    @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
-    private lateinit var repositoryFactory: UserPreferencesRepositoryTestFactory
-    private lateinit var fakeRepository: FakeCafeteriaRepository
-    private lateinit var viewModel: CafeteriaViewModel
-    private lateinit var originalTimeZone: TimeZone
-
-    @Before
-    fun setUp() {
-        originalTimeZone = TimeZone.getDefault()
-        TimeZone.setDefault(TimeZone.getTimeZone("America/Los_Angeles"))
-        fakeRepository = FakeCafeteriaRepository()
-    }
+    private lateinit var factory: UserPreferencesRepositoryTestFactory
+    private val repository = FakeCafeteriaRepository()
+    private var now: ZonedDateTime = at(2026, 11, 9, 12, 50)
 
     @After
     fun tearDown() {
-        if (::repositoryFactory.isInitialized) repositoryFactory.cleanUp()
-        if (::originalTimeZone.isInitialized) TimeZone.setDefault(originalTimeZone)
+        if (::factory.isInitialized) factory.cleanUp()
+    }
+
+    private fun at(year: Int, month: Int, day: Int, hour: Int, minute: Int) =
+        ZonedDateTime.of(year, month, day, hour, minute, 0, 0, CampusTime.ZONE)
+
+    private fun TestScope.viewModel(): CafeteriaViewModel {
+        factory = UserPreferencesRepositoryTestFactory(this)
+        return CafeteriaViewModel(repository, factory.create()) { now }.also { vm ->
+            backgroundScope.launch { vm.state.collect {} }
+        }
     }
 
     @Test
-    fun initialDateUsesSeoulTime() = runTest {
-        createViewModel(this)
-        val minutes = ChronoUnit.MINUTES.between(
-            viewModel.date.value!!,
-            CampusTime.now().toLocalDateTime(),
-        )
+    fun startPicksMealByTimeOfDay() = runTest {
+        val vm = viewModel()
+        vm.start(null)
+        advanceUntilIdle()
 
-        assertTrue(kotlin.math.abs(minutes) <= 1)
+        assertEquals(LocalDate.of(2026, 11, 9), vm.state.value.date)
+        assertEquals(MealPeriod.LUNCH, vm.state.value.meal)
+        assertTrue(vm.state.value.isToday)
     }
 
     @Test
-    fun fetchDataPassesDateAndCampusId() = runTest {
-        createViewModel(this)
-        viewModel.fetchData(2)
+    fun startAfterTwentyOpensTomorrowBreakfast() = runTest {
+        now = at(2026, 11, 9, 20, 30)
+        val vm = viewModel()
+        vm.start(null)
         advanceUntilIdle()
 
-        assertEquals(listOf(viewModel.date.value!!.toLocalDate() to 2), fakeRepository.calls)
+        assertEquals(LocalDate.of(2026, 11, 10), vm.state.value.date)
+        assertEquals(MealPeriod.BREAKFAST, vm.state.value.meal)
+        assertEquals(false, vm.state.value.isToday)
     }
 
     @Test
-    fun successSplitsMealsAndClearsLoadingAndError() = runTest {
-        createViewModel(this)
-        val cafeterias = listOf(cafeteria("중식", "김치찌개"))
-        fakeRepository.result = Result.success(cafeterias)
-
-        viewModel.fetchData(2)
+    fun externalTabSkipsAutomaticSelection() = runTest {
+        now = at(2026, 11, 9, 20, 30)
+        val vm = viewModel()
+        vm.start("dinner")
         advanceUntilIdle()
 
-        assertEquals(CafeteriaMenuSelector.servingCafeterias(cafeterias, MealPeriod.BREAKFAST), viewModel.breakfast.value)
-        assertEquals(CafeteriaMenuSelector.servingCafeterias(cafeterias, MealPeriod.LUNCH), viewModel.lunch.value)
-        assertEquals(CafeteriaMenuSelector.servingCafeterias(cafeterias, MealPeriod.DINNER), viewModel.dinner.value)
-        assertNull(viewModel.queryError.value)
-        assertEquals(false, viewModel.isLoading.value)
+        assertEquals(LocalDate.of(2026, 11, 9), vm.state.value.date)
+        assertEquals(MealPeriod.DINNER, vm.state.value.meal)
     }
 
     @Test
-    fun successfulRequestIsDeduplicated() = runTest {
-        createViewModel(this)
-        fakeRepository.result = Result.success(listOf(cafeteria("중식", "김치찌개")))
-
-        viewModel.fetchData(2)
-        advanceUntilIdle()
-        viewModel.fetchData(2)
+    fun startRunsOnlyOnce() = runTest {
+        val vm = viewModel()
+        vm.start("dinner")
+        vm.selectMeal(MealPeriod.BREAKFAST)
+        vm.start("lunch")
         advanceUntilIdle()
 
-        assertEquals(1, fakeRepository.calls.size)
+        assertEquals(MealPeriod.BREAKFAST, vm.state.value.meal)
     }
 
     @Test
-    fun failureMapsToServerErrorAndClearsLoading() = runTest {
-        createViewModel(this)
-        fakeRepository.result = Result.failure(IOException())
-
-        viewModel.fetchData(2)
+    fun selectingDateRepicksMealFromNow() = runTest {
+        val vm = viewModel()
+        vm.start("breakfast")
+        vm.select(LocalDate.of(2026, 11, 12))
         advanceUntilIdle()
 
-        assertEquals(QueryError.SERVER_ERROR, viewModel.queryError.value)
-        assertEquals(false, viewModel.isLoading.value)
+        assertEquals(LocalDate.of(2026, 11, 12), vm.state.value.date)
+        assertEquals(MealPeriod.LUNCH, vm.state.value.meal)
     }
 
-    private fun createViewModel(scope: kotlinx.coroutines.test.TestScope) {
-        repositoryFactory = UserPreferencesRepositoryTestFactory(scope)
-        viewModel = CafeteriaViewModel(fakeRepository, repositoryFactory.create())
+    @Test
+    fun loadsRequestedDateWithCampusFallbackToErica() = runTest {
+        val vm = viewModel()
+        vm.start(null)
+        advanceUntilIdle()
+
+        assertEquals(LocalDate.of(2026, 11, 9) to 2, repository.calls.first())
+        repository.calls.clear()
+        vm.select(LocalDate.of(2026, 11, 20))
+        advanceUntilIdle()
+        assertEquals(LocalDate.of(2026, 11, 20) to 2, repository.calls.first())
     }
 
-    private fun cafeteria(type: String, food: String) = CafeteriaPageQuery.Cafeterium(
+    @Test
+    fun successPrefetchesNeighbourDays() = runTest {
+        repository.result = Result.success(listOf(cafeteria(12, "중식", "김치찌개")))
+        val vm = viewModel()
+        vm.start(null)
+        advanceUntilIdle()
+
+        val dates = repository.calls.map { it.first }
+        assertEquals(LocalDate.of(2026, 11, 9), dates.first())
+        assertTrue(LocalDate.of(2026, 11, 8) in dates)
+        assertTrue(LocalDate.of(2026, 11, 10) in dates)
+    }
+
+    @Test
+    fun movingToPrefetchedDayNeverShowsLoading() = runTest {
+        repository.result = Result.success(listOf(cafeteria(12, "중식", "김치찌개")))
+        val vm = viewModel()
+        vm.start(null)
+        advanceUntilIdle()
+
+        val loads = mutableListOf<CafeteriaLoad>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect { if (it.date == LocalDate.of(2026, 11, 10)) loads += it.load } }
+        vm.select(LocalDate.of(2026, 11, 10))
+        advanceUntilIdle()
+
+        assertTrue(loads.isNotEmpty())
+        assertTrue(loads.none { it is CafeteriaLoad.Loading })
+    }
+
+    @Test
+    fun failedLoadDoesNotPrefetch() = runTest {
+        repository.result = Result.failure(IOException())
+        val vm = viewModel()
+        vm.start(null)
+        advanceUntilIdle()
+
+        assertEquals(listOf(LocalDate.of(2026, 11, 9) to 2), repository.calls)
+    }
+
+    @Test
+    fun successBecomesReadyWithSources() = runTest {
+        repository.result = Result.success(listOf(cafeteria(12, "중식", "김치찌개")))
+        val vm = viewModel()
+        vm.start(null)
+        advanceUntilIdle()
+
+        val load = vm.state.value.load as CafeteriaLoad.Ready
+        assertEquals(listOf(12), load.sources.map { it.seq })
+        assertEquals("11:00-14:00", load.sources.single().runningTime(MealPeriod.LUNCH))
+    }
+
+    @Test
+    fun failureBecomesFailedAndRetryReloads() = runTest {
+        repository.result = Result.failure(IOException())
+        val vm = viewModel()
+        vm.start(null)
+        advanceUntilIdle()
+        assertEquals(CafeteriaLoad.Failed, vm.state.value.load)
+
+        repository.result = Result.success(listOf(cafeteria(12, "중식", "김치찌개")))
+        vm.retry()
+        advanceUntilIdle()
+        assertTrue(vm.state.value.load is CafeteriaLoad.Ready)
+    }
+
+    @Test
+    fun tickMovesTodayAndNowMinutes() = runTest {
+        val vm = viewModel()
+        vm.start(null)
+        now = at(2026, 11, 10, 0, 5)
+        vm.tick()
+        advanceUntilIdle()
+
+        assertEquals(LocalDate.of(2026, 11, 10), vm.state.value.today)
+        assertEquals(5, vm.state.value.nowMinutes)
+    }
+
+    @Test
+    fun todaySourcesAreFetchedForToday() = runTest {
+        repository.result = Result.failure(IOException())
+        val vm = viewModel()
+        vm.start(null)
+        vm.select(LocalDate.of(2026, 11, 12))
+        advanceUntilIdle()
+
+        repository.result = Result.success(listOf(cafeteria(13, "중식", "비빔밥")))
+        val sources = vm.todaySources()
+        assertEquals(listOf(13), sources?.map { it.seq })
+        assertEquals(LocalDate.of(2026, 11, 9), repository.calls.last().first)
+    }
+
+    @Test
+    fun todaySourcesReuseLoadedToday() = runTest {
+        repository.result = Result.success(listOf(cafeteria(13, "중식", "비빔밥")))
+        val vm = viewModel()
+        vm.start(null)
+        vm.select(LocalDate.of(2026, 11, 12))
+        advanceUntilIdle()
+        repository.calls.clear()
+
+        assertEquals(listOf(13), vm.todaySources()?.map { it.seq })
+        assertTrue(repository.calls.isEmpty())
+    }
+
+    @Test
+    fun todaySourcesAreNullWhenFetchFails() = runTest {
+        repository.result = Result.failure(IOException())
+        val vm = viewModel()
+        vm.start(null)
+        advanceUntilIdle()
+
+        assertNull(vm.todaySources())
+    }
+
+    @Test
+    fun retryKeepsLastReadyWhenReloadFails() = runTest {
+        repository.result = Result.success(listOf(cafeteria(12, "중식", "김치찌개")))
+        val vm = viewModel()
+        vm.start(null)
+        advanceUntilIdle()
+        val ready = vm.state.value.load
+
+        repository.result = Result.failure(IOException())
+        vm.retry()
+        advanceUntilIdle()
+        assertEquals(ready, vm.state.value.load)
+    }
+
+    private fun cafeteria(seq: Int, type: String, food: String) = CafeteriaPageQuery.Cafeterium(
         __typename = "Cafeterium",
-        seq = 12,
-        name = "Cafeteria 12",
+        seq = seq,
+        name = "Cafeteria $seq",
         latitude = 0.0,
         longitude = 0.0,
         runningTime = CafeteriaPageQuery.RunningTime(
@@ -128,9 +256,7 @@ class CafeteriaViewModelTest {
             lunch = "11:00-14:00",
             dinner = "17:00-19:00",
         ),
-        menus = listOf(
-            CafeteriaPageQuery.Menu(__typename = "Menu", type = type, food = food, price = "0"),
-        ),
+        menus = listOf(CafeteriaPageQuery.Menu(__typename = "Menu", type = type, food = food, price = "0")),
     )
 
     private class FakeCafeteriaRepository : CafeteriaRepository {
@@ -140,7 +266,7 @@ class CafeteriaViewModelTest {
         override suspend fun fetchCafeterias(
             date: LocalDate,
             campusId: Int,
-            fetchPolicy: com.apollographql.cache.normalized.FetchPolicy,
+            fetchPolicy: FetchPolicy,
         ): Result<List<CafeteriaPageQuery.Cafeterium>> {
             calls += date to campusId
             return result

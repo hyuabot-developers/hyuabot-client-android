@@ -36,6 +36,7 @@ internal object DebugDeepLinkRouter {
             if (route == "commuter" || route == "commuter-bus") putString("commuterFixture", uri.encodedQuery.orEmpty())
             if (route == "campus") putString("campusFixture", uri.encodedQuery.orEmpty())
             if (route == "map") putString("mapFixture", uri.encodedQuery.orEmpty())
+            if (route == "cafeteria") putString("cafeteriaFixture", uri.encodedQuery.orEmpty())
             if (route == "calendar") putString("calendarFixture", uri.encodedQuery.orEmpty())
             if (route == "inquiry") putString("inquiryFixture", uri.encodedQuery.orEmpty())
             if (route == "reading-room") putString("readingRoomFixture", uri.encodedQuery.orEmpty())
