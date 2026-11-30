@@ -10,7 +10,9 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -29,6 +31,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -84,6 +87,24 @@ fun Modifier.skeletonPulse(alpha: State<Float>): Modifier = graphicsLayer { this
 @ReadOnlyComposable
 fun sectionHeaderStyle(): TextStyle =
     MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.26.sp)
+
+/**
+ * 카드 묶음 사이의 보이지 않는 섹션 이름.
+ * 화면에는 제목을 그리지 않고 [gap](기본 16) 높이의 빈 칸만 둔다: 카드끼리는 간격으로만 구분한다.
+ * TalkBack에는 [title]을 제목(heading)으로 읽혀, 제목 단위로 건너뛰는 탐색은 그대로 쓸 수 있다.
+ */
+@Composable
+fun SectionHeading(title: String, modifier: Modifier = Modifier, gap: Dp = 16.dp) {
+    Spacer(
+        modifier
+            .fillMaxWidth()
+            .height(gap)
+            .semantics {
+                heading()
+                contentDescription = title
+            },
+    )
+}
 
 // ───────────────────────── 빈 상태 · 오류 ─────────────────────────
 
