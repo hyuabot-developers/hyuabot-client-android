@@ -28,7 +28,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -56,6 +55,8 @@ import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentHeight
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentLabel
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentPadding
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentShape
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentTone
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
 import app.kobuggi.hyuabot.ui.common.compose.MessageBlock
 import app.kobuggi.hyuabot.ui.common.compose.hyuabotSegmentTrack
@@ -147,8 +148,9 @@ internal fun <T> BusSegmentedRow(
     descriptionOf: @Composable (T) -> String? = { null },
     label: (@Composable (T, String) -> Unit)? = null,
     onBounds: (Rect) -> Unit = {},
+    tone: HyuabotSegmentTone = HyuabotSegmentTone.BusGreen,
 ) {
-    val colors = hyuabotSegmentedButtonColors()
+    val colors = hyuabotSegmentedButtonColors(tone)
     val large = isLargeFont()
     SingleChoiceSegmentedButtonRow(
         modifier = modifier
@@ -156,18 +158,18 @@ internal fun <T> BusSegmentedRow(
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
             .alpha(if (enabled) 1f else 0.5f)
-            .hyuabotSegmentTrack()
+            .hyuabotSegmentTrack(tone)
             .semantics { contentDescription = groupLabel }
             .onGloballyPositioned { onBounds(it.boundsInRoot()) },
         space = (-1).dp,
     ) {
-        items.forEachIndexed { index, item ->
+        items.forEach { item ->
             val text = labelOf(item)
             val description = descriptionOf(item)
             SegmentedButton(
                 selected = item == selected,
                 onClick = { onSelect(item) },
-                shape = SegmentedButtonDefaults.itemShape(index, items.size),
+                shape = HyuabotSegmentShape,
                 modifier = (if (large) Modifier.fillMaxHeight().heightIn(min = HyuabotSegmentHeight) else Modifier.height(HyuabotSegmentHeight))
                     .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier),
                 enabled = enabled,

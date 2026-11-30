@@ -28,7 +28,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -50,9 +49,12 @@ import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.ui.common.compose.SettingsScaffold
 import app.kobuggi.hyuabot.ui.common.compose.rememberSkeletonPulse
 import app.kobuggi.hyuabot.ui.common.compose.skeletonPulse
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentTone
 import app.kobuggi.hyuabot.ui.common.compose.hyuabotSegmentTrack
+import app.kobuggi.hyuabot.ui.common.compose.hyuabotSegmentedButtonColors
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentHeight
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentLabel
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentShape
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentPadding
 
 /** 전철 시간표 화면의 동작. */
@@ -95,7 +97,12 @@ fun SubwayTimetableScreen(state: SubwayTimetableUiState, actions: SubwayTimetabl
             contentPadding = PaddingValues(bottom = 40.dp),
         ) {
             item(key = "segments", contentType = TimetableItem.Segments) {
-                SubwayDaySegmentedRow(state.day, enabled = state.load !is SubwayTimetableLoad.Loading, onSelect = actions.onSelectDay)
+                SubwayDaySegmentedRow(
+                    state.day,
+                    tone = if (state.line == SubwayLine.Suin) HyuabotSegmentTone.Suin else HyuabotSegmentTone.Line4,
+                    enabled = state.load !is SubwayTimetableLoad.Loading,
+                    onSelect = actions.onSelectDay,
+                )
             }
             when {
                 state.load is SubwayTimetableLoad.Failed -> item(key = "error", contentType = TimetableItem.Error) {
@@ -126,22 +133,22 @@ private val SubwayDayType.labelRes: Int
 
 /** 평일 · 주말·공휴일 세그먼트: 2등분, 글자만. 불러오는 동안에는 누를 수 없고 흐려진다. */
 @Composable
-private fun SubwayDaySegmentedRow(selected: SubwayDayType, enabled: Boolean, onSelect: (SubwayDayType) -> Unit) {
-    val colors = subwaySegmentedButtonColors()
+private fun SubwayDaySegmentedRow(selected: SubwayDayType, tone: HyuabotSegmentTone, enabled: Boolean, onSelect: (SubwayDayType) -> Unit) {
+    val colors = hyuabotSegmentedButtonColors(tone)
     val large = isLargeFont()
     SingleChoiceSegmentedButtonRow(
         modifier = Modifier
             .padding(start = SubwayGutter, end = SubwayGutter, top = 16.dp)
             .fillMaxWidth()
             .alpha(if (enabled) 1f else 0.5f)
-            .hyuabotSegmentTrack(),
+            .hyuabotSegmentTrack(tone),
         space = (-1).dp,
     ) {
-        SubwayDayType.entries.forEachIndexed { index, day ->
+        SubwayDayType.entries.forEach { day ->
             SegmentedButton(
                 selected = day == selected,
                 onClick = { onSelect(day) },
-                shape = SegmentedButtonDefaults.itemShape(index, SubwayDayType.entries.size),
+                shape = HyuabotSegmentShape,
                 modifier = if (large) Modifier.heightIn(min = HyuabotSegmentHeight) else Modifier.height(HyuabotSegmentHeight),
                 enabled = enabled,
                 colors = colors,

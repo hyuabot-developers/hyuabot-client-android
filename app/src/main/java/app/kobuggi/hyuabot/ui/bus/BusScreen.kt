@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotPullToRefresh
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentTone
 import app.kobuggi.hyuabot.ui.common.compose.LocalTopBarNestedScroll
 import app.kobuggi.hyuabot.ui.common.compose.ReportBarCollapsed
 import app.kobuggi.hyuabot.ui.common.compose.animationsEnabled
@@ -165,6 +166,7 @@ fun BusScreen(
                             groupLabel = stringResource(R.string.bus_segment_group),
                             enabled = state !is BusUiState.Loading,
                             onBounds = actions.onSegmentBounds,
+                            tone = if (selectedTab == BusTab.City) HyuabotSegmentTone.BusGreen else HyuabotSegmentTone.BusRed,
                         )
                     }
                     when (state) {

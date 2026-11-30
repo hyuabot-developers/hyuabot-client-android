@@ -22,7 +22,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButtonColors
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -48,7 +47,6 @@ import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.ui.cafeteria.CafeteriaIcons
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
 import app.kobuggi.hyuabot.ui.common.compose.MessageBlock
-import app.kobuggi.hyuabot.ui.common.compose.hyuabotSegmentedButtonColors
 import app.kobuggi.hyuabot.ui.common.compose.rememberSkeletonPulse
 import app.kobuggi.hyuabot.ui.common.compose.skeletonPulse
 import java.time.LocalDateTime
@@ -150,12 +148,6 @@ private fun SubwayHeroLastBadge() {
         )
     }
 }
-
-// ───────────────────────── 세그먼트 ─────────────────────────
-
-/** 노선 · 요일 세그먼트가 함께 쓰는 색: 공통 면 기반 색을 그대로 쓴다. */
-@Composable
-internal fun subwaySegmentedButtonColors(): SegmentedButtonColors = hyuabotSegmentedButtonColors()
 
 // ───────────────────────── 히어로 ─────────────────────────
 

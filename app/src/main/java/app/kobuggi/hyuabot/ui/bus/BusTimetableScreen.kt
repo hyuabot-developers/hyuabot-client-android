@@ -28,6 +28,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentTone
 import app.kobuggi.hyuabot.ui.common.compose.SettingsScaffold
 import app.kobuggi.hyuabot.ui.common.compose.hyuabotFilterChipColors
 import app.kobuggi.hyuabot.ui.common.compose.rememberSkeletonPulse
@@ -98,6 +100,7 @@ fun BusTimetableScreen(
     val firstRoute = (availableRoutes.firstOrNull() ?: routeNames.firstOrNull()).orEmpty()
     val theme = busThemeOf(activeFilter ?: firstRoute)
     val colors = theme.colors()
+    val segmentTone = if (theme == BusTheme.Red) HyuabotSegmentTone.BusRed else HyuabotSegmentTone.BusGreen
 
     val entries = remember(items, day, activeFilter) { BusDisplayLogic.entries(items, day, activeFilter) }
     val isToday = day == today
@@ -139,6 +142,7 @@ fun BusTimetableScreen(
                         }
                     },
                     label = { tab, text -> DayLabel(text, if (ready == null) null else counts[tab] ?: 0, tab == day) },
+                    tone = segmentTone,
                 )
             }
             when {
@@ -160,7 +164,7 @@ fun BusTimetableScreen(
                 else -> {
                     if (availableRoutes.size > 1) {
                         item(key = "chips", contentType = TimetableItem.Chips) {
-                            RouteChips(availableRoutes, activeFilter) {
+                            RouteChips(availableRoutes, activeFilter, segmentTone) {
                                 routeFilter = it
                                 expanded = false
                             }
@@ -233,7 +237,7 @@ private fun DayLabel(text: String, count: Int?, selected: Boolean) {
             Text(
                 if (count == 0) stringResource(R.string.bus_timetable_count_none) else stringResource(R.string.bus_timetable_count, count),
                 style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = BUS_TNUM),
-                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = LocalContentColor.current.copy(alpha = if (selected) 1f else 0.8f),
                 maxLines = 1,
             )
         }
@@ -242,7 +246,7 @@ private fun DayLabel(text: String, count: Int?, selected: Boolean) {
 
 /** 노선 필터 칩: '전체' + '%s번'. 연락처 화면과 같은 칩(높이 32 · 터치 44 · 테두리 없음 · 가로 스크롤). */
 @Composable
-private fun RouteChips(routes: List<String>, selected: String?, onSelect: (String?) -> Unit) {
+private fun RouteChips(routes: List<String>, selected: String?, tone: HyuabotSegmentTone, onSelect: (String?) -> Unit) {
     val group = stringResource(R.string.bus_timetable_route_group)
     val options = listOf<String?>(null) + routes
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 44.dp) {
@@ -263,7 +267,7 @@ private fun RouteChips(routes: List<String>, selected: String?, onSelect: (Strin
                     label = { Text(label, style = ChipStyle, maxLines = 1) },
                     modifier = Modifier.heightIn(min = 32.dp),
                     shape = RoundedCornerShape(8.dp),
-                    colors = hyuabotFilterChipColors(),
+                    colors = hyuabotFilterChipColors(tone),
                     border = null,
                 )
             }

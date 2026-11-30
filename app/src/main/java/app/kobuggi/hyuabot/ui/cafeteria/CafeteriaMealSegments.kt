@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -22,7 +21,9 @@ import app.kobuggi.hyuabot.ui.common.compose.hyuabotSegmentedButtonColors
 import app.kobuggi.hyuabot.ui.common.compose.hyuabotSegmentTrack
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentHeight
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentLabel
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentShape
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentPadding
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentTone
 
 /**
  * 조식 · 중식 · 석식 세그먼트. 불러오는 동안에는 누를 수 없고 흐려진다.
@@ -31,23 +32,23 @@ import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentPadding
  */
 @Composable
 internal fun CafeteriaMealSegments(selected: MealPeriod, enabled: Boolean, onSelect: (MealPeriod) -> Unit, onBounds: (Rect) -> Unit) {
-    val colors = hyuabotSegmentedButtonColors()
+    val colors = hyuabotSegmentedButtonColors(HyuabotSegmentTone.Brand)
     val groupLabel = stringResource(R.string.cafeteria_meal_group)
     SingleChoiceSegmentedButtonRow(
         modifier = Modifier
             .padding(start = CafeteriaGutter, end = CafeteriaGutter, top = 8.dp)
             .fillMaxWidth()
             .alpha(if (enabled) 1f else 0.5f)
-            .hyuabotSegmentTrack()
+            .hyuabotSegmentTrack(HyuabotSegmentTone.Brand)
             .semantics { contentDescription = groupLabel }
             .onGloballyPositioned { onBounds(it.boundsInRoot()) },
         space = (-1).dp,
     ) {
-        MealPeriod.entries.forEachIndexed { index, meal ->
+        MealPeriod.entries.forEach { meal ->
             SegmentedButton(
                 selected = meal == selected,
                 onClick = { onSelect(meal) },
-                shape = SegmentedButtonDefaults.itemShape(index, MealPeriod.entries.size),
+                shape = HyuabotSegmentShape,
                 modifier = Modifier.heightIn(min = HyuabotSegmentHeight),
                 enabled = enabled,
                 colors = colors,
