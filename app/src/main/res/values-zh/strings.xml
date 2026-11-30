@@ -507,7 +507,6 @@
     <string name="campus_map_short">地图</string>
     <string name="campus_contact_short">联系方式</string>
     <string name="campus_events_title">近期日程</string>
-    <string name="campus_events_all">查看全部</string>
     <string name="campus_commuter_running">运行中</string>
     <string name="campus_commuter_before_run">未发车</string>
     <string name="campus_commuter_arrival">%1$s %2$s 到达</string>
@@ -921,7 +920,7 @@
     <string name="licenses_group_count">%1$d 个</string>
     <string name="licenses_row_description">%1$s，版本 %2$s，%3$s</string>
     <string name="licenses_source_description">源码仓库 %1$s，版本 %2$s，在浏览器中打开</string>
-    <string name="licenses_source_subtitle">源码仓库 · v%1$s</string>
+    <string name="licenses_source_subtitle">源码仓库 · v%1$s · %2$s</string>
     <string name="licenses_full_text_header">许可证全文 · %1$s</string>
     <string name="birthday_hero">今天(12/12)是开发者的生日。</string>
     <string name="birthday_body">在二十几岁的第一个生日开始的HYUabot，在即将迈入三十岁的今天依然深受喜爱，我真的很幸福。\n愿您圆满度过剩下的%1$d年，保重身体。</string>
@@ -949,7 +948,6 @@
     <string name="cafeteria_empty_meal_body">这一天没有食堂供应%1$s。</string>
     <string name="cafeteria_empty_meal_action">查看%1$s菜单</string>
     <string name="cafeteria_empty_day_title">没有已登记的菜单</string>
-    <string name="cafeteria_empty_day_body">%1$s食堂没有发布菜单。周末和节假日只有部分食堂营业。</string>
     <string name="cafeteria_empty_day_action">查看第二天的菜单</string>
     <string name="cafeteria_error_title">无法加载食堂菜单</string>
     <string name="cafeteria_error_body">请检查网络连接后重试。</string>

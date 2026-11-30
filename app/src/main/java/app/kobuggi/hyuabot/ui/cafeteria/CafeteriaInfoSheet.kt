@@ -49,13 +49,12 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.service.time.MealPeriod
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
-import app.kobuggi.hyuabot.ui.common.compose.sectionHeaderStyle
+import app.kobuggi.hyuabot.ui.common.compose.SectionHeading
 import app.kobuggi.hyuabot.ui.map.MapMarkerBitmaps
 import app.kobuggi.hyuabot.ui.map.MapViewLifecycle
 import com.naver.maps.geometry.LatLng
@@ -65,12 +64,11 @@ import com.naver.maps.map.NaverMapOptions
 import com.naver.maps.map.overlay.Marker
 import kotlinx.coroutines.launch
 
-private val SheetGutter = 24.dp
 private val GroupGutter = 20.dp
 private val RowMin = 48.dp
 
-/** 시트 제목 · 섹션 머리의 왼쪽 여백: 묶음 카드 안쪽 글자선(20 + 12)에 맞춘다. */
-private val HeaderInset = GroupGutter + 12.dp
+/** 시트 제목의 왼쪽 여백: 묶음 카드 안쪽 글자선(20 + 12)에 맞춘다. */
+private val TitleInset = GroupGutter + 12.dp
 
 /**
  * 식당 하나의 오늘 운영 시간(과 좌표가 있으면 위치)을 보여 주는 시트.
@@ -103,7 +101,7 @@ fun CafeteriaInfoSheet(source: CafeteriaSource, nowMinutes: Int, onOpenMap: () -
                 .semantics { this.paneTitle = paneTitle },
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = HeaderInset, end = 8.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = TitleInset, end = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -122,24 +120,15 @@ fun CafeteriaInfoSheet(source: CafeteriaSource, nowMinutes: Int, onOpenMap: () -
                     Icon(CafeteriaIcons.Close, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
                 }
             }
-            SheetHeader(stringResource(R.string.cafeteria_sheet_hours), top = 8.dp)
+            // 시트 제목 줄 바로 아래는 12, 묶음 사이는 기본 16.
+            SectionHeading(stringResource(R.string.cafeteria_sheet_hours), gap = 12.dp)
             HoursGroup(source, nowMinutes)
             if (source.hasLocation) {
-                SheetHeader(stringResource(R.string.cafeteria_sheet_location), top = 20.dp)
+                SectionHeading(stringResource(R.string.cafeteria_sheet_location))
                 LocationGroup(source, name, onOpenMap)
             }
         }
     }
-}
-
-@Composable
-private fun SheetHeader(title: String, top: Dp) {
-    Text(
-        title,
-        style = sectionHeaderStyle(),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = HeaderInset, end = SheetGutter, top = top, bottom = 6.dp).semantics { heading() },
-    )
 }
 
 @Composable

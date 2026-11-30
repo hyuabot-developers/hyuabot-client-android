@@ -65,6 +65,7 @@ import androidx.compose.ui.window.DialogProperties
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.service.preferences.StartScreen
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
+import app.kobuggi.hyuabot.ui.common.compose.SectionHeading
 import app.kobuggi.hyuabot.ui.common.compose.SettingsScaffold
 
 data class SettingState(
@@ -109,23 +110,23 @@ fun SettingScreen(state: SettingState, actions: SettingActions) {
                 .padding(inner)
                 .verticalScroll(rememberScrollState()),
         ) {
-            SectionHeader(stringResource(R.string.setting_campus_label), cardInset = true)
+            SectionHeading(stringResource(R.string.setting_campus_label))
             CampusChoices(state.campusID, actions.onCampus)
 
-            SectionHeader(stringResource(R.string.setting_section_display), cardInset = true)
+            SectionHeading(stringResource(R.string.setting_section_display))
             SettingsCard {
                 ThemeRow(state.theme, onClick = { themeDialog = true })
                 StartScreenRow(state.startScreen, actions.onStartScreen)
                 LanguageRow(state.languageName, state.systemLanguageSettings, actions.onLanguage)
             }
 
-            SectionHeader(stringResource(R.string.setting_section_privacy), cardInset = true)
+            SectionHeading(stringResource(R.string.setting_section_privacy))
             SettingsCard {
                 AnalyticsRow(state.analytics, actions.onAnalytics)
                 LinkRow(SettingIcons.ShieldCheck, stringResource(R.string.privacy_policy), actions.onPrivacy)
             }
 
-            SectionHeader(stringResource(R.string.setting_section_help), cardInset = true)
+            SectionHeading(stringResource(R.string.setting_section_help))
             SettingsCard {
                 LinkRow(SettingIcons.Help, stringResource(R.string.help), actions.onHelp, first = true)
                 ResetCoachmarkRow(actions.onResetCoachmarks)

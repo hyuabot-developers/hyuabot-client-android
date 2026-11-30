@@ -507,7 +507,6 @@
     <string name="campus_map_short">マップ</string>
     <string name="campus_contact_short">連絡先</string>
     <string name="campus_events_title">今後の予定</string>
-    <string name="campus_events_all">すべて見る</string>
     <string name="campus_commuter_running">運行中</string>
     <string name="campus_commuter_before_run">出発前</string>
     <string name="campus_commuter_arrival">%1$s %2$s 到着</string>
@@ -921,7 +920,7 @@
     <string name="licenses_group_count">%1$d件</string>
     <string name="licenses_row_description">%1$s、バージョン %2$s、%3$s</string>
     <string name="licenses_source_description">ソースリポジトリ %1$s、バージョン %2$s、ブラウザで開く</string>
-    <string name="licenses_source_subtitle">ソースリポジトリ · v%1$s</string>
+    <string name="licenses_source_subtitle">ソースリポジトリ · v%1$s · %2$s</string>
     <string name="licenses_full_text_header">ライセンス全文 · %1$s</string>
     <string name="birthday_hero">今日(12/12)は開発者の誕生日です。</string>
     <string name="birthday_body">20代の最初の誕生日に始めたHYUabotが、30代を目前にした今も愛されていて本当に幸せです。\n残りの%1$d年も良い締めくくりをして、いつもお元気でお過ごしください。</string>
@@ -949,7 +948,6 @@
     <string name="cafeteria_empty_meal_body">この日に%1$sを営業する食堂はありません。</string>
     <string name="cafeteria_empty_meal_action">%1$sのメニューを見る</string>
     <string name="cafeteria_empty_day_title">登録されたメニューはありません</string>
-    <string name="cafeteria_empty_day_body">%1$sに食堂が掲載したメニューはありません。週末・祝日は一部の食堂のみ営業します。</string>
     <string name="cafeteria_empty_day_action">翌日のメニューを見る</string>
     <string name="cafeteria_error_title">学食メニューを読み込めませんでした</string>
     <string name="cafeteria_error_body">ネットワーク接続を確認して、もう一度お試しください。</string>

@@ -530,7 +530,6 @@
     <string name="campus_map_short">Map</string>
     <string name="campus_contact_short">Contacts</string>
     <string name="campus_events_title">Upcoming events</string>
-    <string name="campus_events_all">See all</string>
     <string name="campus_commuter_running">Running</string>
     <string name="campus_commuter_before_run">Not yet departed</string>
     <string name="campus_commuter_arrival">Arrives %2$s at %1$s</string>
@@ -965,7 +964,7 @@
     <string name="licenses_group_count">%1$d</string>
     <string name="licenses_row_description">%1$s, version %2$s, %3$s</string>
     <string name="licenses_source_description">Source repository %1$s, version %2$s, opens in browser</string>
-    <string name="licenses_source_subtitle">Source repository · v%1$s</string>
+    <string name="licenses_source_subtitle">Source repository · v%1$s · %2$s</string>
     <string name="licenses_full_text_header">Full license text · %1$s</string>
     <string name="birthday_hero">Today (12/12) is the developer\'s birthday.</string>
     <string name="birthday_body">HYUabot began on my first birthday in my twenties, and I\'m so happy it is still loved as I approach my thirties.\nPlease finish the rest of %1$d well and stay healthy.</string>
@@ -994,7 +993,6 @@
     <string name="cafeteria_empty_meal_body">No cafeteria serves %1$s on this day.</string>
     <string name="cafeteria_empty_meal_action">See %1$s menu</string>
     <string name="cafeteria_empty_day_title">No menus yet</string>
-    <string name="cafeteria_empty_day_body">No cafeteria posted a menu for %1$s. Only some cafeterias open on weekends and holidays.</string>
     <string name="cafeteria_empty_day_action">See next day\'s menu</string>
     <string name="cafeteria_error_title">Couldn\'t load the cafeteria menu</string>
     <string name="cafeteria_error_body">Check your network connection and try again.</string>

@@ -60,9 +60,6 @@ internal object CampusIcons {
     /** 히어로 안 이동 꺾쇠(선 2.5). */
     val HeroChevron = lineIcon("CampusHeroChevron", 2.5f, "m9 18 6-6-6-6")
 
-    /** '전체 보기 ›' 꺾쇠(선 3). */
-    val LinkChevron = lineIcon("CampusLinkChevron", 3f, "m9 18 6-6-6-6")
-
     /** 외부 링크 ↗(선 2.5). */
     val ArrowUpRight = lineIcon("CampusArrowUpRight", 2.5f, "M7 17 17 7", "M7 7h10v10")
 }

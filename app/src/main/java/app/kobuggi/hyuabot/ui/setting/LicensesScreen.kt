@@ -59,6 +59,7 @@ import app.kobuggi.hyuabot.R
 import androidx.compose.ui.res.colorResource
 import app.kobuggi.hyuabot.ui.common.compose.sectionHeaderStyle
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
+import app.kobuggi.hyuabot.ui.common.compose.SectionHeading
 import app.kobuggi.hyuabot.ui.common.compose.SettingsScaffold
 import app.kobuggi.hyuabot.ui.common.openCustomTab
 
@@ -276,7 +277,7 @@ fun LicenseDetailScreen(library: LibraryLicense, onBack: () -> Unit) {
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                stringResource(R.string.licenses_source_subtitle, library.version),
+                                stringResource(R.string.licenses_source_subtitle, library.version, library.kind.title),
                                 style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                                 color = scheme.onSurfaceVariant,
                             )
@@ -287,7 +288,8 @@ fun LicenseDetailScreen(library: LibraryLicense, onBack: () -> Unit) {
                 }
             }
             if (text != null) {
-                SectionHeader(stringResource(R.string.licenses_full_text_header, library.kind.title), cardInset = true)
+                // 라이선스 종류는 보이는 제목 대신 소스 행 부제에 보인다.
+                SectionHeading(stringResource(R.string.licenses_full_text_header, library.kind.title))
                 val body = colorResource(R.color.md_license_text)
                 Box(
                     modifier = Modifier

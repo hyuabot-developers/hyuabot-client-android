@@ -578,7 +578,6 @@
     <string name="campus_map_short">지도</string>
     <string name="campus_contact_short">연락처</string>
     <string name="campus_events_title">다가오는 일정</string>
-    <string name="campus_events_all">전체 보기</string>
     <string name="campus_commuter_running">운행 중</string>
     <string name="campus_commuter_before_run">출발 전</string>
     <string name="campus_commuter_arrival">%1$s %2$s 도착</string>
@@ -980,7 +979,7 @@
     <string name="licenses_group_count">%1$d개</string>
     <string name="licenses_row_description">%1$s, 버전 %2$s, %3$s</string>
     <string name="licenses_source_description">소스 저장소 %1$s, 버전 %2$s, 브라우저에서 열기</string>
-    <string name="licenses_source_subtitle">소스 저장소 · v%1$s</string>
+    <string name="licenses_source_subtitle">소스 저장소 · v%1$s · %2$s</string>
     <string name="licenses_full_text_header">라이선스 전문 · %1$s</string>
     <string name="birthday_hero">오늘(12/12)은 개발자의 생일이에요.</string>
     <string name="birthday_body">20대의 첫 생일에 시작한 휴아봇이 30대를 앞둔 지금도 사랑받고 있어 정말 행복해요.\n남은 %1$d년 잘 마무리하시고 늘 건강하세요.</string>
@@ -1008,7 +1007,6 @@
     <string name="cafeteria_empty_meal_body">이 날 %1$s을 운영하는 식당이 없어요.</string>
     <string name="cafeteria_empty_meal_action">%1$s 메뉴 보기</string>
     <string name="cafeteria_empty_day_title">등록된 메뉴가 없어요</string>
-    <string name="cafeteria_empty_day_body">%1$s에는 식당에서 올린 메뉴가 없어요. 주말·공휴일에는 일부 식당만 운영해요.</string>
     <string name="cafeteria_empty_day_action">다음 날 메뉴 보기</string>
     <string name="cafeteria_error_title">학식 메뉴를 불러오지 못했어요</string>
     <string name="cafeteria_error_body">네트워크 연결을 확인한 뒤 다시 시도해 주세요.</string>

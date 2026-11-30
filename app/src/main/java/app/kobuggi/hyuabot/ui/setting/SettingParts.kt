@@ -15,7 +15,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,29 +23,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
-import app.kobuggi.hyuabot.ui.common.compose.sectionHeaderStyle
-
-/**
- * 섹션 머리: 13/18 B · 자간 0.02em · secondary (위 28 · 아래 6).
- * 좌우 기본 20. 카드 위에 놓는 머리는 [cardInset]=true 로 카드 모서리 곡선 안쪽(12)만큼 더 들여 32.
- */
-@Composable
-internal fun SectionHeader(title: String, modifier: Modifier = Modifier, cardInset: Boolean = false) {
-    val side = if (cardInset) 32.dp else 20.dp
-    Text(
-        title,
-        style = sectionHeaderStyle(),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(start = side, end = side, top = 16.dp, bottom = 6.dp)
-            .semantics { heading() },
-    )
-}
 
 /** 묶음 카드: r16 · surfaceContainerLow · 좌우 20. 행은 [SettingRow]. */
 @Composable
