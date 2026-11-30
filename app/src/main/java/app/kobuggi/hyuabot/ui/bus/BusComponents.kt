@@ -174,12 +174,11 @@ private fun HeroCell(entry: BusHeroEntry, cards: List<BusCardModel>, modifier: M
     val seats = (row.seats as? BusSeats.Available)?.let { stringResource(R.string.bus_seats, it.count) }
     val stops = row.stopsBefore?.let { stringResource(R.string.bus_stops_before, it) }
     val second = when {
-        stops != null && seats != null -> "$stops($seats)"
+        stops != null && seats != null -> "$stops · $seats"
         stops != null -> stops
         seats != null -> seats
         else -> ""
     }
-    val arrival = row.destinationArrival?.let { stringResource(R.string.bus_arrive_time, it.clock()) }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             busShortName(entry.stopId).ifEmpty { busStopName(entry.stopId) },
@@ -230,15 +229,6 @@ private fun HeroCell(entry: BusHeroEntry, cards: List<BusCardModel>, modifier: M
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-        }
-        arrival?.let {
-            Text(
-                it,
-                style = typography.bodySmall.copy(fontFeatureSettings = BUS_TNUM),
-                color = colors.heroSub,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
         }
     }
 }
