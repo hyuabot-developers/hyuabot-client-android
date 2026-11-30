@@ -17,6 +17,7 @@ query SubwayRealtimePageQuery($keys: [SubwayStationInput!]!, $language: String!)
                 trainNumber
                 isExpress
                 isLast
+                status
             }
         }
     }

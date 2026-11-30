@@ -130,8 +130,7 @@
     <fragment
         android:id="@+id/subwayRealtimeFragment"
         android:name="app.kobuggi.hyuabot.ui.subway.realtime.SubwayRealtimeFragment"
-        android:label="지하철 도착 정보"
-        tools:layout="@layout/fragment_subway_realtime">
+        android:label="지하철 도착 정보">
         <deepLink app:uri="hyuabot://subway" />
         <deepLink app:uri="https://hyuabot.app/subway" />
         <action
@@ -141,8 +140,7 @@
     <fragment
         android:id="@+id/subwayTimetableFragment"
         android:name="app.kobuggi.hyuabot.ui.subway.timetable.SubwayTimetableFragment"
-        android:label="지하철 시간표"
-        tools:layout="@layout/fragment_subway_timetable">
+        android:label="지하철 시간표">
         <argument
             android:name="stationID"
             app:argType="string"

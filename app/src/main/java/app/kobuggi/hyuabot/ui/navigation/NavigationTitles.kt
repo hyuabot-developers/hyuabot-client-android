@@ -53,14 +53,3 @@ internal fun busTimetableTitle(context: Context, route: BusTimetableRoute): Stri
         context.getString(R.string.home_movement_timetable)
     }
 }
-
-internal fun subwayTimetableTitle(context: Context, route: SubwayTimetableRoute): String {
-    val title = when (route.stationID to route.heading) {
-        "K449" to "up" -> R.string.subway_timetable_title_line4_up
-        "K449" to "down" -> R.string.subway_timetable_title_line4_down
-        "K251" to "up" -> R.string.subway_timetable_title_suin_up
-        "K251" to "down" -> R.string.subway_timetable_title_suin_down
-        else -> null
-    }
-    return title?.let(context::getString) ?: context.getString(R.string.home_movement_timetable)
-}

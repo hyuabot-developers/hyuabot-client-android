@@ -1,0 +1,327 @@
+package app.kobuggi.hyuabot.ui.subway
+
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.SettingsScaffold
+import app.kobuggi.hyuabot.ui.common.compose.rememberSkeletonPulse
+import app.kobuggi.hyuabot.ui.common.compose.skeletonPulse
+
+/** 전철 시간표 화면의 동작. */
+data class SubwayTimetableActions(
+    val onBack: () -> Unit = {},
+    val onSelectDay: (SubwayDayType) -> Unit = {},
+    val onExpand: () -> Unit = {},
+    val onRetry: () -> Unit = {},
+)
+
+private enum class TimetableItem { Segments, Legend, Fold, Hour, Skeleton, Error }
+
+/**
+ * 전철 시간표: 뒤로 + 큰 제목(방면) · 요일 세그먼트 · (합쳐 보기면) 범례 · 지난 열차 접기 · 시간대 격자.
+ * 데이터는 열 때 한 번만 받고 폴링 · 당겨서 새로고침은 없다.
+ */
+@Composable
+fun SubwayTimetableScreen(state: SubwayTimetableUiState, actions: SubwayTimetableActions, modifier: Modifier = Modifier) {
+    val title = stringResource(subwayDirectionRes(state.line, state.heading))
+    val ready = state.load as? SubwayTimetableLoad.Ready
+    val departures = ready?.let { if (state.day == SubwayDayType.Weekdays) it.weekdays else it.weekends }
+    // 오늘 요일에서만 다음 열차 · 접기를 둔다. 지금 시각은 화면을 열 때 한 번만 잡는다.
+    val nowMinutes = if (state.day == state.today) SubwayDisplayLogic.nowMinutes(state.now) else null
+    val layout = remember(departures, nowMinutes, state.expanded) {
+        departures?.let { SubwayDisplayLogic.timetableLayout(it, nowMinutes, state.expanded) }
+    }
+    val lineName = stringResource(if (state.merged) R.string.subway_line_name_merged else state.line.nameRes)
+    val dayName = stringResource(state.day.labelRes)
+    val gridLabel = stringResource(R.string.subway_timetable_grid_a11y, lineName, title, dayName)
+    val columns = if (isLargeFont()) 3 else 4
+
+    SettingsScaffold(
+        title = title,
+        onBack = actions.onBack,
+        modifier = modifier,
+        backDescription = stringResource(R.string.subway_back_a11y),
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding).semantics { contentDescription = gridLabel },
+            contentPadding = PaddingValues(bottom = 40.dp),
+        ) {
+            item(key = "segments", contentType = TimetableItem.Segments) {
+                SubwayDaySegmentedRow(state.day, enabled = state.load !is SubwayTimetableLoad.Loading, onSelect = actions.onSelectDay)
+            }
+            when {
+                state.load is SubwayTimetableLoad.Failed -> item(key = "error", contentType = TimetableItem.Error) {
+                    SubwayErrorBlock(stringResource(R.string.subway_timetable_error_title), actions.onRetry)
+                }
+                layout == null -> item(key = "skeleton", contentType = TimetableItem.Skeleton) { SubwayTimetableSkeleton() }
+                else -> {
+                    if (state.merged) item(key = "legend", contentType = TimetableItem.Legend) { SubwayLegend() }
+                    if (layout.hiddenPastCount > 0) item(key = "fold", contentType = TimetableItem.Fold) {
+                        SubwayFoldButton(layout.hiddenPastCount, actions.onExpand)
+                    }
+                    items(layout.blocks, key = { it.hour }, contentType = { TimetableItem.Hour }) { block ->
+                        Column {
+                            if (block !== layout.blocks.first()) {
+                                HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                            }
+                            HourBlockRow(block, columns, state.merged)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private val SubwayDayType.labelRes: Int
+    get() = if (this == SubwayDayType.Weekdays) R.string.subway_timetable_weekdays else R.string.subway_timetable_weekends
+
+/** 평일 · 주말·공휴일 세그먼트: 2등분, 글자만. 불러오는 동안에는 누를 수 없고 흐려진다. */
+@Composable
+private fun SubwayDaySegmentedRow(selected: SubwayDayType, enabled: Boolean, onSelect: (SubwayDayType) -> Unit) {
+    val colors = subwaySegmentedButtonColors()
+    val large = isLargeFont()
+    SingleChoiceSegmentedButtonRow(
+        modifier = Modifier
+            .padding(start = SubwayGutter, end = SubwayGutter, top = 16.dp)
+            .fillMaxWidth()
+            .alpha(if (enabled) 1f else 0.5f),
+        space = (-1).dp,
+    ) {
+        SubwayDayType.entries.forEachIndexed { index, day ->
+            SegmentedButton(
+                selected = day == selected,
+                onClick = { onSelect(day) },
+                shape = SegmentedButtonDefaults.itemShape(index, SubwayDayType.entries.size),
+                modifier = if (large) Modifier.heightIn(min = 42.dp) else Modifier.height(42.dp),
+                enabled = enabled,
+                colors = colors,
+                icon = { SubwaySegmentIcon(active = day == selected) },
+                label = { SubwaySegmentLabel(stringResource(day.labelRes), large) },
+            )
+        }
+    }
+}
+
+/** 합쳐 보기 범례: 점 6 + 6 + '4호선' · 12 · 점 6 + 6 + '수인분당선' 13/18 B. 점은 접근성에서 숨기고 노선 이름은 읽는다. */
+@Composable
+private fun SubwayLegend() {
+    Row(
+        modifier = Modifier.padding(start = SubwayGutter, end = SubwayGutter, top = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        SubwayLine.entries.forEach { line ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(Modifier.size(6.dp).clip(CircleShape).background(line.dotColor))
+                Text(
+                    stringResource(line.nameRes),
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+/** 접기 버튼: 높이 44 · 좌우 20 · r22 · 15/20 B brand + 아래 꺾쇠. 누르면 지난 열차를 펼치고 사라진다. */
+@Composable
+private fun SubwayFoldButton(hiddenCount: Int, onExpand: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Box(Modifier.fillMaxWidth().padding(top = 16.dp).animateContentSize(), contentAlignment = Alignment.Center) {
+        Row(
+            modifier = Modifier
+                .minimumInteractiveComponentSize()
+                .heightIn(min = 44.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .clickable(role = Role.Button, onClick = onExpand)
+                .padding(horizontal = 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                stringResource(R.string.subway_timetable_fold, hiddenCount),
+                style = MaterialTheme.typography.titleSmall,
+                color = scheme.primary,
+                maxLines = 2,
+            )
+            Icon(SubwayIcons.ChevronDown, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(14.dp))
+        }
+    }
+}
+
+/** 시 블록: 시 열(폭 44) + 칸 격자. 다음 열차가 있는 시는 brand 색, 자정 이후 블록은 00시로 보인다. */
+@Composable
+private fun HourBlockRow(block: SubwayHourBlock, columns: Int, merged: Boolean) {
+    val scheme = MaterialTheme.colorScheme
+    val afterMidnight = SubwayDisplayLogic.isAfterMidnight(block.hour)
+    val displayHour = block.hour % 24
+    val description = stringResource(
+        if (afterMidnight) R.string.subway_timetable_hour_midnight_a11y else R.string.subway_timetable_hour_a11y,
+        displayHour,
+    )
+    val hasNext = block.cells.any { it.isNext }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = SubwayGutter, vertical = 12.dp)
+            .semantics { contentDescription = description },
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.widthIn(min = 44.dp).padding(top = 16.dp)) {
+            Text(
+                stringResource(R.string.subway_timetable_hour, displayHour),
+                style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = SUBWAY_TNUM),
+                color = if (hasNext) scheme.primary else scheme.onSurface,
+                maxLines = 1,
+            )
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            block.cells.chunked(columns).forEach { rowCells ->
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    rowCells.forEach { cell ->
+                        TimetableCellBox(cell, merged, Modifier.weight(1f).fillMaxHeight())
+                    }
+                    repeat(columns - rowCells.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
+}
+
+/** 칸 접근성: '14:09 진접행, 다음 열차 7분 후' · '23:58 인천행, 막차' · 합쳐 보기는 노선 이름을 붙인다. */
+@Composable
+private fun cellA11y(cell: SubwayTimetableCell, merged: Boolean): String {
+    val time = "%02d:%02d".format(cell.hour % 24, cell.minute)
+    val linePrefix = if (merged) stringResource(cell.line.nameRes) + " " else ""
+    val destination = stringResource(R.string.subway_destination, cell.destination)
+    val past = if (cell.isPast) ", " + stringResource(R.string.subway_a11y_past) else ""
+    val next = cell.minutesUntil?.let { ", " + stringResource(R.string.subway_a11y_timetable_cell_next, it) }.orEmpty()
+    val last = if (cell.isLast) ", " + stringResource(R.string.subway_last) else ""
+    val first = if (cell.isFirst) ", " + stringResource(R.string.subway_first) else ""
+    return "$time $linePrefix$destination$past$next$last$first"
+}
+
+/** 열차 1편 칸: 최소 높이 52 · 패딩 6/10 · r12. 다음 열차는 노선색 채움, 펼친 지난 칸은 투명 + 안쪽선. */
+@Composable
+private fun TimetableCellBox(cell: SubwayTimetableCell, merged: Boolean, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val description = cellA11y(cell, merged)
+    val nextBackground = if (cell.line == SubwayLine.Line4) SubwayColors.Line4Surface else SubwayColors.SuinSurface
+    val nextMinute = if (cell.line == SubwayLine.Line4) SubwayColors.White else SubwayColors.Suin
+    val shape = RoundedCornerShape(12.dp)
+    val surface = when {
+        cell.isNext -> Modifier.background(nextBackground, shape)
+        cell.isPast -> Modifier.border(BorderStroke(1.dp, scheme.outlineVariant), shape)
+        else -> Modifier.background(scheme.surfaceContainerLow, shape)
+    }
+    Column(
+        modifier = modifier
+            .heightIn(min = 52.dp)
+            .then(surface)
+            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .semantics(mergeDescendants = true) { contentDescription = description },
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            "%02d".format(cell.minute),
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontFeatureSettings = SUBWAY_TNUM,
+                fontWeight = if (cell.isPast) FontWeight.Normal else FontWeight.Bold,
+            ),
+            color = when {
+                cell.isNext -> nextMinute
+                cell.isPast -> scheme.onSurfaceVariant
+                else -> scheme.onSurface
+            },
+            maxLines = 1,
+        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (merged) {
+                Box(
+                    Modifier
+                        .size(6.dp)
+                        .then(if (cell.isNext) Modifier.border(1.5.dp, SubwayColors.White, CircleShape) else Modifier)
+                        .clip(CircleShape)
+                        .background(cell.line.dotColor),
+                )
+            }
+            // 칸이 좁아 '행'을 붙이면 뒤가 잘린다. 목적지 이름만 보인다(접근성 설명에는 '행'이 남는다).
+            Text(
+                cell.destination,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontWeight = if (cell.isNext) FontWeight.Bold else FontWeight.Normal,
+                    lineHeight = 16.sp,
+                ),
+                color = if (cell.isNext) SubwayColors.White else scheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** 스켈레톤: 시 블록 5개 · 블록 사이 16 · 위 16 · 좌우 20 · 시 44×20 + 칸 52 r12 ×4. */
+@Composable
+private fun SubwayTimetableSkeleton() {
+    val pulse = rememberSkeletonPulse(durationMillis = 1_600)
+    val color = MaterialTheme.colorScheme.outlineVariant
+    Column(
+        modifier = Modifier.padding(start = SubwayGutter, end = SubwayGutter, top = 16.dp).skeletonPulse(pulse),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        repeat(5) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.padding(top = 16.dp).size(width = 44.dp, height = 20.dp).clip(RoundedCornerShape(6.dp)).background(color))
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    repeat(4) { Box(Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(12.dp)).background(color)) }
+                }
+            }
+        }
+    }
+}
