@@ -99,6 +99,9 @@ class BuildingWebViewSheet : BottomSheetDialogFragment() {
             }
         }.getOrNull() ?: return true
 
+        intent.addCategory(Intent.CATEGORY_BROWSABLE)
+        intent.component = null
+        intent.selector = null
         runCatching {
             startActivity(intent)
         }.onFailure { error ->

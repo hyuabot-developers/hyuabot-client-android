@@ -1,11 +1,9 @@
 package app.kobuggi.hyuabot.ui.commuter
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,33 +15,39 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -51,844 +55,724 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.LineBreak
-import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
 import app.kobuggi.hyuabot.R
-import app.kobuggi.hyuabot.ui.common.compose.ErrorCard
-import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
+import app.kobuggi.hyuabot.ui.common.compose.MessageBlock
+import app.kobuggi.hyuabot.ui.common.compose.animationsEnabled
+import app.kobuggi.hyuabot.ui.common.compose.rememberSkeletonPulse
+import app.kobuggi.hyuabot.ui.common.compose.skeletonPulse
+import app.kobuggi.hyuabot.ui.common.compose.ReportBarCollapsed
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotPullToRefresh
-import app.kobuggi.hyuabot.ui.common.compose.SettingsDimens
-import app.kobuggi.hyuabot.ui.common.compose.SettingsScaffold
-import app.kobuggi.hyuabot.ui.common.compose.SettingsSheet
-import app.kobuggi.hyuabot.ui.common.compose.SheetAppRow
-import app.kobuggi.hyuabot.ui.common.compose.settingsItemShape
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
+import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
+import app.kobuggi.hyuabot.ui.common.compose.LocalTopBarNestedScroll
 
-/** 행간 안에서 글자를 세로 가운데에 두어 레일 점(이름 줄 가운데)과 맞춘다. */
-private val CenteredLine = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
-
-/** 노선 제목 → 노선 카드 간격. 제목 위(방향 → 제목)는 BlockGap 12. */
-private val TitleGap = 8.dp
-
-/** 통학버스 화면이 쓰는 간격 토큰 (4dp 그리드). 정렬선: 16 · 32 · 레일 중심 96 · 정류장 이름 116. */
+/** 통학버스 보드의 고정 수치 (dp). 정렬선: 시각 20–64 · 레일 82 · 본문 100 · 지도 버튼 끝 370. */
 private object CommuterDimens {
-    val StopRowHeight = 60.dp
+    val ScreenPadding = 20.dp
+    val StopRowMin = 60.dp
     val TimeColumn = 44.dp
-    val TimeColumnLarge = 52.dp
-    val RailColumn = 16.dp
-    val RailGap = 12.dp
+    val RailColumn = 12.dp
     val RailWidth = 2.dp
-    val DirectionHeight = 40.dp
-    val TouchTarget = 48.dp
-    val RouteCardMinHeight = 64.dp
-    val BlockGap = 12.dp
+    val RowGap = 12.dp
+    val TextTop = 10.dp // 본문 위 패딩 9 + 구분선 자리 1
+    val DotCenter = 19.dp
+    val BusOffset = 30.dp
+    val MapButton = 48.dp
+    val SegmentHeight = 42.dp
+    val HeroHeight = 126.dp
 }
+
+/** 보드에서 고정된 색: 버스 마커(두 모드 같음 · 흰 아이콘 대비)와 히어로의 흰색 계열. */
+private val BusMarkerColor = Color(0xFFA85600)
+private val HeroBadgeText = Color(0xFF0E4A84)
+private val HeroSecondary = Color.White.copy(alpha = 0.72f)
+private val HeroDotRing = Color(0x47F08100)
+
+private const val Tnum = "tnum"
 
 data class CommuterActions(
     val onBack: () -> Unit,
-    val onDirection: (CommuterDirection) -> Unit,
     val onRoute: (String) -> Unit,
     val onReset: () -> Unit,
     val onExpand: () -> Unit,
     val onRetry: () -> Unit,
     val onRefresh: () -> Unit,
+    val onOpenSettings: () -> Unit,
     val onOpenMap: (CommuterStop) -> Unit,
     val onCloseSheet: () -> Unit,
-    val onPickMap: (CommuterMapApp, CommuterStop) -> Unit,
 )
 
-enum class CommuterMapApp { Google, Naver, Kakao }
-
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CommuterScreen(state: CommuterUiState, installedMaps: Set<CommuterMapApp>, actions: CommuterActions) {
+fun CommuterScreen(state: CommuterUiState, actions: CommuterActions) {
+    val scheme = MaterialTheme.colorScheme
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val model = state.model
-    val subtitle = when {
-        !state.hasContext -> ""
-        else -> when (val s = model?.subtitle) {
-            is CommuterSubtitle.Semester -> stringResource(R.string.commuter_period_semester_until, dayText(s.endDay))
-            else -> stringResource(R.string.commuter_period_weekdays_only)
+    val collapsed = scrollBehavior.state.collapsedFraction > 0.5f
+    ReportBarCollapsed(collapsed)
+    val showReset = model?.showsResetToNearest == true && state.load == CommuterLoad.Idle && !state.failed
+    Scaffold(
+        modifier = Modifier.testTag("commuter.root"),
+        containerColor = scheme.surface,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            LargeTopAppBar(
+                title = {
+                    Text(
+                        stringResource(R.string.campus_commuter_title),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = if (collapsed) 0.dp else 4.dp).semantics { heading() },
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = actions.onBack) {
+                        Icon(CommuterIcons.Back, contentDescription = stringResource(R.string.commuter_back))
+                    }
+                },
+                actions = { if (showReset) ResetAction(collapsed, actions.onReset) },
+                expandedHeight = 100.dp,
+                windowInsets = WindowInsets(0, 0, 0, 0),
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = scheme.surface,
+                    scrolledContainerColor = scheme.surfaceContainer,
+                ),
+                scrollBehavior = scrollBehavior,
+            )
+        },
+    ) { padding ->
+        CompositionLocalProvider(LocalTopBarNestedScroll provides scrollBehavior.nestedScrollConnection) {
+            CommuterBody(state, actions, Modifier.padding(padding))
         }
-    }
-    SettingsScaffold(stringResource(R.string.campus_commuter_title), actions.onBack, subtitle = subtitle, pullToRefresh = true) { padding ->
-        CommuterBody(state, padding, actions)
     }
     state.sheetStop?.let { stop ->
-        CommuterMapSheet(stop, installedMaps, actions.onCloseSheet) { app -> actions.onPickMap(app, stop) }
+        CommuterStopMapSheet(stop, actions.onCloseSheet)
+    }
+}
+
+/** 직접 고른 노선이 자동 노선과 다를 때만: 펼침은 글자 버튼, 접힘은 아이콘만. */
+@Composable
+private fun ResetAction(collapsed: Boolean, onReset: () -> Unit) {
+    val label = stringResource(R.string.commuter_route_reset_nearest)
+    if (collapsed) {
+        IconButton(onClick = onReset, modifier = Modifier.padding(end = 2.dp).testTag("commuter.reset_nearest")) {
+            Icon(CommuterIcons.NearMe, contentDescription = label, modifier = Modifier.size(20.dp))
+        }
+    } else {
+        TextButton(
+            onClick = onReset,
+            modifier = Modifier.padding(end = 8.dp).height(48.dp).testTag("commuter.reset_nearest"),
+            shape = RoundedCornerShape(24.dp),
+            contentPadding = PaddingValues(horizontal = 8.dp),
+        ) {
+            Icon(CommuterIcons.NearMe, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(label, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Normal))
+        }
     }
 }
 
 @Composable
-private fun CommuterBody(state: CommuterUiState, padding: PaddingValues, actions: CommuterActions) {
+private fun CommuterBody(state: CommuterUiState, actions: CommuterActions, modifier: Modifier) {
     val model = state.model
-    val refreshing = state.load == CommuterLoad.Refresh
+    val loading = state.load == CommuterLoad.First
+    val failed = state.failed && !loading
+    val bottom = 40.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     HyuabotPullToRefresh(
-        isRefreshing = refreshing,
+        isRefreshing = state.load == CommuterLoad.Refresh,
         onRefresh = actions.onRefresh,
         loadingLabel = stringResource(R.string.commuter_loading_a11y),
-        modifier = Modifier.padding(padding).fillMaxWidth(),
+        modifier = modifier.fillMaxSize(),
     ) {
-        Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-            val firstLoad = !state.hasContext
-            // 첫 로딩에 실패하면 방향·노선 없이 오류 카드만 보여 준다.
-            val controlsHidden = firstLoad && state.failed
-            if (!controlsHidden) {
-                if (model != null && !firstLoad) DirectionGroup(model, actions.onDirection) else DirectionPlaceholder()
-                RouteHeader(showReset = model?.showsResetToNearest == true, onReset = actions.onReset)
-                if (model != null && !firstLoad) RouteGrid(model.routes, actions.onRoute) else RoutePlaceholder()
-            }
+        LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottom)) {
             when {
-                state.load != CommuterLoad.Idle -> TimelineSkeleton()
-                state.failed -> ErrorCard(stringResource(R.string.commuter_error), stringResource(R.string.commuter_retry), actions.onRetry)
-                model?.summary != null -> {
-                    TimelineCard(model, actions)
-                    Text(
-                        stringResource(R.string.commuter_disclaimer),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = CommuterDimens.BlockGap),
-                    )
+                failed -> item(key = "error") { CommuterError(actions.onRetry) }
+                loading -> {
+                    item(key = "hero-skeleton") { HeroSkeleton() }
+                    item(key = "segments") { RouteSegments(emptyList(), enabled = false, topGap = 16.dp, onPick = {}) }
+                    item(key = "skeleton") { TimelineSkeleton() }
+                }
+                model != null -> {
+                    val hero = model.hero
+                    if (hero != null) item(key = "hero") { HeroCard(hero) }
+                    if (model.running && !state.locationGranted) {
+                        item(key = "no-location") { LocationOffNote(actions.onOpenSettings) }
+                    }
+                    item(key = "segments") {
+                        RouteSegments(model.routes, enabled = true, topGap = 16.dp, onPick = actions.onRoute)
+                    }
+                    items(model.rows, key = { row ->
+                        when (row) {
+                            is CommuterTimelineRow.Fold -> "fold"
+                            is CommuterTimelineRow.Stop -> "stop-${row.row.index}"
+                        }
+                    }) { row ->
+                        when (row) {
+                            is CommuterTimelineRow.Fold -> FoldRow(row, actions.onExpand)
+                            is CommuterTimelineRow.Stop -> StopRow(row.row, actions.onOpenMap)
+                        }
+                    }
                 }
             }
         }
     }
 }
 
-// ───────────────────────── 방향 · 노선 ─────────────────────────
+// ───────────────────────── 히어로 ─────────────────────────
 
-/** 연결 버튼 그룹: 바깥 20 / 안쪽 8, 선택하면 20 원형 + 체크. 높이 40, 터치 48. */
 @Composable
-private fun DirectionGroup(model: CommuterScreenModel, onPick: (CommuterDirection) -> Unit) {
-    Row(
+private fun directionLabel(direction: CommuterDirection) = stringResource(
+    if (direction == CommuterDirection.ToCampus) R.string.commuter_direction_to else R.string.commuter_direction_from,
+)
+
+@Composable
+private fun HeroCard(hero: CommuterHero) {
+    val colors = LocalHyuabotColors.current
+    val typography = MaterialTheme.typography
+    val label = stringResource(
+        when {
+            hero.kind == CommuterHeroKind.Near -> R.string.commuter_hero_near
+            hero.kind == CommuterHeroKind.Next -> R.string.commuter_hero_next
+            hero.direction == CommuterDirection.ToCampus -> R.string.commuter_hero_first
+            else -> R.string.commuter_hero_depart
+        },
+    )
+    val phaseLabel = stringResource(
+        when (hero.phase) {
+            CommuterPhase.BeforeRun -> R.string.commuter_status_before
+            CommuterPhase.Finished -> R.string.commuter_status_finished
+            CommuterPhase.Off -> R.string.commuter_status_off
+            else -> R.string.commuter_status_running
+        },
+    )
+    val time = hero.stop.time ?: "—"
+    val description = stringResource(
+        R.string.commuter_hero_a11y, hero.routeName, hero.routeSummary, phaseLabel, label, hero.stop.name, time,
+    )
+    Column(
         modifier = Modifier
-            .padding(horizontal = SettingsDimens.ScreenPadding)
+            .padding(start = CommuterDimens.ScreenPadding, end = CommuterDimens.ScreenPadding, top = 16.dp)
             .fillMaxWidth()
-            .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+            .clip(RoundedCornerShape(20.dp))
+            .background(colors.brandDeep)
+            .padding(20.dp)
+            .semantics(mergeDescendants = true) { contentDescription = description },
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        model.directions.forEachIndexed { index, (direction, selected) ->
-            val outer = 20.dp
-            val inner by animateDpAsState(if (selected) outer else 8.dp, spring(dampingRatio = 0.6f, stiffness = 380f), label = "direction-corner")
-            val shape = if (index == 0) RoundedCornerShape(outer, inner, inner, outer) else RoundedCornerShape(inner, outer, outer, inner)
-            val label = stringResource(if (direction == CommuterDirection.ToCampus) R.string.commuter_direction_to else R.string.commuter_direction_from)
-            val scheme = MaterialTheme.colorScheme
+        Row(
+            modifier = Modifier.fillMaxWidth().heightIn(min = 22.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(label, style = typography.bodySmall.copy(fontWeight = FontWeight.Bold), color = HeroSecondary)
             Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .requiredHeight(CommuterDimens.TouchTarget)
-                    .height(CommuterDimens.DirectionHeight)
-                    .selectable(selected = selected, role = Role.Tab, onClick = { onPick(direction) }),
+                    .heightIn(min = 22.dp)
+                    .widthIn(min = 22.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(Color.White)
+                    .padding(horizontal = 7.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(CommuterDimens.DirectionHeight)
-                        .clip(shape)
-                        .background(if (selected) scheme.primaryContainer else scheme.surfaceContainerHighest)
-                        .padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                ) {
-                    if (selected) Icon(HyuabotIcons.Check, null, tint = scheme.onPrimaryContainer, modifier = Modifier.size(18.dp))
-                    Text(
-                        label,
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal),
-                        color = if (selected) scheme.onPrimaryContainer else scheme.onSurface,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DirectionPlaceholder() {
-    PulseRow {
-        Row(
-            modifier = Modifier.padding(horizontal = SettingsDimens.ScreenPadding).fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            val color = MaterialTheme.colorScheme.surfaceContainerHighest
-            Box(Modifier.weight(1f).height(CommuterDimens.DirectionHeight).clip(RoundedCornerShape(20.dp, 8.dp, 8.dp, 20.dp)).background(color))
-            Box(Modifier.weight(1f).height(CommuterDimens.DirectionHeight).clip(RoundedCornerShape(8.dp, 20.dp, 20.dp, 8.dp)).background(color))
-        }
-    }
-}
-
-/** 방향 → 카드 44 (12 + 32 + 0). 제목은 32선, 오른쪽 텍스트 버튼은 40으로 위아래 −4 넘친다. */
-@Composable
-private fun RouteHeader(showReset: Boolean, onReset: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .padding(start = SettingsDimens.ScreenPadding, end = SettingsDimens.ScreenPadding, top = CommuterDimens.BlockGap)
-            .fillMaxWidth()
-            .height(20.dp)
-            .padding(start = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(
-            stringResource(R.string.commuter_route_section),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        if (showReset) {
-            Row(
-                modifier = Modifier
-                    .offset(x = 12.dp)
-                    .requiredHeight(CommuterDimens.DirectionHeight)
-                    .clip(CircleShape)
-                    .clickable(role = Role.Button, onClick = onReset)
-                    .padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(HyuabotIcons.NearMe, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                 Text(
-                    stringResource(R.string.commuter_route_reset_nearest),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
+                    hero.routeName,
+                    style = typography.labelMedium.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = Tnum),
+                    color = HeroBadgeText,
                 )
             }
-        }
-    }
-}
-
-/** 2열 · 간격 8 · 최소 64. 선택하면 16 → 24 + primaryContainer + 체크. */
-@Composable
-private fun RouteGrid(routes: List<CommuterRouteItem>, onPick: (String) -> Unit) {
-    Column(
-        modifier = Modifier.padding(start = SettingsDimens.ScreenPadding, end = SettingsDimens.ScreenPadding, top = TitleGap).fillMaxWidth().selectableGroup(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        routes.chunked(2).forEach { pair ->
-            Row(modifier = Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                pair.forEach { route -> RouteCard(route, onPick, Modifier.weight(1f).fillMaxHeight()) }
-                if (pair.size == 1 && routes.size > 1) Spacer(Modifier.weight(1f))
-            }
-        }
-    }
-}
-
-@Composable
-private fun RouteCard(route: CommuterRouteItem, onPick: (String) -> Unit, modifier: Modifier) {
-    val scheme = MaterialTheme.colorScheme
-    val selected = route.isSelected
-    val corner by animateDpAsState(if (selected) 24.dp else 16.dp, spring(dampingRatio = 0.6f, stiffness = 380f), label = "route-corner")
-    val description = stringResource(R.string.commuter_route_item_a11y, route.name, route.summary)
-    Surface(
-        modifier = modifier
-            .heightIn(min = CommuterDimens.RouteCardMinHeight)
-            .semantics {
-                role = Role.RadioButton
-                contentDescription = description
-            }
-            .selectable(selected = selected, role = Role.RadioButton, onClick = { onPick(route.name) }),
-        shape = RoundedCornerShape(corner),
-        color = if (selected) scheme.primaryContainer else scheme.surfaceContainerLowest,
-        contentColor = if (selected) scheme.onPrimaryContainer else scheme.onSurface,
-    ) {
-        Column(
-            modifier = Modifier.padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
-        ) {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Box(
-                    modifier = Modifier
-                        .widthIn(min = 40.dp)
-                        .height(24.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (selected) scheme.primary else scheme.primaryContainer)
-                        .padding(horizontal = 10.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        route.name,
-                        style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
-                        color = if (selected) scheme.onPrimary else scheme.onPrimaryContainer,
-                    )
-                }
-                if (selected) Icon(HyuabotIcons.Check, null, modifier = Modifier.size(18.dp))
-            }
             Text(
-                route.summary,
-                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                hero.routeSummary,
+                modifier = Modifier.weight(1f),
+                style = typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                color = Color.White,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                HeroDot(hero.phase == CommuterPhase.Running, colors.accent)
+                Text(phaseLabel, style = typography.bodySmall.copy(fontWeight = FontWeight.Bold), color = Color.White)
+            }
+        }
+        // 큰 글꼴(≥1.3)에서는 시각과 정류장을 세로로 쌓고 줄 수를 늘린다(DevRules: 히어로 3칸 → 세로 쌓기).
+        val stacked = LocalDensity.current.fontScale >= 1.3f
+        val lines = if (stacked) 2 else 1
+        val timeText: @Composable () -> Unit = {
+            Text(
+                time,
+                style = typography.titleLarge.copy(fontSize = 40.sp, lineHeight = 48.sp, letterSpacing = (-0.5).sp, fontFeatureSettings = Tnum),
+                color = Color.White,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+        val stopText: @Composable (Modifier) -> Unit = { m ->
+            Text(hero.stop.name, modifier = m, style = typography.titleSmall, color = Color.White, maxLines = lines, overflow = TextOverflow.Ellipsis)
+        }
+        if (stacked) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                timeText()
+                stopText(Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                timeText()
+                stopText(Modifier.weight(1f))
+            }
         }
     }
 }
 
+/** 운행 중이면 accent 점 + 3 링, 아니면 흰 72% 1.5 테두리의 빈 점. 점은 8, 링은 점 밖으로 그린다. */
 @Composable
-private fun RoutePlaceholder() {
-    PulseRow {
-        Row(
-            modifier = Modifier.padding(start = SettingsDimens.ScreenPadding, end = SettingsDimens.ScreenPadding, top = TitleGap).fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            val color = MaterialTheme.colorScheme.surfaceContainerLowest
-            Box(Modifier.weight(1f).height(CommuterDimens.RouteCardMinHeight).clip(RoundedCornerShape(16.dp)).background(color))
-            Box(Modifier.weight(1f).height(CommuterDimens.RouteCardMinHeight).clip(RoundedCornerShape(16.dp)).background(color))
-        }
-    }
-}
-
-@Composable
-private fun PulseRow(content: @Composable () -> Unit) {
-    val alpha by rememberInfiniteTransition(label = "pulse").animateFloat(
-        initialValue = 1f,
-        targetValue = 0.55f,
-        animationSpec = infiniteRepeatable(tween(800), RepeatMode.Reverse),
-        label = "pulse-alpha",
+private fun HeroDot(running: Boolean, accent: Color) {
+    Box(
+        modifier = Modifier
+            .size(8.dp)
+            .then(
+                if (running) {
+                    Modifier
+                        .drawBehind { drawCircle(HeroDotRing, radius = size.minDimension / 2 + 3.dp.toPx()) }
+                        .background(accent, CircleShape)
+                } else {
+                    Modifier.border(1.5.dp, HeroSecondary, CircleShape)
+                },
+            )
+            .clearAndSetSemantics {},
     )
-    Box(modifier = Modifier.graphicsLayer { this.alpha = alpha }) { content() }
+}
+
+// ───────────────────────── 위치 꺼짐 안내 · 노선 ─────────────────────────
+
+@Composable
+private fun LocationOffNote(onOpenSettings: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .padding(start = CommuterDimens.ScreenPadding, end = CommuterDimens.ScreenPadding, top = 12.dp)
+            .fillMaxWidth()
+            .heightIn(min = 44.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(CommuterIcons.LocationOff, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+        Text(
+            stringResource(R.string.commuter_location_off),
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodySmall,
+            color = scheme.onSurfaceVariant,
+        )
+        // 보이는 높이 44 · 오른쪽 −8. 터치는 Compose 기본 최소 터치 영역(48)이 넓혀 준다.
+        Row(
+            modifier = Modifier
+                .offset(x = 8.dp)
+                .height(44.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .clickable(role = Role.Button, onClick = onOpenSettings)
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                stringResource(R.string.commuter_location_settings),
+                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                color = scheme.primary,
+            )
+            Icon(CommuterIcons.ChevronRight, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(12.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RouteSegments(routes: List<CommuterRouteItem>, enabled: Boolean, topGap: Dp, onPick: (String) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val colors = SegmentedButtonDefaults.colors(
+        activeContainerColor = scheme.primaryContainer,
+        activeContentColor = scheme.onPrimaryContainer,
+        activeBorderColor = scheme.outline,
+        inactiveContainerColor = Color.Transparent,
+        inactiveContentColor = scheme.onSurface,
+        inactiveBorderColor = scheme.outline,
+        disabledActiveContainerColor = Color.Transparent,
+        disabledActiveContentColor = scheme.onSurface,
+        disabledActiveBorderColor = scheme.outline,
+        disabledInactiveContainerColor = Color.Transparent,
+        disabledInactiveContentColor = scheme.onSurface,
+        disabledInactiveBorderColor = scheme.outline,
+    )
+    // 로딩 중에는 노선 이름을 아직 모르므로 빈 칸 3개를 흐리게 그린다.
+    val items = routes.ifEmpty { List(3) { CommuterRouteItem("", "", CommuterDirection.ToCampus, false) } }
+    SingleChoiceSegmentedButtonRow(
+        modifier = Modifier
+            .padding(start = CommuterDimens.ScreenPadding, end = CommuterDimens.ScreenPadding, top = topGap, bottom = 16.dp)
+            .fillMaxWidth()
+            .alpha(if (enabled) 1f else 0.5f),
+        space = (-1).dp,
+    ) {
+        items.forEachIndexed { index, route ->
+            val label = if (route.name.isEmpty()) "" else stringResource(R.string.commuter_segment_label, route.name, directionLabel(route.direction))
+            val description = if (route.name.isEmpty()) "" else stringResource(
+                R.string.commuter_segment_a11y, route.name, directionLabel(route.direction), route.summary,
+            )
+            SegmentedButton(
+                selected = route.isSelected,
+                onClick = { onPick(route.name) },
+                shape = SegmentedButtonDefaults.itemShape(index, items.size),
+                modifier = Modifier.height(CommuterDimens.SegmentHeight).semantics { contentDescription = description },
+                enabled = enabled,
+                colors = colors,
+                contentPadding = PaddingValues(horizontal = 4.dp),
+                icon = {},
+                label = {
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = Tnum),
+                        maxLines = 2,
+                        textAlign = TextAlign.Center,
+                    )
+                },
+            )
+        }
+    }
 }
 
 // ───────────────────────── 타임라인 ─────────────────────────
 
 @Composable
-private fun TimelineCard(model: CommuterScreenModel, actions: CommuterActions) {
-    val summary = model.summary ?: return
+private fun FoldRow(fold: CommuterTimelineRow.Fold, onExpand: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    val timelineLabel = stringResource(R.string.commuter_timeline_a11y, summary.routeName)
-    Column(
-        modifier = Modifier
-            .padding(start = SettingsDimens.ScreenPadding, end = SettingsDimens.ScreenPadding, top = CommuterDimens.BlockGap)
-            .fillMaxWidth()
-            .semantics { contentDescription = timelineLabel },
-        verticalArrangement = Arrangement.spacedBy(SettingsDimens.GroupGap),
-    ) {
-        SummarySegment(summary, model.routes.firstOrNull { it.isSelected }?.summary ?: summary.routeName)
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(settingsItemShape(isFirst = false, isLast = true))
-                .background(scheme.surfaceContainerLowest),
-        ) {
-            val showOff = model.offNotice != null
-            if (showOff || summary.isPartial) {
-                Column(
-                    modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    model.offNotice?.let { OffNotice(it) }
-                    if (summary.isPartial) PartialNotice()
-                }
-            }
-            Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                model.rows.forEach { row ->
-                    when (row) {
-                        is CommuterTimelineRow.Fold -> FoldRow(row.hiddenCount, actions.onExpand)
-                        is CommuterTimelineRow.Stop -> StopRow(row.row, actions.onOpenMap)
-                        is CommuterTimelineRow.Gap -> GapRow(row)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SummarySegment(summary: CommuterRouteSummary, title: String) {
-    val scheme = MaterialTheme.colorScheme
-    Surface(shape = settingsItemShape(isFirst = true, isLast = false), color = scheme.surfaceContainerLowest, modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                title,
-                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                modifier = Modifier.weight(1f),
-            )
-            PhaseChip(summary.phase)
-        }
-    }
-}
-
-@Composable
-private fun PhaseChip(phase: CommuterPhase) {
-    val scheme = MaterialTheme.colorScheme
-    val running = phase == CommuterPhase.Running
-    val label = stringResource(
-        when (phase) {
-            CommuterPhase.Running -> R.string.commuter_status_running
-            CommuterPhase.BeforeRun -> R.string.commuter_status_before
-            CommuterPhase.Finished -> R.string.commuter_status_finished
-            CommuterPhase.Off -> R.string.commuter_status_off
-        },
-    )
-    Row(
-        modifier = Modifier
-            .height(28.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (running) scheme.primaryContainer else scheme.surfaceContainerHighest)
-            .padding(start = 10.dp, end = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Box(Modifier.size(8.dp).clip(CircleShape).background(if (running) scheme.primary else scheme.outline))
-        Text(
-            label,
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-            color = if (running) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
-private fun OffNotice(notice: CommuterOffNotice) {
-    val scheme = MaterialTheme.colorScheme
-    val day = dayText(notice.nextRunDay)
-    val title = stringResource(
-        when (notice.reason) {
-            CommuterOffReason.Halt -> R.string.commuter_off_halt
-            CommuterOffReason.Vacation -> R.string.commuter_off_vacation
-            CommuterOffReason.VacationSession -> R.string.commuter_off_vacation_session
-            CommuterOffReason.Weekend -> R.string.commuter_off_weekend
-        },
-    )
-    val sub = if (notice.reason == CommuterOffReason.Vacation || notice.reason == CommuterOffReason.VacationSession) {
-        stringResource(R.string.commuter_off_resume, day)
-    } else {
-        stringResource(R.string.commuter_off_next_run, day)
-    }
-    NoticeBox(HyuabotIcons.EventBusy, scheme.surfaceContainerHighest, scheme.onSurfaceVariant) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.labelLarge, color = scheme.onSurface)
-            Text(sub, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
-        }
-    }
-}
-
-@Composable
-private fun PartialNotice() {
-    val container = colorResource(R.color.md_warn_container)
-    val content = colorResource(R.color.md_on_warn_container)
-    NoticeBox(HyuabotIcons.Info, container, content) {
-        Text(stringResource(R.string.commuter_partial_notice), style = MaterialTheme.typography.bodySmall.copy(lineBreak = LineBreak.Paragraph.copy(wordBreak = LineBreak.WordBreak.Phrase)), color = content, modifier = Modifier.padding(top = 1.dp))
-    }
-}
-
-/** 안내 박스: 모서리 16 · 패딩 8/12 · 아이콘 20 · 간격 12. */
-@Composable
-private fun NoticeBox(icon: ImageVector, container: Color, iconTint: Color, content: @Composable () -> Unit) {
+    val railDone = colorResource(R.color.md_rail_done)
+    val railColor = if (fold.passed) railDone else scheme.primary
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(container)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Icon(icon, null, tint = iconTint, modifier = Modifier.size(20.dp))
-        Box(modifier = Modifier.weight(1f)) { content() }
-    }
-}
-
-@Composable
-private fun timeColumnWidth(): Dp =
-    if (LocalDensity.current.fontScale > 1.0f) CommuterDimens.TimeColumnLarge else CommuterDimens.TimeColumn
-
-@Composable
-private fun FoldRow(hidden: Int, onExpand: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    val traveled = colorResource(R.color.md_rail_traveled)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 40.dp)
-            .height(IntrinsicSize.Min)
+            .height(44.dp)
             .clickable(role = Role.Button, onClick = onExpand)
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = CommuterDimens.ScreenPadding)
+            .testTag("commuter.fold"),
+        horizontalArrangement = Arrangement.spacedBy(CommuterDimens.RowGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Spacer(Modifier.width(timeColumnWidth()))
         Box(
-            modifier = Modifier
-                .padding(horizontal = CommuterDimens.RailGap)
+            Modifier
                 .width(CommuterDimens.RailColumn)
-                .fillMaxHeight(),
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(
-                Modifier.fillMaxHeight().width(CommuterDimens.RailWidth).drawBehind {
-                    val stroke = CommuterDimens.RailWidth.toPx()
+                .fillMaxHeight()
+                .clearAndSetSemantics {}
+                .drawBehind {
+                    val x = size.width / 2
                     drawLine(
-                        traveled, Offset(size.width / 2, 0f), Offset(size.width / 2, size.height), strokeWidth = stroke,
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.1f, stroke * 2f)), cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                        color = railColor,
+                        start = Offset(x, 0f),
+                        end = Offset(x, size.height),
+                        strokeWidth = 2.dp.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 2.dp.toPx())),
                     )
                 },
-            )
-        }
+        )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(stringResource(R.string.commuter_fold, hidden), style = MaterialTheme.typography.labelLarge, color = scheme.primary)
-            Icon(HyuabotIcons.ExpandMore, null, tint = scheme.primary, modifier = Modifier.size(20.dp))
-        }
-    }
-}
-
-@Composable
-private fun GapRow(gap: CommuterTimelineRow.Gap) {
-    val scheme = MaterialTheme.colorScheme
-    val line = if (gap.traveled) colorResource(R.color.md_rail_traveled) else colorResource(R.color.md_rail_soft)
-    val text = durationText(gap.minutes)
-    val label = stringResource(R.string.commuter_gap, text)
-    val a11y = stringResource(R.string.commuter_gap_a11y, text)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(24.dp)
-            .padding(horizontal = 16.dp)
-            .semantics(mergeDescendants = true) { contentDescription = a11y },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Spacer(Modifier.width(timeColumnWidth()))
-        Box(
-            modifier = Modifier.padding(horizontal = CommuterDimens.RailGap).width(CommuterDimens.RailColumn).fillMaxHeight(),
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(
-                Modifier.fillMaxHeight().width(CommuterDimens.RailWidth).drawBehind {
-                    val stroke = CommuterDimens.RailWidth.toPx()
-                    drawLine(
-                        line, Offset(size.width / 2, 0f), Offset(size.width / 2, size.height), strokeWidth = stroke,
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(stroke * 2f, stroke * 2f)),
-                    )
-                },
+            Text(
+                stringResource(R.string.commuter_fold, fold.hiddenCount),
+                style = MaterialTheme.typography.titleSmall,
+                color = scheme.primary,
             )
+            Icon(CommuterIcons.ChevronDown, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(14.dp))
         }
-        Text(label, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
     }
 }
 
-/** 정류장 행: 모두 60 고정 (설명 없으면 이름 줄을 가운데로). 시각 44 + 12 + 레일 16 + 12 → 이름 x 116. */
 @Composable
 private fun StopRow(row: CommuterStopRow, onOpenMap: (CommuterStop) -> Unit) {
     val scheme = MaterialTheme.colorScheme
+    val colors = LocalHyuabotColors.current
+    val typography = MaterialTheme.typography
+    val separator = scheme.outlineVariant
     val stop = row.stop
     val known = stop.time != null
-    val campus = stop.isCampus
-    val hasSub = stop.detail.isNotEmpty() || row.isNear
-    val pad = if (hasSub) 8.dp else 18.dp
-    val dotSize = when {
-        row.isNear -> 16.dp
-        campus -> 12.dp
-        else -> 10.dp
-    }
-    val traveled = colorResource(R.color.md_rail_traveled)
-    val rail = scheme.outlineVariant
-    fun railColor(style: CommuterRail) = when (style) {
-        CommuterRail.Hidden -> Color.Transparent
-        CommuterRail.Traveled -> traveled
-        CommuterRail.Normal -> rail
-    }
+    val dim = !known || (row.isPassed && !row.isNear)
     val timeColor = when {
-        !known || row.isPassed -> scheme.onSurfaceVariant
-        campus || row.isNear -> scheme.primary
+        dim -> scheme.onSurfaceVariant
+        stop.isCampus || row.isNear -> scheme.primary
         else -> scheme.onSurface
     }
-    val nearLabel = stringResource(R.string.commuter_near)
-    val a11y = buildString {
-        append(stop.time ?: "—").append(", ").append(stop.name)
-        if (row.isNear) append(", ").append(nearLabel)
+    val tag = when (row.tag) {
+        CommuterTag.Departure -> stringResource(R.string.commuter_tag_departure)
+        CommuterTag.Arrival -> stringResource(R.string.commuter_tag_arrival)
+        null -> null
     }
-    val mapLabel = stringResource(R.string.commuter_map_a11y, stop.name)
-    val busLabel = stringResource(R.string.commuter_bus_a11y)
-    val timeWidth = timeColumnWidth()
-    val lineHeight = with(LocalDensity.current) { 24.sp.toDp() }
-
-    Box(modifier = Modifier.then(if (row.hasBus) Modifier.zIndex(1f) else Modifier)) {
+    val hasMap = stop.hasCoordinate
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = CommuterDimens.StopRowMin)
+            .height(IntrinsicSize.Min)
+            .background(if (row.isNear) colors.brandTint else Color.Transparent)
+            .padding(start = CommuterDimens.ScreenPadding, end = 6.dp)
+            .semantics(mergeDescendants = true) {}
+            .testTag("commuter.stop.${row.index}"),
+        horizontalArrangement = Arrangement.spacedBy(CommuterDimens.RowGap),
+    ) {
+        Text(
+            stop.time ?: "—",
+            modifier = Modifier.width(timeColumnWidth()).padding(top = 9.dp),
+            maxLines = 1,
+            softWrap = false,
+            style = typography.titleSmall.copy(fontWeight = if (known) FontWeight.Bold else FontWeight.Normal, fontFeatureSettings = Tnum),
+            color = timeColor,
+        )
+        Rail(row, Modifier.width(CommuterDimens.RailColumn).fillMaxHeight())
         Row(
             modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = CommuterDimens.StopRowHeight)
-                .height(IntrinsicSize.Min)
-                .background(if (row.isNear) colorResource(R.color.md_near_container) else Color.Transparent)
-                .padding(start = 16.dp, end = 8.dp)
-                .semantics(mergeDescendants = true) { contentDescription = a11y },
+                .weight(1f)
+                .fillMaxHeight()
+                .drawBehind {
+                    if (row.hasSeparator) {
+                        val inset = 14.dp.toPx()
+                        drawRect(separator, Offset.Zero, Size(size.width - inset, 1.dp.toPx()))
+                    }
+                },
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                stop.time ?: "—",
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontSize = 15.sp, lineHeight = 24.sp, lineHeightStyle = CenteredLine,
-                    fontWeight = if (known) FontWeight.Bold else FontWeight.Normal, fontFeatureSettings = "tnum",
-                ),
-                color = timeColor,
-                textAlign = TextAlign.End,
-                softWrap = false,
-                maxLines = 1,
-                modifier = Modifier.width(timeColumnWidth()).padding(top = pad),
-            )
             Column(
-                modifier = Modifier.padding(horizontal = CommuterDimens.RailGap).width(CommuterDimens.RailColumn).fillMaxHeight(),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.weight(1f).padding(top = CommuterDimens.TextTop, end = if (hasMap) 0.dp else 14.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Box(Modifier.width(CommuterDimens.RailWidth).height(pad + lineHeight / 2 - dotSize / 2).background(railColor(row.lineTop)))
-                val ring = scheme.primaryContainer
-                Box(
-                    modifier = Modifier
-                        .size(dotSize)
-                        .then(if (row.isNear) Modifier.drawBehind { drawCircle(ring, radius = size.minDimension / 2 + 4.dp.toPx()) } else Modifier)
-                        .clip(CircleShape)
-                        .then(
-                            when (row.dot) {
-                                CommuterDot.Traveled -> Modifier.background(traveled)
-                                CommuterDot.Filled -> Modifier.background(scheme.primary)
-                                CommuterDot.Hollow -> Modifier
-                                    .background(scheme.surfaceContainerLowest)
-                                    .border(2.dp, rail, CircleShape)
-                            },
-                        ),
-                )
-                Box(Modifier.width(CommuterDimens.RailWidth).weight(1f).background(railColor(row.lineBottom)))
-            }
-            Column(
-                modifier = Modifier.weight(1f).padding(vertical = pad),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.heightIn(min = 20.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
                     Text(
                         stop.name,
-                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = if (campus || row.isNear) FontWeight.Bold else FontWeight.Normal, lineHeightStyle = CenteredLine),
-                        color = if (row.isPassed && !row.isNear) scheme.onSurfaceVariant else scheme.onSurface,
-                        maxLines = if (LocalDensity.current.fontScale >= 1.3f) 2 else 1,
-                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
+                        style = typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                        color = if (row.isPassed && !row.isNear) scheme.onSurfaceVariant else scheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
-                    row.tag?.let { tag ->
-                        Box(Modifier.padding(top = (lineHeight - 20.dp) / 2)) {
-                            Chip(
-                                stringResource(if (tag == CommuterTag.Arrival) R.string.commuter_tag_arrival else R.string.commuter_tag_departure),
-                                scheme.primaryContainer, scheme.onPrimaryContainer,
-                            )
+                    if (tag != null) {
+                        Box(
+                            modifier = Modifier
+                                .heightIn(min = 22.dp)
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(if (row.isNear) scheme.surface else colors.brandTint)
+                                .padding(horizontal = 8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(tag, style = typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = scheme.primary)
                         }
                     }
                 }
-                if (hasSub) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (row.isNear) {
-                            Chip(nearLabel, scheme.primary, scheme.onPrimary, icon = HyuabotIcons.NearMe)
-                        }
-                        if (stop.detail.isNotEmpty()) {
-                            Text(
-                                stop.detail,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = scheme.onSurfaceVariant,
-                                maxLines = if (LocalDensity.current.fontScale >= 1.3f) 2 else 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false),
-                            )
-                        }
-                    }
+                if (stop.detail.isNotEmpty()) {
+                    Text(
+                        stop.detail,
+                        style = typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
-            if (stop.hasCoordinate) {
-                // 터치 48 안에 원 32 · 글리프 18. 오른쪽 −8 → 원 끝이 상태 칩 끝(16)과 맞는다.
+            if (hasMap) {
+                val mapLabel = stringResource(R.string.commuter_map_a11y, stop.name)
                 Box(
                     modifier = Modifier
                         .align(Alignment.CenterVertically)
-                        .size(CommuterDimens.TouchTarget)
+                        .size(CommuterDimens.MapButton)
                         .clip(CircleShape)
-                        .clickable(role = Role.Button, onClickLabel = mapLabel) { onOpenMap(stop) }
-                        .semantics { contentDescription = mapLabel },
+                        .clickable(role = Role.Button) { onOpenMap(stop) }
+                        .semantics { contentDescription = mapLabel }
+                        .testTag("commuter.map.${row.index}"),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Box(Modifier.size(32.dp).clip(CircleShape).background(scheme.primaryContainer), contentAlignment = Alignment.Center) {
-                        Icon(HyuabotIcons.Map, null, tint = scheme.onPrimaryContainer, modifier = Modifier.size(18.dp))
-                    }
+                    Icon(
+                        CommuterIcons.Map,
+                        contentDescription = null,
+                        tint = scheme.primary,
+                        modifier = Modifier.size(20.dp),
+                    )
                 }
-            } else {
-                Spacer(Modifier.width(8.dp))
             }
         }
-        if (row.hasBus) BusMarker(
-            label = busLabel,
-            modifier = Modifier.align(Alignment.BottomStart).offset(x = timeWidth + 22.dp, y = 14.dp),
-        )
     }
 }
 
+/** 레일 2 + 점. 선은 점 위·아래로 이어지고, 버스 구간은 마커(점 아래 30) 위가 지난 색 · 아래가 남은 색. */
 @Composable
-private fun Chip(text: String, container: Color, content: Color, icon: ImageVector? = null) {
-    Row(
-        modifier = Modifier
-            .height(20.dp)
-            .clip(CircleShape)
-            .background(container)
-            .padding(start = if (icon != null) 6.dp else 8.dp, end = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        if (icon != null) Icon(icon, null, tint = content, modifier = Modifier.size(12.dp))
-        Text(text, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = content, maxLines = 1)
-    }
-}
-
-/** 버스: 행을 만들지 않고 두 정류장 경계의 레일 위에 겹쳐 그린다 (원 28 · 2 테두리). */
-@Composable
-private fun BusMarker(label: String, modifier: Modifier) {
+private fun Rail(row: CommuterStopRow, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
-    val transition = rememberInfiniteTransition(label = "bus-ping")
-    val progress by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(1800)), label = "bus-ping-progress")
+    val railDone = colorResource(R.color.md_rail_done)
+    val brand = scheme.primary
+    val bg = scheme.surface
+    val tag = stringResource(R.string.commuter_bus_a11y)
     Box(
         modifier = modifier
-            .size(28.dp)
-            .semantics {
-                role = Role.Image
-                contentDescription = label
+            .drawBehind {
+                val cx = size.width / 2
+                val dotY = CommuterDimens.DotCenter.toPx()
+                val radius = when (row.dot) {
+                    CommuterDot.Near -> 6.dp
+                    CommuterDot.Passed -> 4.dp
+                    else -> 5.dp
+                }.toPx()
+                val w = CommuterDimens.RailWidth.toPx()
+                fun rect(color: Color, from: Float, to: Float) {
+                    if (to > from) drawRect(color, Offset(cx - w / 2, from), Size(w, to - from))
+                }
+                when (row.railTop) {
+                    CommuterRail.Hidden -> Unit
+                    CommuterRail.Done -> rect(railDone, 0f, dotY - radius)
+                    else -> rect(brand, 0f, dotY - radius)
+                }
+                when (row.railBottom) {
+                    CommuterRail.Hidden -> Unit
+                    CommuterRail.Done -> rect(railDone, dotY + radius, size.height)
+                    CommuterRail.Brand -> rect(brand, dotY + radius, size.height)
+                    CommuterRail.Split -> {
+                        val split = dotY + CommuterDimens.BusOffset.toPx()
+                        rect(railDone, dotY + radius, split)
+                        rect(brand, split, size.height)
+                    }
+                }
+                val center = Offset(cx, dotY)
+                when (row.dot) {
+                    CommuterDot.Near -> {
+                        drawCircle(bg, radius + 3.dp.toPx(), center)
+                        drawCircle(brand, radius, center)
+                    }
+                    CommuterDot.Passed -> drawCircle(railDone, radius, center)
+                    CommuterDot.Filled -> drawCircle(brand, radius, center)
+                    CommuterDot.Hollow -> {
+                        drawCircle(bg, radius, center)
+                        drawCircle(brand, radius - 1.dp.toPx(), center, style = Stroke(2.dp.toPx()))
+                    }
+                }
             },
+    ) {
+        if (row.hasBus) {
+            BusMarker(
+                description = tag,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .wrapContentSize(Alignment.TopCenter, unbounded = true)
+                    .offset(y = CommuterDimens.DotCenter + CommuterDimens.BusOffset - 10.dp),
+            )
+        }
+    }
+}
+
+/** 버스: 두 정류장 점의 한가운데. 원 20 + 배경색 2 링 + 흰 버스 아이콘 12, 퍼지는 링 1.8초(×2.1, 시작 45%). */
+@Composable
+private fun BusMarker(description: String, modifier: Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val accent = LocalHyuabotColors.current.accent
+    val animated = animationsEnabled()
+    val progress = if (animated) {
+        val transition = rememberInfiniteTransition(label = "bus-ping")
+        transition.animateFloat(0f, 1f, infiniteRepeatable(tween(1800, easing = LinearOutSlowInEasing)), label = "bus-ping-progress").value
+    } else {
+        0f
+    }
+    Box(
+        modifier = modifier
+            .size(20.dp)
+            .testTag("commuter.bus")
+            .semantics { contentDescription = description; role = Role.Image },
         contentAlignment = Alignment.Center,
     ) {
-        Box(
-            Modifier.size(28.dp).scale(1f + 0.9f * progress).alpha(0.45f * (1f - progress)).clip(CircleShape).background(scheme.primary),
-        )
-        Box(
-            Modifier
-                .size(28.dp)
-                .border(2.dp, scheme.surfaceContainerLowest, CircleShape)
-                .clip(CircleShape)
-                .background(scheme.primary),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(HyuabotIcons.DirectionsBus, null, tint = scheme.onPrimary, modifier = Modifier.size(16.dp))
+        if (animated) {
+            Box(Modifier.size(20.dp).scale(1f + 1.1f * progress).alpha(0.45f * (1f - progress)).clip(CircleShape).background(accent))
+        }
+        Box(Modifier.size(24.dp).clip(CircleShape).background(scheme.surface))
+        Box(Modifier.size(20.dp).clip(CircleShape).background(BusMarkerColor), contentAlignment = Alignment.Center) {
+            Icon(CommuterIcons.Bus, contentDescription = null, tint = Color.White, modifier = Modifier.size(12.dp))
         }
     }
 }
 
 // ───────────────────────── 로딩 · 오류 ─────────────────────────
 
+/** 스켈레톤 반짝임 0.8초, 행마다 80ms씩 늦게 시작한다. */
+@Composable
+private fun rowPulse(index: Int) = rememberSkeletonPulse(durationMillis = 800, startOffsetMillis = index * 80)
+
+@Composable
+private fun HeroSkeleton() {
+    val alpha = rowPulse(0)
+    Box(
+        Modifier
+            .padding(start = CommuterDimens.ScreenPadding, end = CommuterDimens.ScreenPadding, top = 16.dp)
+            .fillMaxWidth()
+            .height(CommuterDimens.HeroHeight)
+            .skeletonPulse(alpha)
+            .clip(RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.outlineVariant)
+            .clearAndSetSemantics {},
+    )
+}
+
 @Composable
 private fun TimelineSkeleton() {
-    val scheme = MaterialTheme.colorScheme
+    val bar = MaterialTheme.colorScheme.outlineVariant
     val loading = stringResource(R.string.commuter_loading_a11y)
-    val widths = listOf(0.62f, 0.48f, 0.70f, 0.55f, 0.66f, 0.44f)
-    PulseRow {
-        Column(
-            modifier = Modifier
-                .padding(start = SettingsDimens.ScreenPadding, end = SettingsDimens.ScreenPadding, top = CommuterDimens.BlockGap)
-                .fillMaxWidth()
-                .semantics { contentDescription = loading },
-            verticalArrangement = Arrangement.spacedBy(SettingsDimens.GroupGap),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(70.dp)
-                    .clip(settingsItemShape(isFirst = true, isLast = false))
-                    .background(scheme.surfaceContainerLowest)
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+    val widths = listOf(0.62f, 0.48f, 0.70f, 0.55f, 0.66f, 0.44f, 0.58f)
+    val subWidths = listOf(0.34f, 0.40f, 0.28f, 0.38f, 0.30f, 0.36f, 0.26f)
+    Column(Modifier.fillMaxWidth().semantics { contentDescription = loading }) {
+        widths.forEachIndexed { index, fraction ->
+            val alpha = rowPulse(index)
+            Row(
+                modifier = Modifier.fillMaxWidth().height(CommuterDimens.StopRowMin).padding(horizontal = CommuterDimens.ScreenPadding).skeletonPulse(alpha),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(CommuterDimens.RowGap),
             ) {
-                Box(Modifier.fillMaxWidth(0.6f).height(16.dp).clip(RoundedCornerShape(8.dp)).background(scheme.surfaceContainerHighest))
-                Box(Modifier.fillMaxWidth(0.36f).height(12.dp).clip(RoundedCornerShape(6.dp)).background(scheme.surfaceContainerHighest))
-            }
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(settingsItemShape(isFirst = false, isLast = true))
-                    .background(scheme.surfaceContainerLowest)
-                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
-            ) {
-                widths.forEach { fraction ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth().height(CommuterDimens.StopRowHeight),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(CommuterDimens.RailGap),
-                    ) {
-                        Box(Modifier.width(timeColumnWidth()).height(14.dp).clip(RoundedCornerShape(7.dp)).background(scheme.surfaceContainerHighest))
-                        Box(Modifier.width(CommuterDimens.RailColumn), contentAlignment = Alignment.Center) {
-                            Box(Modifier.size(10.dp).clip(CircleShape).background(scheme.surfaceContainerHighest))
-                        }
-                        Box(Modifier.fillMaxWidth(fraction).height(14.dp).clip(RoundedCornerShape(7.dp)).background(scheme.surfaceContainerHighest))
-                    }
+                Box(Modifier.width(timeColumnWidth()).height(14.dp).clip(RoundedCornerShape(6.dp)).background(bar))
+                Box(Modifier.width(CommuterDimens.RailColumn), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(10.dp).clip(CircleShape).background(bar))
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(Modifier.fillMaxWidth(fraction).height(14.dp).clip(RoundedCornerShape(6.dp)).background(bar))
+                    Box(Modifier.fillMaxWidth(subWidths[index]).height(10.dp).clip(RoundedCornerShape(6.dp)).background(bar))
                 }
             }
         }
     }
+}
+
+@Composable
+private fun CommuterError(onRetry: () -> Unit) {
+    MessageBlock(
+        icon = CommuterIcons.WifiOff,
+        title = stringResource(R.string.commuter_error),
+        body = stringResource(R.string.commuter_error_message),
+        actionLabel = stringResource(R.string.commuter_retry),
+        onAction = onRetry,
+        modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 72.dp).semantics { liveRegion = LiveRegionMode.Polite },
+    )
 }
 
 // ───────────────────────── 지도 앱 시트 ─────────────────────────
 
-/** M3 모달 바텀 시트. Google 지도는 항상 첫 행, 네이버·카카오는 설치된 경우만. 취소 버튼은 없다(스크림·뒤로·끌어내리기). */
+/** 시각 열: 보드 44dp. 글꼴이 커지면 '06:35'가 줄바꿈되지 않도록 배율에 맞춰 넓힌다(100%에서는 그대로 44). */
 @Composable
-private fun CommuterMapSheet(stop: CommuterStop, installed: Set<CommuterMapApp>, onDismiss: () -> Unit, onPick: (CommuterMapApp) -> Unit) {
-    val apps = buildList {
-        add(CommuterMapApp.Google)
-        if (CommuterMapApp.Naver in installed) add(CommuterMapApp.Naver)
-        if (CommuterMapApp.Kakao in installed) add(CommuterMapApp.Kakao)
-    }
-    SettingsSheet(
-        title = stringResource(R.string.commuter_map_chooser_title),
-        onDismiss = onDismiss,
-        subtitle = stringResource(R.string.commuter_map_chooser_subtitle, stop.name),
-        subtitleStyle = MaterialTheme.typography.bodyMedium.copy(lineBreak = LineBreak.Paragraph.copy(wordBreak = LineBreak.WordBreak.Phrase)),
-        contentTopGap = 16.dp,
-    ) {
-        apps.forEachIndexed { index, app ->
-            val (nameRes, tile) = when (app) {
-                CommuterMapApp.Google -> R.string.commuter_map_google to (Color(0xFF4285F4) to Color.White)
-                CommuterMapApp.Naver -> R.string.commuter_map_naver to (Color(0xFF03C75A) to Color.White)
-                CommuterMapApp.Kakao -> R.string.commuter_map_kakao to (Color(0xFFFEE500) to Color(0xFF1F1F1F))
-            }
-            SheetAppRow(
-                name = stringResource(nameRes),
-                tileColor = tile.first,
-                shape = settingsItemShape(isFirst = index == 0, isLast = index == apps.lastIndex),
-                onClick = { onPick(app) },
-            ) {
-                when (app) {
-                    CommuterMapApp.Google -> Icon(HyuabotIcons.Place, null, tint = tile.second, modifier = Modifier.size(24.dp))
-                    else -> Text(
-                        if (app == CommuterMapApp.Naver) "N" else "K",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = tile.second,
-                    )
-                }
-            }
-        }
-    }
-}
-
-// ───────────────────────── 문구 ─────────────────────────
-
-@Composable
-private fun durationText(minutes: Int): String {
-    val hours = minutes / 60
-    val rest = minutes % 60
-    return when {
-        hours > 0 && rest > 0 -> stringResource(R.string.commuter_duration_hours_minutes, hours, rest)
-        hours > 0 -> stringResource(R.string.commuter_duration_hours, hours)
-        else -> stringResource(R.string.commuter_duration_minutes, rest)
-    }
-}
-
-@Composable
-private fun dayText(day: LocalDate): String {
-    val pattern = stringResource(R.string.commuter_date_format)
-    val locale = Locale.getDefault()
-    return remember(pattern, locale, day) { DateTimeFormatter.ofPattern(pattern, locale).format(day) }
-}
+private fun timeColumnWidth(): Dp = CommuterDimens.TimeColumn * (1f + (LocalDensity.current.fontScale - 1f).coerceAtLeast(0f) * 0.8f)

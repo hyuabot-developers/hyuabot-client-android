@@ -59,6 +59,8 @@ browser = "1.9.0"
 lifecycleRuntimeCompose = "2.11.0"
 
 [libraries]
+androidx-fragment-compose = { group = "androidx.fragment", name = "fragment-compose", version = "1.8.9" }
+kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version = "1.9.0" }
 androidx-browser = { group = "androidx.browser", name = "browser", version.ref = "browser" }
 androidx-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycleRuntimeCompose" }
 androidx-material3 = { group = "androidx.compose.material3", name = "material3" }
@@ -139,3 +141,4 @@ secretsGradlePlugin = { id = "com.google.android.libraries.mapsplatform.secrets-
 googleServicesPlugin = { id = "com.google.gms.google-services", version.ref = "googleServices" }
 crashlyticsPlugin = { id = "com.google.firebase.crashlytics", version.ref = "crashlytics" }
 composeCompiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }

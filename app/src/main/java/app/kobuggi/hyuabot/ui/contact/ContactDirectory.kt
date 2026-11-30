@@ -59,6 +59,9 @@ object ContactDirectory {
         else -> 3
     }
 
+    /** `tel:` 주소에 넣을 번호. 숫자와 '+'만 남긴다. */
+    fun dialNumber(phone: String): String = phone.filter { it.isDigit() || it == '+' }
+
     private fun compact(query: String): String = query.filterNot { it == '-' || it.isWhitespace() }
 
     private fun digitsOnly(query: String): String? =

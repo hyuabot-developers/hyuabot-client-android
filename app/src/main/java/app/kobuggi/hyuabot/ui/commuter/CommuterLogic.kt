@@ -3,8 +3,6 @@ package app.kobuggi.hyuabot.ui.commuter
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.ZoneOffset
-import java.time.ZonedDateTime
 import kotlin.math.cos
 import kotlin.math.sqrt
 
@@ -30,6 +28,7 @@ data class CommuterRoute(val name: String, val summary: String, val stops: List<
 
 data class GeoPoint(val latitude: Double, val longitude: Double)
 
+/** [periodEndDay]·[nextRunDay]는 캠퍼스 탭이 채우는 값이라 통학버스 화면은 쓰지 않는다. */
 data class CommuterServiceContext(
     val date: LocalDate,
     val nowMinutes: Int,
@@ -40,37 +39,33 @@ data class CommuterServiceContext(
     val userLocation: GeoPoint? = null,
 )
 
-/** direction/routeName이 null이면 자동(가까운 정류장). */
+/** routeName이 null이면 자동(가까운 정류장). 노선 하나가 방향까지 정한다. */
 data class CommuterSelection(
-    val direction: CommuterDirection? = null,
     val routeName: String? = null,
     val expanded: Boolean = false,
 )
 
 enum class CommuterPhase { Off, BeforeRun, Finished, Running }
-enum class CommuterOffReason { Halt, VacationSession, Vacation, Weekend }
-data class CommuterOffNotice(val reason: CommuterOffReason, val nextRunDay: LocalDate)
 
-sealed interface CommuterSubtitle {
-    data class Semester(val endDay: LocalDate) : CommuterSubtitle
-    data object WeekdaysOnly : CommuterSubtitle
-}
+/** 노선 SegmentedButton 한 칸. */
+data class CommuterRouteItem(val name: String, val summary: String, val direction: CommuterDirection, val isSelected: Boolean)
 
-data class CommuterRouteItem(val name: String, val summary: String, val isSelected: Boolean)
+enum class CommuterHeroKind { Near, Next, First }
 
-data class CommuterRouteSummary(
+/** 히어로 카드: 내 근처(없으면 다음/첫) 승차 정류장의 출발과 종점 도착. [minutesLeft]가 null이면 남은 시간 대신 운행 상태를 보여 준다. */
+data class CommuterHero(
+    val kind: CommuterHeroKind,
     val routeName: String,
+    val routeSummary: String,
     val direction: CommuterDirection,
-    val firstTime: String,
-    val lastTime: String?,
-    val stopCount: Int,
-    val durationMinutes: Int?,
-    val isPartial: Boolean,
     val phase: CommuterPhase,
+    val minutesLeft: Int?,
+    val stop: CommuterStop,
+    val terminal: CommuterStop,
 )
 
-enum class CommuterRail { Hidden, Normal, Traveled }
-enum class CommuterDot { Traveled, Filled, Hollow }
+enum class CommuterRail { Hidden, Brand, Done, Split }
+enum class CommuterDot { Near, Passed, Filled, Hollow }
 enum class CommuterTag { Departure, Arrival }
 
 data class CommuterStopRow(
@@ -80,36 +75,42 @@ data class CommuterStopRow(
     val isPassed: Boolean,
     val tag: CommuterTag?,
     val dot: CommuterDot,
-    val lineTop: CommuterRail,
-    val lineBottom: CommuterRail,
-    /** 현재 구간의 버스가 이 정류장과 다음 정류장 경계에 있다. */
+    val railTop: CommuterRail,
+    /** [CommuterRail.Split]이면 위쪽은 지나온 색, 아래쪽은 남은 색 (버스 마커 기준). */
+    val railBottom: CommuterRail,
+    /** 현재 구간의 버스가 이 정류장과 다음 정류장 사이에 있다. */
     val hasBus: Boolean,
+    /** 본문 위의 구분선: 앞 행이 일반 정류장이고 이 행도 내 근처가 아닐 때만. */
+    val hasSeparator: Boolean,
 )
 
 sealed interface CommuterTimelineRow {
-    data class Fold(val hiddenCount: Int) : CommuterTimelineRow
+    /** 이전 정류장을 접은 행. 점선 레일은 버스가 이미 지나갔으면 [passed]. */
+    data class Fold(val hiddenCount: Int, val passed: Boolean) : CommuterTimelineRow
     data class Stop(val row: CommuterStopRow) : CommuterTimelineRow
-    data class Gap(val minutes: Int, val traveled: Boolean) : CommuterTimelineRow
 }
 
 data class CommuterScreenModel(
-    val subtitle: CommuterSubtitle,
-    val directions: List<Pair<CommuterDirection, Boolean>>,
     val routes: List<CommuterRouteItem>,
     val showsResetToNearest: Boolean,
-    val autoDirection: CommuterDirection,
     val autoRouteName: String?,
-    val selectedDirection: CommuterDirection,
     val selectedRouteName: String?,
-    val summary: CommuterRouteSummary?,
-    val offNotice: CommuterOffNotice?,
+    /** 평일 학기 중 운행일이면 true. false면 히어로·버스 마커 없이 노선도만 보여 준다. */
+    val running: Boolean,
+    val hero: CommuterHero?,
     val rows: List<CommuterTimelineRow>,
-)
+) {
+    /** 캠퍼스 탭 히어로용: 운행일이 아니면 null. */
+    val summary: CommuterRouteSummary? get() = hero?.let { CommuterRouteSummary(it.routeName, it.phase) }
+    val selectedDirection: CommuterDirection
+        get() = routes.firstOrNull { it.isSelected }?.direction ?: CommuterDirection.ToCampus
+}
+
+data class CommuterRouteSummary(val routeName: String, val phase: CommuterPhase)
 
 object CommuterLogic {
     val ZONE: ZoneId = ZoneId.of("Asia/Seoul")
     const val NOON_MINUTES = 720
-    const val GAP_MINUTES = 20
 
     fun minutes(hhmm: String): Int? {
         val parts = hhmm.split(":")
@@ -128,22 +129,10 @@ object CommuterLogic {
         return sqrt(x * x + y * y) * 6_371_000
     }
 
-    private fun isWeekend(date: LocalDate) = date.dayOfWeek == DayOfWeek.SATURDAY || date.dayOfWeek == DayOfWeek.SUNDAY
-
-    fun nextWeekday(after: LocalDate): LocalDate {
-        var next = after
-        do next = next.plusDays(1) while (isWeekend(next))
-        return next
-    }
-
-    fun firstWeekday(onOrAfter: LocalDate): LocalDate {
-        var next = onOrAfter
-        while (isWeekend(next)) next = next.plusDays(1)
-        return next
-    }
-
     /** 서버의 기간 경계(DateTime)는 UTC 기준 날짜로 읽는다. */
-    fun periodBoundaryDay(instant: ZonedDateTime): LocalDate = instant.withZoneSameInstant(ZoneOffset.UTC).toLocalDate()
+    fun periodBoundaryDay(instant: java.time.ZonedDateTime): LocalDate = instant.withZoneSameInstant(java.time.ZoneOffset.UTC).toLocalDate()
+
+    private fun isWeekend(date: LocalDate) = date.dayOfWeek == DayOfWeek.SATURDAY || date.dayOfWeek == DayOfWeek.SUNDAY
 
     fun routes(
         commute: List<CommuteInput>,
@@ -176,58 +165,49 @@ object CommuterLogic {
 
     private data class Nearest(val routeName: String, val index: Int, val meters: Double)
 
-    private fun nearestStop(routes: List<CommuterRoute>, context: CommuterServiceContext, direction: CommuterDirection): Nearest? {
+    /** 한 노선 안에서 가장 가까운 승차 정류장. 등교 노선은 목적지(마지막 정류장·캠퍼스)를 뺀다. */
+    private fun nearestIn(route: CommuterRoute, context: CommuterServiceContext): Nearest? {
         val location = context.userLocation ?: return null
         var near: Nearest? = null
-        for (route in routes.filter { it.direction == direction }) {
-            route.stops.forEachIndexed { index, stop ->
-                val boarding = if (direction == CommuterDirection.ToCampus) !stop.isCampus else stop.isCampus
-                if (boarding && stop.hasCoordinate) {
-                    val d = meters(location, GeoPoint(stop.latitude, stop.longitude))
-                    if (near == null || d < near!!.meters) near = Nearest(route.name, index, d)
-                }
+        route.stops.forEachIndexed { index, stop ->
+            val destination = route.direction == CommuterDirection.ToCampus && index == route.stops.lastIndex
+            if (!destination && isBoarding(route, stop) && stop.hasCoordinate) {
+                val d = meters(location, GeoPoint(stop.latitude, stop.longitude))
+                if (near == null || d < near!!.meters) near = Nearest(route.name, index, d)
             }
         }
         return near
     }
 
-    private fun serviceNotice(context: CommuterServiceContext, running: Boolean, semester: Boolean, weekend: Boolean): CommuterOffNotice? {
-        if (running) return null
-        val next = context.nextRunDay ?: nextWeekday(context.date)
-        val reason = when {
-            context.holidayType == "halt" -> CommuterOffReason.Halt
-            !semester -> if (context.periodType == "vacation_session") CommuterOffReason.VacationSession else CommuterOffReason.Vacation
-            weekend -> CommuterOffReason.Weekend
-            else -> null
-        }
-        return reason?.let { CommuterOffNotice(it, next) }
-    }
+    /** 그 방향의 전체 노선에서 가장 가까운 승차 정류장. 처음 열 때의 자동 노선을 고른다. */
+    private fun nearestStop(routes: List<CommuterRoute>, context: CommuterServiceContext, direction: CommuterDirection): Nearest? =
+        routes.filter { it.direction == direction }.mapNotNull { nearestIn(it, context) }.minByOrNull { it.meters }
 
     fun autoDirection(nowMinutes: Int) = if (nowMinutes < NOON_MINUTES) CommuterDirection.ToCampus else CommuterDirection.FromCampus
+
+    /** 그 방향에서 내 근처 승차 정류장이 있는 노선, 위치가 없으면 그 방향의 첫 노선 (디버그 픽스처 dir=). */
+    fun routeFor(routes: List<CommuterRoute>, context: CommuterServiceContext, direction: CommuterDirection): String? =
+        nearestStop(routes, context, direction)?.routeName ?: routes.firstOrNull { it.direction == direction }?.name
 
     fun makeModel(routes: List<CommuterRoute>, context: CommuterServiceContext, selection: CommuterSelection): CommuterScreenModel {
         val weekend = isWeekend(context.date) || context.holidayType == "weekends"
         val semester = context.periodType == "semester"
         val running = semester && !weekend && context.holidayType != "halt"
-        val subtitle = if (semester && context.periodEndDay != null) CommuterSubtitle.Semester(context.periodEndDay) else CommuterSubtitle.WeekdaysOnly
         val autoDirection = autoDirection(context.nowMinutes)
         val near = nearestStop(routes, context, autoDirection)
         val autoRoute = near?.routeName ?: routes.firstOrNull { it.direction == autoDirection }?.name
-        val reset = (selection.direction != null || selection.routeName != null) &&
-            (selection.direction != autoDirection || selection.routeName != autoRoute)
-        val selectedDirection = selection.direction ?: autoDirection
-        val list = routes.filter { it.direction == selectedDirection }
-        val want = selection.routeName ?: autoRoute
-        val current = list.firstOrNull { it.name == want } ?: list.firstOrNull()
-        val nearHere = near?.takeIf { it.routeName == current?.name }
-        val directions = CommuterDirection.entries.map { it to (it == selectedDirection) }
-        val items = list.map { CommuterRouteItem(it.name, it.summary, it.name == current?.name) }
-        val notice = serviceNotice(context, running, semester, weekend)
+        val current = routes.firstOrNull { it.name == (selection.routeName ?: autoRoute) }
+            ?: routes.firstOrNull { it.name == autoRoute }
+            ?: routes.firstOrNull()
+        val reset = selection.routeName != null && current?.name != autoRoute
+        val items = routes.map { CommuterRouteItem(it.name, it.summary, it.direction, it.name == current?.name) }
         if (current == null || current.stops.isEmpty()) {
-            return CommuterScreenModel(subtitle, directions, items, reset, autoDirection, autoRoute, selectedDirection, null, null, notice, emptyList())
+            return CommuterScreenModel(items, reset, autoRoute, null, running, null, emptyList())
         }
-        val (summary, rows) = timeline(current, context, selection, running, nearHere)
-        return CommuterScreenModel(subtitle, directions, items, reset, autoDirection, autoRoute, selectedDirection, current.name, summary, notice, rows)
+        // 처음 열 때는 전체 노선에서 가장 가까운 정류장, 노선을 고른 뒤에는 그 노선 안에서 가장 가까운 정류장이다.
+        val nearHere = nearestIn(current, context)
+        val (hero, rows) = timeline(current, context, selection, running, nearHere)
+        return CommuterScreenModel(items, reset, autoRoute, current.name, running, hero, rows)
     }
 
     private fun currentSegment(stops: List<CommuterStop>, phase: CommuterPhase, partial: Boolean, now: Int): Int {
@@ -240,13 +220,16 @@ object CommuterLogic {
         return -1
     }
 
+    private fun isBoarding(route: CommuterRoute, stop: CommuterStop) =
+        if (route.direction == CommuterDirection.ToCampus) !stop.isCampus else stop.isCampus
+
     private fun timeline(
         current: CommuterRoute,
         context: CommuterServiceContext,
         selection: CommuterSelection,
         running: Boolean,
         nearHere: Nearest?,
-    ): Pair<CommuterRouteSummary, List<CommuterTimelineRow>> {
+    ): Pair<CommuterHero?, List<CommuterTimelineRow>> {
         val stops = current.stops
         val last = stops.lastIndex
         val partial = stops.any { it.time == null }
@@ -259,47 +242,61 @@ object CommuterLogic {
             else -> CommuterPhase.Running
         }
         val segment = currentSegment(stops, phase, partial, context.nowMinutes)
-        val summary = CommuterRouteSummary(
-            routeName = current.name,
-            direction = current.direction,
-            firstTime = stops[0].time ?: "—",
-            lastTime = stops[last].time,
-            stopCount = stops.size,
-            durationMinutes = if (partial) null else (lastMinutes ?: 0) - firstMinutes,
-            isPartial = partial,
-            phase = phase,
-        )
-        return summary to timelineRows(stops, phase, segment, nearHere?.index, selection.expanded, current.direction)
+        val hero = if (running) hero(current, phase, context.nowMinutes, nearHere?.index) else null
+        return hero to timelineRows(current, phase, segment, nearHere?.index, selection.expanded)
+    }
+
+    /** 히어로 정류장: 내 근처 → 지금 이후 첫 승차 정류장(운행 전·중) → 첫 정류장. */
+    private fun hero(current: CommuterRoute, phase: CommuterPhase, now: Int, nearIndex: Int?): CommuterHero {
+        val stops = current.stops
+        var index: Int
+        val kind: CommuterHeroKind
+        if (nearIndex != null) {
+            index = nearIndex
+            kind = CommuterHeroKind.Near
+        } else {
+            index = if (phase == CommuterPhase.Running || phase == CommuterPhase.BeforeRun) {
+                stops.indices.firstOrNull { i ->
+                    val m = minutes(stops[i].time.orEmpty())
+                    m != null && isBoarding(current, stops[i]) && m >= now
+                } ?: -1
+            } else {
+                -1
+            }
+            if (index < 0) index = 0
+            kind = if (index == 0) CommuterHeroKind.First else CommuterHeroKind.Next
+        }
+        val stop = stops[index]
+        val at = minutes(stop.time.orEmpty())
+        val left = if (at != null && at - now >= 0 && phase != CommuterPhase.Finished) at - now else null
+        return CommuterHero(kind, current.name, current.summary, current.direction, phase, left, stop, stops.last())
     }
 
     private fun timelineRows(
-        stops: List<CommuterStop>,
+        current: CommuterRoute,
         phase: CommuterPhase,
         segment: Int,
         nearIndex: Int?,
         expanded: Boolean,
-        direction: CommuterDirection,
     ): List<CommuterTimelineRow> {
+        val stops = current.stops
+        val direction = current.direction
         val last = stops.lastIndex
-        fun known(i: Int) = stops[i].time != null
         var anchor = nearIndex ?: segment
         if (segment >= 0 && nearIndex != null) anchor = minOf(segment + 1, nearIndex)
         val foldTo = if (!expanded && anchor > 2) anchor - 1 else 0
         val rows = mutableListOf<CommuterTimelineRow>()
-        if (foldTo > 0) rows += CommuterTimelineRow.Fold(foldTo)
+        if (foldTo > 0) rows += CommuterTimelineRow.Fold(foldTo, passed = segment >= 0)
+        var previousIsPlain = false
         for (index in foldTo..last) {
             val stop = stops[index]
             val campus = stop.isCampus
             val passed = phase == CommuterPhase.Finished || (segment >= 0 && index <= segment)
             val isNear = nearIndex == index
-            val gap = if (index < last && known(index) && known(index + 1)) {
-                (minutes(stops[index + 1].time.orEmpty()) ?: 0) - (minutes(stop.time.orEmpty()) ?: 0)
-            } else 0
-            val big = gap >= GAP_MINUTES
-            val filled = isNear || campus || index == 0
             val dot = when {
-                passed && !isNear -> CommuterDot.Traveled
-                filled -> CommuterDot.Filled
+                isNear -> CommuterDot.Near
+                passed -> CommuterDot.Passed
+                campus || index == 0 -> CommuterDot.Filled
                 else -> CommuterDot.Hollow
             }
             val tag = when {
@@ -307,21 +304,23 @@ object CommuterLogic {
                 index == 0 -> CommuterTag.Departure
                 else -> null
             }
+            val hasBus = index == segment
+            val traveledBottom = phase == CommuterPhase.Finished || (segment >= 0 && index < segment)
             val top = when {
                 index == 0 -> CommuterRail.Hidden
-                passed -> CommuterRail.Traveled
-                else -> CommuterRail.Normal
+                passed -> CommuterRail.Done
+                else -> CommuterRail.Brand
             }
-            val traveledBottom = phase == CommuterPhase.Finished || (segment >= 0 && index < segment) || index == segment
             val bottom = when {
-                index == last || (big && index != segment) -> CommuterRail.Hidden
-                traveledBottom -> CommuterRail.Traveled
-                else -> CommuterRail.Normal
+                index == last -> CommuterRail.Hidden
+                hasBus -> CommuterRail.Split
+                traveledBottom -> CommuterRail.Done
+                else -> CommuterRail.Brand
             }
-            rows += CommuterTimelineRow.Stop(CommuterStopRow(index, stop, isNear, passed, tag, dot, top, bottom, hasBus = index == segment))
-            if (big && index != segment) {
-                rows += CommuterTimelineRow.Gap(gap, traveled = phase == CommuterPhase.Finished || (segment >= 0 && index < segment))
-            }
+            rows += CommuterTimelineRow.Stop(
+                CommuterStopRow(index, stop, isNear, passed, tag, dot, top, bottom, hasBus, hasSeparator = previousIsPlain && !isNear),
+            )
+            previousIsPlain = !isNear
         }
         return rows
     }

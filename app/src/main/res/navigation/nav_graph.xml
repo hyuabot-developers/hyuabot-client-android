@@ -176,8 +176,7 @@
     <fragment
         android:id="@+id/mapFragment"
         android:name="app.kobuggi.hyuabot.ui.map.MapFragment"
-        android:label="지도"
-        tools:layout="@layout/fragment_map">
+        android:label="지도">
         <deepLink app:uri="hyuabot://map" />
         <deepLink app:uri="https://hyuabot.app/map" />
     </fragment>
@@ -227,8 +226,7 @@
     <fragment
         android:id="@+id/calendarFragment"
         android:name="app.kobuggi.hyuabot.ui.calendar.CalendarFragment"
-        android:label="학사일정"
-        tools:layout="@layout/fragment_calendar">
+        android:label="학사일정">
         <deepLink app:uri="hyuabot://calendar" />
         <deepLink app:uri="https://hyuabot.app/calendar" />
     </fragment>

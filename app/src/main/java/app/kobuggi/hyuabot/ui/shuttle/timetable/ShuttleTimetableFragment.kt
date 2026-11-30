@@ -169,14 +169,14 @@ class ShuttleTimetableFragment @Inject constructor() : Fragment() {
             R.string.shuttle_timetable_tab_weekends,
         )
 
+        parentFragmentManager.setFragmentResultListener(
+            ShuttleTimetableFilterDialog.RESULT_KEY,
+            viewLifecycleOwner,
+        ) { _, result ->
+            result.getString(ShuttleTimetableFilterDialog.PERIOD_KEY)?.let { viewModel.period.value = it }
+        }
         binding.filterFab.setOnClickListener {
             AnalyticsManager.logSelect(AnalyticsItem.SHUTTLE_OPEN_FILTER)
-            findNavController()
-                .currentBackStackEntry?.savedStateHandle?.apply {
-                    remove<String>("period")
-                }?.getLiveData<String>("period")?.observe(viewLifecycleOwner) {
-                    viewModel.period.value = it
-                }
             val action = ShuttleTimetableFragmentDirections.actionShuttleTimetableFragmentToShuttleTimetableFilterDialogFragment()
             findNavController().safeNavigate(action)
         }

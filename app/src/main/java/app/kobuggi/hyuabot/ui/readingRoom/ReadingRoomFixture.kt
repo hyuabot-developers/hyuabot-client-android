@@ -8,7 +8,7 @@ import java.time.ZonedDateTime
 
 /**
  * 디버그 전용 픽스처 (iOS 디버그 픽스처와 같은 역할). 디자인 보드의 상태를 그대로 재현한다.
- * `hyuabot://debug/reading-room?campus=2&now=21:14&loading=first|refresh&error=1&alarm=3&subs=131,132&sheet=perm|denied|exact`
+ * `hyuabot://debug/reading-room?campus=2&now=21:14&loading=first|refresh&error=1&alarm=3&subs=131,132&denied=1&sheet=perm|denied|exact`
  */
 object ReadingRoomFixture {
     private val SAMPLE = listOf(
@@ -56,6 +56,7 @@ object ReadingRoomFixture {
             subscribed = params["subs"].orEmpty().split(",").mapNotNull { it.trim().toIntOrNull() }.toSet(),
             alarm = alarmHours?.let { ReadingRoomAlarm(ReadingRoomLogic.alarmAt(now, it), it) },
             sheet = sheet,
+            notificationsDenied = params["denied"] == "1",
             job = job,
             clockOverride = now,
         )

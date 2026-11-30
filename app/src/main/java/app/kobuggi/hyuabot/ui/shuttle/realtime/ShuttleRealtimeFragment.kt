@@ -2,7 +2,6 @@ package app.kobuggi.hyuabot.ui.shuttle.realtime
 
 import android.Manifest
 import android.annotation.SuppressLint
-import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
 import android.os.Bundle
@@ -21,6 +20,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.fragment.findNavController
+import app.kobuggi.hyuabot.service.safeNavigate
 import androidx.navigation.fragment.navArgs
 import androidx.core.view.isNotEmpty
 import androidx.core.view.isVisible
@@ -30,7 +30,6 @@ import app.kobuggi.hyuabot.BuildConfig
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.ui.MainActivity
 import app.kobuggi.hyuabot.ShuttleLocationQuery
-import app.kobuggi.hyuabot.ShuttleRealtimePageQuery
 import app.kobuggi.hyuabot.databinding.FragmentShuttleRealtimeBinding
 import app.kobuggi.hyuabot.ui.common.coachmark.Coachmarks
 import app.kobuggi.hyuabot.ui.common.coachmark.CoachmarkController
@@ -150,7 +149,7 @@ class ShuttleRealtimeFragment @Inject constructor() : Fragment() {
                 viewModel.setAlternativeDisplayMode(ShuttleAlternativeDisplayMode.from(it))
             }
             if (result.getBoolean(ShuttleQuickSettingsDialog.KEY_OPEN_INQUIRY, false)) {
-                findNavController().navigate(
+                findNavController().safeNavigate(
                     ShuttleRealtimeFragmentDirections.actionShuttleRealtimeFragmentToInquiryChatFragment(),
                 )
             }
@@ -471,7 +470,7 @@ class ShuttleRealtimeFragment @Inject constructor() : Fragment() {
 
     private fun buildShuttleCoachmarkSteps(): List<CoachmarkStep> = listOf(
         CoachmarkStep(
-            { requireActivity().findViewById(R.id.bottom_navigation) },
+            { app.kobuggi.hyuabot.ui.navigation.NavigationBarAnchor.view },
             R.string.coachmark_shuttle_nav_title, R.string.coachmark_shuttle_nav_desc
         ),
         CoachmarkStep(

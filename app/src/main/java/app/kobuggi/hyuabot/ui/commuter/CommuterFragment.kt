@@ -4,8 +4,8 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -29,14 +29,13 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import app.kobuggi.hyuabot.BuildConfig
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotTheme
-import app.kobuggi.hyuabot.util.AnalyticsContentType
 import app.kobuggi.hyuabot.util.AnalyticsItem
 import app.kobuggi.hyuabot.util.AnalyticsManager
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.delay
 
-/** 통학버스: 방향·노선별 시간표와 버스 위치(시간표 보간), 내 근처 정류장 강조, 지도 앱으로 길찾기. */
+/** 통학버스: 노선별 시간표와 버스 위치(시간표 보간), 내 근처 정류장 강조, 지도 앱으로 길찾기. */
 @AndroidEntryPoint
 class CommuterFragment @Inject constructor() : Fragment() {
     private val viewModel by viewModels<CommuterViewModel>()
@@ -52,7 +51,7 @@ class CommuterFragment @Inject constructor() : Fragment() {
         val context = LocalContext.current
         val state by viewModel.state.collectAsStateWithLifecycle()
         val lifecycleOwner = LocalLifecycleOwner.current
-        val fixtureQuery = arguments?.getString("commuterFixture")?.takeIf { BuildConfig.DEBUG }
+        val fixtureQuery = arguments?.getString("commuterFixture")?.takeIf { BuildConfig.DEBUG && it.isNotEmpty() }
 
         LaunchedEffect(Unit) { viewModel.start(fixtureQuery, BuildConfig.DEBUG) }
 
@@ -82,14 +81,9 @@ class CommuterFragment @Inject constructor() : Fragment() {
             }
         }
 
-        val installed = remember(context) { installedMapApps(context) }
         val actions = remember(viewModel) {
             CommuterActions(
                 onBack = { findNavController().popBackStack() },
-                onDirection = {
-                    AnalyticsManager.logSelect(AnalyticsItem.COMMUTER_SELECT_DIRECTION, name = it.name)
-                    viewModel.selectDirection(it)
-                },
                 onRoute = {
                     AnalyticsManager.logSelect(AnalyticsItem.COMMUTER_SELECT_ROUTE, name = it)
                     viewModel.selectRoute(it)
@@ -104,17 +98,15 @@ class CommuterFragment @Inject constructor() : Fragment() {
                 },
                 onRetry = { viewModel.load() },
                 onRefresh = { viewModel.load(refresh = true) },
+                onOpenSettings = {
+                    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri())
+                    runCatching { context.startActivity(intent) }
+                },
                 onOpenMap = viewModel::openSheet,
                 onCloseSheet = viewModel::closeSheet,
-                onPickMap = { app, stop ->
-                    AnalyticsManager.logSelect(AnalyticsItem.COMMUTER_SELECT_MAP_APP, type = AnalyticsContentType.LIST_ITEM, name = app.name)
-                    // 앱을 고르면 시트를 닫은 뒤 연다.
-                    viewModel.closeSheet()
-                    openMap(context, app, stop)
-                },
             )
         }
-        CommuterScreen(state, installed, actions)
+        CommuterScreen(state, actions)
     }
 
     private fun hasLocationPermission(context: Context) =
@@ -122,34 +114,7 @@ class CommuterFragment @Inject constructor() : Fragment() {
             ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
         }
 
-    private fun installedMapApps(context: Context): Set<CommuterMapApp> = buildSet {
-        val pm = context.packageManager
-        if (pm.getLaunchIntentForPackage(NAVER_PACKAGE) != null) add(CommuterMapApp.Naver)
-        if (pm.getLaunchIntentForPackage(KAKAO_PACKAGE) != null) add(CommuterMapApp.Kakao)
-    }
-
-    private fun openMap(context: Context, app: CommuterMapApp, stop: CommuterStop) {
-        val coordinate = "${stop.latitude},${stop.longitude}"
-        val google = "https://www.google.com/maps/dir/?api=1&destination=$coordinate&travelmode=transit".toUri()
-        val uri: Uri = when (app) {
-            CommuterMapApp.Google -> google
-            CommuterMapApp.Naver -> Uri.Builder().scheme("nmap").authority("route").appendPath("public")
-                .appendQueryParameter("dlat", stop.latitude.toString())
-                .appendQueryParameter("dlng", stop.longitude.toString())
-                .appendQueryParameter("dname", stop.name)
-                .appendQueryParameter("appname", context.packageName)
-                .build()
-            CommuterMapApp.Kakao -> "kakaomap://route?ep=$coordinate&by=PUBLICTRANSIT".toUri()
-        }
-        // 앱 열기에 실패하면 Google 지도 URL(브라우저로도 열린다)로 대신한다.
-        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }.onFailure {
-            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, google)) }
-        }
-    }
-
     private companion object {
         const val CLOCK_INTERVAL_MS = 60_000L
-        const val NAVER_PACKAGE = "com.nhn.android.nmap"
-        const val KAKAO_PACKAGE = "net.daum.android.map"
     }
 }

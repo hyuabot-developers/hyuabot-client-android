@@ -33,6 +33,9 @@ object ReadingRoomLogic {
     /** 표시하는 잔여 숫자는 음수가 되지 않는다. */
     fun shownAvailable(available: Int): Int = maxOf(available, 0)
 
+    /** 좌석 수 글자 `잔여/전체` (잔여는 음수가 되지 않는다). */
+    fun seatCount(available: Int, active: Int): String = "${shownAvailable(available)}/$active"
+
     /** 사용률 (전체 − 잔여) / 전체를 0–1로 자른다. */
     fun usage(available: Int, active: Int): Float {
         if (active <= 0) return 0f

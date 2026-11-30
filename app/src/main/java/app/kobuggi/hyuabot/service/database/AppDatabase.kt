@@ -7,7 +7,7 @@ import app.kobuggi.hyuabot.service.database.dao.ContactDao
 import app.kobuggi.hyuabot.service.database.entity.Contact
 import app.kobuggi.hyuabot.service.database.entity.Event
 
-@Database(entities = [Contact::class, Event::class], version = 2, exportSchema = false)
+@Database(entities = [Contact::class, Event::class], version = 3, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun contactDao(): ContactDao
     abstract fun calendarDao(): CalendarDao

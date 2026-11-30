@@ -69,6 +69,8 @@ data class ReadingRoomUiState(
     val sheet: ReadingRoomSheet? = null,
     val job: ReadingRoomJob? = null,
     val message: ReadingRoomMessage? = null,
+    /** 알림 권한이 꺼져 있으면 true: 알림 카드에 안내 줄을 보이고 알림 버튼 · 벨을 끈다. */
+    val notificationsDenied: Boolean = false,
     /** 디버그 픽스처의 고정 시각 (알림 시각 계산용). */
     val clockOverride: LocalDateTime? = null,
 ) {
@@ -172,6 +174,8 @@ class ReadingRoomViewModel @Inject constructor(
     fun hideSheet() = _state.update { it.copy(sheet = null) }
 
     fun dismissSheet() = _state.update { it.copy(sheet = null, job = null) }
+
+    fun setNotificationsDenied(denied: Boolean) = _state.update { it.copy(notificationsDenied = denied) }
 
     fun consumeMessage() = _state.update { it.copy(message = null) }
 

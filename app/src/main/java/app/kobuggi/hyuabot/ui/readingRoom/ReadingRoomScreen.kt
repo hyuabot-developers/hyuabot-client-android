@@ -1,57 +1,76 @@
 package app.kobuggi.hyuabot.ui.readingRoom
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarData
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -63,9 +82,11 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
@@ -76,29 +97,30 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kobuggi.hyuabot.R
-import app.kobuggi.hyuabot.ui.common.compose.CampusChip
-import app.kobuggi.hyuabot.ui.common.compose.ErrorCard
+import app.kobuggi.hyuabot.ui.common.compose.MessageBlock
+import app.kobuggi.hyuabot.ui.common.compose.rememberSkeletonPulse
+import app.kobuggi.hyuabot.ui.common.compose.skeletonPulse
+import app.kobuggi.hyuabot.ui.common.compose.ReportBarCollapsed
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotPullToRefresh
-import app.kobuggi.hyuabot.ui.common.compose.MorphingSurface
-import app.kobuggi.hyuabot.ui.common.compose.SettingsDimens
-import app.kobuggi.hyuabot.ui.common.compose.SettingsScaffold
-import app.kobuggi.hyuabot.ui.common.compose.SettingsSheet
+import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
+import app.kobuggi.hyuabot.ui.common.compose.LocalTopBarNestedScroll
 import app.kobuggi.hyuabot.ui.common.compose.fullLine
-import app.kobuggi.hyuabot.ui.common.compose.settingsItemShape
-import java.time.LocalDateTime
+import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** 코치마크가 가리키는 자리. 화면이 위치를 알려 주면 Fragment가 같은 자리에 보이지 않는 뷰를 놓는다. */
-enum class ReadingRoomAnchor { Status, Bell, Alarm }
+enum class ReadingRoomAnchor { List, Bell, Alarm }
 
 data class ReadingRoomActions(
     val onBack: () -> Unit,
-    val onCampus: () -> Unit,
     val onRefresh: () -> Unit,
     val onRetry: () -> Unit,
     val onBell: (Int) -> Unit,
     val onAlarm: (Int) -> Unit,
     val onCancelAlarm: () -> Unit,
+    val onOpenSettings: () -> Unit,
     val onSheetPrimary: () -> Unit,
     val onSheetSecondary: () -> Unit,
     val onSheetDismiss: () -> Unit,
@@ -106,226 +128,293 @@ data class ReadingRoomActions(
     val onAnchor: (ReadingRoomAnchor, Rect) -> Unit = { _, _ -> },
 )
 
-/** 열람실 화면이 쓰는 간격 토큰 (4dp 그리드). 정렬선: 16 · 32 · 오른쪽 32 (벨 원 끝 = 표시기 끝). */
+/** 보드 수치 (dp). 4dp 그리드를 따르되 보드가 정한 값(1 · 10 · 19 · 12.5)은 그대로 둔다. */
 private object RoomDimens {
+    val Gutter = 16.dp
     val Touch = 48.dp
-    val BellCircle = 40.dp
-    val BlockGap = 16.dp
-    val NoticeGap = 12.dp
-    val ListGap = SettingsDimens.GroupGap
-    val RowPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 12.dp, bottom = 16.dp)
+    val BarRow = 64.dp
+    val Header = 52.dp
+    val CardRadius = 16.dp
+    val HeadIcon = 40.dp
+    val ButtonRadius = 24.dp
+    val RowMin = 44.dp
+    val BellCircle = 36.dp
+    val BellEnd = 10.dp
     val BarHeight = 6.dp
-    val NumberColumn = 56.dp
+    val SnackbarBottom = 40.dp
+    const val SNACKBAR_MILLIS = 2400L
+    const val LARGE_FONT_SCALE = 1.3f
+    const val DISABLED_ALPHA = 0.4f
 }
 
+/** 열람실: 큰 제목 → 이용 종료 알림 카드 → 좌석 목록 카드 → 안내 문구. 결과는 Snackbar로 알린다. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReadingRoomScreen(state: ReadingRoomUiState, actions: ReadingRoomActions) {
-    val busy = state.load != ReadingRoomLoad.Idle
-    val status = when {
-        busy -> stringResource(R.string.reading_room_status_loading)
-        state.failed -> stringResource(R.string.reading_room_status_failed)
-        state.updatedAt != null -> stringResource(R.string.reading_room_status_updated, ReadingRoomLogic.clock(state.updatedAt))
-        else -> ""
-    }
-    val campusName = stringResource(if (state.campus == 1) R.string.campus_seoul else R.string.campus_erica)
-    val campusDescription = stringResource(R.string.contact_campus_description, campusName)
+    val scheme = MaterialTheme.colorScheme
     val snackbar = remember { SnackbarHostState() }
     val message = state.message?.let { messageText(it, state) }
     LaunchedEffect(state.message) {
         if (message != null) {
-            snackbar.showSnackbar(message)
+            // SnackbarDuration은 4초라 보드의 2.4초에 맞추려면 직접 기다렸다가 닫는다.
+            val timer = launch {
+                delay(RoomDimens.SNACKBAR_MILLIS)
+                snackbar.currentSnackbarData?.dismiss()
+            }
+            snackbar.showSnackbar(message, duration = SnackbarDuration.Indefinite)
+            timer.cancel()
             actions.onMessageShown()
         }
     }
-    Box(modifier = Modifier.fillMaxSize()) {
-        SettingsScaffold(
-            title = stringResource(R.string.campus_reading_room_title),
-            onBack = actions.onBack,
-            subtitle = status,
-            pullToRefresh = true,
-            subtitleLeading = { LiveDot(active = !busy && !state.failed) },
-            subtitleModifier = Modifier
-                .semantics { liveRegion = LiveRegionMode.Polite }
-                .onGloballyPositioned { actions.onAnchor(ReadingRoomAnchor.Status, it.boundsInRoot()) },
-            actions = {
-                CampusChip(
-                    name = campusName,
-                    onClick = actions.onCampus,
-                    modifier = Modifier.semantics { contentDescription = campusDescription },
-                )
-                RefreshButton(spinning = busy, onClick = actions.onRefresh)
-            },
-        ) { padding ->
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val headerPx = with(LocalDensity.current) { RoomDimens.Header.toPx() }
+    SideEffect { scrollBehavior.state.heightOffsetLimit = -headerPx }
+    Scaffold(
+        containerColor = scheme.surface,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = { RoomTopBar(onBack = actions.onBack, scrollBehavior = scrollBehavior) },
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackbar,
+                modifier = Modifier
+                    .navigationBarsPadding()
+                    .padding(start = RoomDimens.Gutter, end = RoomDimens.Gutter, bottom = RoomDimens.SnackbarBottom),
+            ) { data -> RoomSnackbar(data) }
+        },
+    ) { padding ->
+        CompositionLocalProvider(LocalTopBarNestedScroll provides scrollBehavior.nestedScrollConnection) {
             HyuabotPullToRefresh(
                 isRefreshing = state.load == ReadingRoomLoad.Refresh,
                 onRefresh = actions.onRefresh,
                 loadingLabel = stringResource(R.string.commuter_loading_a11y),
                 modifier = Modifier.padding(padding).fillMaxSize(),
             ) {
-                Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-                    AlarmCard(state, actions)
-                    when {
-                        state.load == ReadingRoomLoad.First -> RoomSkeleton()
-                        state.failed -> ErrorCard(
-                            message = stringResource(R.string.reading_room_status_failed),
-                            retryLabel = stringResource(R.string.reading_room_retry),
-                            onRetry = actions.onRetry,
-                            topGap = RoomDimens.BlockGap,
-                        )
-                        else -> {
-                            RoomList(state, actions)
-                            Text(
-                                stringResource(R.string.reading_room_notice),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = RoomDimens.NoticeGap),
-                            )
-                        }
-                    }
-                }
+                RoomBody(state, actions)
             }
         }
-        SnackbarHost(
-            hostState = snackbar,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
-        ) { data -> Snackbar(snackbarData = data, shape = RoundedCornerShape(8.dp)) }
     }
     state.sheet?.let { sheet -> PermissionSheet(sheet, state, actions) }
 }
 
-// ───────────────────────── 앱 바 · 갱신 줄 ─────────────────────────
+// ───────────────────────── 앱 바 ─────────────────────────
 
-/** 갱신 줄 점 8: 정상이면 초록, 불러오는 중·실패면 회색. 깜빡이지 않는다. */
+/**
+ * 줄 64(뒤로 48 · 왼쪽 4 · 오른쪽 16) + 큰 제목 머리 52. 스크롤하면 머리가 접히고 줄에 제목 22/28이 왼쪽 56에 나타난다.
+ * 접히면 바탕이 surfaceContainer 단색(블러 · 헤어라인 없음).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun LiveDot(active: Boolean) {
-    Box(
-        modifier = Modifier
-            .size(8.dp)
-            .clip(CircleShape)
-            .background(if (active) colorResource(R.color.reading_room_good) else MaterialTheme.colorScheme.outline),
-    )
+private fun RoomTopBar(onBack: () -> Unit, scrollBehavior: TopAppBarScrollBehavior) {
+    val scheme = MaterialTheme.colorScheme
+    val title = stringResource(R.string.campus_reading_room_title)
+    val fraction = scrollBehavior.state.collapsedFraction.coerceIn(0f, 1f)
+    ReportBarCollapsed(fraction > 0.5f)
+    Column(modifier = Modifier.fillMaxWidth().background(lerp(scheme.surface, scheme.surfaceContainer, fraction))) {
+        Box(
+            modifier = Modifier.fillMaxWidth().height(RoomDimens.BarRow).padding(start = 4.dp, end = RoomDimens.Gutter),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleLarge.fullLine(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .padding(start = 52.dp)
+                    .graphicsLayer { alpha = fraction }
+                    .clearAndSetSemantics {},
+            )
+            IconButton(onClick = onBack) {
+                Icon(RoomIcons.Back, contentDescription = stringResource(R.string.reading_room_back))
+            }
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clipToBounds()
+                .layout { measurable, constraints ->
+                    val placeable = measurable.measure(constraints)
+                    val shown = (placeable.height + scrollBehavior.state.heightOffset.roundToInt()).coerceIn(0, placeable.height)
+                    layout(placeable.width, shown) { placeable.place(0, shown - placeable.height) }
+                },
+        ) {
+            Text(
+                title,
+                style = MaterialTheme.typography.headlineLarge
+                    .copy(fontSize = 32.sp, lineHeight = 40.sp, letterSpacing = (-0.5).sp)
+                    .fullLine(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(RoomDimens.Header)
+                    .padding(start = RoomDimens.Gutter, end = RoomDimens.Gutter, top = 1.dp)
+                    .graphicsLayer { alpha = 1f - fraction }
+                    .semantics { heading() },
+            )
+        }
+    }
 }
 
-/** 아이콘 버튼 48 (글리프 24 오른쪽 끝 = 16선). 불러오는 동안 글리프가 돈다. */
+// ───────────────────────── 본문 ─────────────────────────
+
 @Composable
-private fun RefreshButton(spinning: Boolean, onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
-        val turn = if (spinning) {
-            val angle by rememberInfiniteTransition(label = "spin").animateFloat(
-                initialValue = 0f,
-                targetValue = 360f,
-                animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing)),
-                label = "spinAngle",
-            )
-            angle
-        } else {
-            0f
+private fun RoomBody(state: ReadingRoomUiState, actions: ReadingRoomActions) {
+    val bottom = RoomDimens.SnackbarBottom + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val bigText = LocalDensity.current.fontScale >= RoomDimens.LARGE_FONT_SCALE
+    val rowBounds = remember { mutableMapOf<Int, Rect>() }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = bottom),
+    ) {
+        item(key = "alarm") {
+            AlarmCard(state, actions, modifier = Modifier.padding(horizontal = RoomDimens.Gutter).padding(top = 1.dp))
         }
-        Icon(
-            HyuabotIcons.Refresh,
-            contentDescription = stringResource(R.string.reading_room_refresh_a11y),
-            modifier = Modifier.size(24.dp).rotate(turn),
-        )
+        when {
+            state.load == ReadingRoomLoad.First -> item(key = "skeleton") { RoomSkeleton() }
+            state.failed -> item(key = "error") { RoomError(onRetry = actions.onRetry) }
+            else -> {
+                items(state.rooms, key = { it.seq }) { room ->
+                    val index = state.rooms.indexOfFirst { it.seq == room.seq }
+                    RoomRow(
+                        room = room,
+                        index = index,
+                        last = index == state.rooms.lastIndex,
+                        on = room.seq in state.subscribed,
+                        // 이미 켠 알림은 권한이 꺼져 있어도 끌 수 있다(토픽 구독 해제는 권한이 필요 없다).
+                        enabled = room.seq in state.subscribed || !state.notificationsDenied,
+                        bigText = bigText,
+                        onBell = { actions.onBell(room.seq) },
+                        onBellBounds = if (index == 0) ({ actions.onAnchor(ReadingRoomAnchor.Bell, it) }) else null,
+                        onRowBounds = { bounds ->
+                            rowBounds[room.seq] = bounds
+                            val top = rowBounds.values.minOf { it.top }
+                            val bottomY = rowBounds.values.maxOf { it.bottom }
+                            actions.onAnchor(ReadingRoomAnchor.List, Rect(bounds.left, top, bounds.right, bottomY))
+                        },
+                        modifier = Modifier
+                            .padding(horizontal = RoomDimens.Gutter)
+                            .padding(top = if (index == 0) RoomDimens.Gutter else 0.dp),
+                    )
+                }
+                if (state.rooms.isNotEmpty()) {
+                    item(key = "footnote") {
+                        Text(
+                            stringResource(R.string.reading_room_notice),
+                            style = MaterialTheme.typography.bodySmall
+                                .copy(fontSize = 12.5.sp, lineHeight = 18.sp)
+                                .fullLine(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 6.dp),
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
 // ───────────────────────── 이용 종료 알림 카드 ─────────────────────────
 
-/** 카드 24 · 패딩 16 · 머리 44 → 12 → 버튼 48 (설정되면 안쪽 컨테이너). */
+/** 카드 r16 · 패딩 16 · Column(16): 머리(원 40 + 제목 · 설명) → [권한 꺼짐 줄] → 3·4시간 버튼 또는 켜짐 패널. */
 @Composable
-private fun AlarmCard(state: ReadingRoomUiState, actions: ReadingRoomActions) {
+private fun AlarmCard(state: ReadingRoomUiState, actions: ReadingRoomActions, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
+    val brand = LocalHyuabotColors.current
     Column(
-        modifier = Modifier
-            .padding(horizontal = SettingsDimens.ScreenPadding)
+        modifier = modifier
             .fillMaxWidth()
             .onGloballyPositioned { actions.onAnchor(ReadingRoomAnchor.Alarm, it.boundsInRoot()) }
-            .clip(RoundedCornerShape(SettingsDimens.OuterRadius))
-            .background(scheme.surfaceContainerLowest)
+            .clip(RoundedCornerShape(RoomDimens.CardRadius))
+            .background(scheme.surfaceContainerLow)
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Row(
-            modifier = Modifier.heightIn(min = 44.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(
-                modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(scheme.primaryContainer),
+                modifier = Modifier.size(RoomDimens.HeadIcon).clip(CircleShape).background(brand.brandTint),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(HyuabotIcons.Timer, null, tint = scheme.onPrimaryContainer, modifier = Modifier.size(24.dp))
+                Icon(RoomIcons.Timer, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(17.dp))
             }
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     stringResource(R.string.reading_room_alarm_title),
-                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                    modifier = Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold, lineHeight = 22.sp).fullLine(),
                 )
                 Text(
                     stringResource(R.string.reading_room_alarm_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall.fullLine(),
                     color = scheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
+        if (state.notificationsDenied) DeniedLine(onOpenSettings = actions.onOpenSettings)
         val alarm = state.alarm
         if (alarm == null) {
-            AlarmButtons(onPick = actions.onAlarm)
+            AlarmButtons(enabled = !state.notificationsDenied, onPick = actions.onAlarm)
         } else {
-            AlarmSet(alarm, onCancel = actions.onCancelAlarm)
+            AlarmPanel(alarm, onCancel = actions.onCancelAlarm)
         }
     }
 }
 
-/** 연결 버튼 그룹: 높이 48, 간격 2, 바깥 24 / 안쪽 8. 누르는 동안 모서리가 바뀐다. */
+/** 알림 권한이 꺼져 있을 때: 문구(왼쪽 4) + 설정 열기 (보이는 높이 44 · 터치 48). */
 @Composable
-private fun AlarmButtons(onPick: (Int) -> Unit) {
+private fun DeniedLine(onOpenSettings: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    val groupLabel = stringResource(R.string.reading_room_alarm_group)
     Row(
-        modifier = Modifier.fillMaxWidth().semantics { contentDescription = groupLabel },
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        listOf(3 to R.string.reading_room_alarm_3_hour, 4 to R.string.reading_room_alarm_4_hour).forEachIndexed { index, (hours, label) ->
-            val outer = 24.dp
-            val inner = 8.dp
-            val source = remember { MutableInteractionSource() }
-            val pressed by source.collectIsPressedAsState()
-            val big by animateDpAsState(if (pressed) inner else outer, spring(0.6f, 400f), label = "outer")
-            val shape: Shape = if (index == 0) {
-                RoundedCornerShape(topStart = big, bottomStart = big, topEnd = inner, bottomEnd = inner)
-            } else {
-                RoundedCornerShape(topStart = inner, bottomStart = inner, topEnd = big, bottomEnd = big)
-            }
-            Surface(
+        Text(
+            stringResource(R.string.reading_room_denied_title),
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp).fullLine(),
+            color = scheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        Button(
+            onClick = onOpenSettings,
+            modifier = Modifier.heightIn(min = RoomDimens.RowMin),
+            shape = RoundedCornerShape(22.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = scheme.primary, contentColor = scheme.onPrimary),
+        ) {
+            Text(stringResource(R.string.reading_room_sheet_open_settings), style = MaterialTheme.typography.titleSmall.fullLine())
+        }
+    }
+}
+
+/** 3시간 · 4시간 이용: 1:1 · 간격 8 · 최소 높이 48 · r24. 권한이 꺼져 있으면 비활성(보드 불투명도 0.4). */
+@Composable
+private fun AlarmButtons(enabled: Boolean, onPick: (Int) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(3 to R.string.reading_room_alarm_3_hour, 4 to R.string.reading_room_alarm_4_hour).forEach { (hours, label) ->
+            FilledTonalButton(
                 onClick = { onPick(hours) },
+                enabled = enabled,
                 modifier = Modifier.weight(1f).heightIn(min = RoomDimens.Touch),
-                shape = shape,
-                color = scheme.primaryContainer,
-                contentColor = scheme.onPrimaryContainer,
-                interactionSource = source,
+                shape = RoundedCornerShape(RoomDimens.ButtonRadius),
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = scheme.primaryContainer,
+                    contentColor = scheme.onPrimaryContainer,
+                    disabledContainerColor = scheme.primaryContainer.copy(alpha = RoomDimens.DISABLED_ALPHA),
+                    disabledContentColor = scheme.onPrimaryContainer.copy(alpha = RoomDimens.DISABLED_ALPHA),
+                ),
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                ) {
-                    Icon(HyuabotIcons.AddAlarm, null, modifier = Modifier.size(20.dp))
-                    Text(stringResource(label), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
+                Text(stringResource(label), style = MaterialTheme.typography.titleSmall.fullLine(), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
 }
 
-/** 설정됨: 안쪽 컨테이너 16 · 패딩 12/12/12/16 · 시각 24/32 · 취소 40 (터치 48). 끝 = 카드 안 32선. */
+/** 켜짐 패널: r12 · 패딩 12/12/12/16 · 시각 24/30 B + ' 에 알림' 14 R · 상세 13/18 · 알림 취소(보이는 44 · 터치 48). */
 @Composable
-private fun AlarmSet(alarm: ReadingRoomAlarm, onCancel: () -> Unit) {
+private fun AlarmPanel(alarm: ReadingRoomAlarm, onCancel: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val time = ReadingRoomLogic.clock(alarm.at)
     val line = stringResource(R.string.reading_room_alarm_at, time)
@@ -339,8 +428,8 @@ private fun AlarmSet(alarm: ReadingRoomAlarm, onCancel: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(scheme.primaryContainer)
+            .clip(RoundedCornerShape(12.dp))
+            .background(LocalHyuabotColors.current.brandTint)
             .padding(start = 16.dp, top = 12.dp, end = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -348,35 +437,28 @@ private fun AlarmSet(alarm: ReadingRoomAlarm, onCancel: () -> Unit) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 styled,
-                style = MaterialTheme.typography.bodyMedium.fullLine().copy(lineHeight = 32.sp, fontFeatureSettings = "tnum"),
-                color = scheme.onPrimaryContainer,
+                style = MaterialTheme.typography.bodyMedium
+                    .copy(lineHeight = 30.sp, fontFeatureSettings = "tnum")
+                    .fullLine(),
+                color = scheme.primary,
             )
             Text(
                 detail,
-                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum").fullLine(),
                 color = scheme.onSurfaceVariant,
             )
         }
-        val cancelLabel = stringResource(R.string.reading_room_alarm_cancel)
-        Box(
-            modifier = Modifier
-                .requiredHeight(RoomDimens.Touch)
-                .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onCancel),
-            contentAlignment = Alignment.Center,
+        Button(
+            onClick = onCancel,
+            modifier = Modifier.heightIn(min = RoomDimens.RowMin),
+            shape = RoundedCornerShape(22.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = scheme.surfaceContainerLow,
+                contentColor = colorResource(R.color.reading_room_full),
+            ),
         ) {
-            Row(
-                modifier = Modifier
-                    .height(40.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(scheme.surfaceContainerLowest)
-                    .padding(start = 12.dp, end = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(HyuabotIcons.Close, null, tint = colorResource(R.color.reading_room_full), modifier = Modifier.size(18.dp))
-                Text(cancelLabel, style = MaterialTheme.typography.labelLarge, color = colorResource(R.color.reading_room_full))
-            }
+            Text(stringResource(R.string.reading_room_alarm_cancel), style = MaterialTheme.typography.labelLarge.fullLine())
         }
     }
 }
@@ -395,217 +477,267 @@ private fun highlightTime(line: String, time: String): AnnotatedString = buildAn
 
 // ───────────────────────── 좌석 목록 ─────────────────────────
 
+/**
+ * 목록 카드의 한 행: 패딩 위아래 12 · 왼쪽 16, 첫 줄(이름 · 층 / 좌석 수 / 벨) 최소 44 · 간격 12, 아래에 점유 막대 6.
+ * 첫 행 말고는 위에 구분선(카드 안 x 16부터 오른쪽 끝까지). 카드 모서리는 첫 행 위 · 마지막 행 아래만 둥글다.
+ */
 @Composable
-private fun RoomList(state: ReadingRoomUiState, actions: ReadingRoomActions) {
-    Column(
-        modifier = Modifier.padding(start = SettingsDimens.ScreenPadding, end = SettingsDimens.ScreenPadding, top = RoomDimens.BlockGap),
-        verticalArrangement = Arrangement.spacedBy(RoomDimens.ListGap),
-    ) {
-        state.rooms.forEachIndexed { index, room ->
-            RoomRow(
-                room = room,
-                on = room.seq in state.subscribed,
-                shape = settingsItemShape(isFirst = index == 0, isLast = index == state.rooms.lastIndex),
-                onBell = { actions.onBell(room.seq) },
-                onBellBounds = if (index == 0) ({ actions.onAnchor(ReadingRoomAnchor.Bell, it) }) else null,
-            )
-        }
-    }
-}
-
-/** 행 패딩 16/12/16/16 · 정보 48 (이름 24 + 4 + 태그 20) · 12 · 표시기 6 = 98. */
-@Composable
-private fun RoomRow(room: ReadingRoomItem, on: Boolean, shape: Shape, onBell: () -> Unit, onBellBounds: ((Rect) -> Unit)?) {
+private fun RoomRow(
+    room: ReadingRoomItem,
+    index: Int,
+    last: Boolean,
+    on: Boolean,
+    enabled: Boolean,
+    bigText: Boolean,
+    onBell: () -> Unit,
+    onBellBounds: ((Rect) -> Unit)?,
+    onRowBounds: (Rect) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val scheme = MaterialTheme.colorScheme
     val label = readingRoomLabel(room)
     val (name, floor) = ReadingRoomLogic.splitName(label)
     val level = ReadingRoomLogic.level(room.available, room.active)
-    val shown = ReadingRoomLogic.shownAvailable(room.available)
-    val levelName = stringResource(levelNameRes(level))
-    val (levelText, levelFill) = levelColors(level)
-    val rowDescription = stringResource(R.string.reading_room_row_accessibility, label, shown, room.active, levelName)
+    val color = levelColor(level)
+    val rowDescription = stringResource(
+        R.string.reading_room_row_accessibility,
+        label,
+        ReadingRoomLogic.shownAvailable(room.available),
+        room.active,
+        stringResource(levelNameRes(level)),
+    )
     val bellDescription = stringResource(if (on) R.string.reading_room_bell_off_a11y else R.string.reading_room_bell_on_a11y, label)
-    val bigText = LocalDensity.current.fontScale >= 1.3f
-    Surface(shape = shape, color = scheme.surfaceContainerLowest, modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(RoomDimens.RowPadding)) {
-            Row(
-                modifier = Modifier.heightIn(min = RoomDimens.Touch),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Row(
-                    modifier = Modifier.weight(1f).clearAndSetSemantics { contentDescription = rowDescription },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(
-                                name,
-                                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                                maxLines = if (bigText) 2 else 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false),
-                            )
-                            if (floor.isNotEmpty()) {
-                                Text(floor, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1)
-                            }
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            LevelTag(levelName, levelText, levelFill)
-                            Text(
-                                stringResource(R.string.reading_room_total_seats, room.active),
-                                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                                color = scheme.onSurfaceVariant,
-                                maxLines = 1,
-                            )
-                        }
-                    }
-                    Row(
-                        modifier = Modifier.widthIn(min = RoomDimens.NumberColumn),
-                        verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.End,
-                    ) {
-                        Text(
-                            shown.toString(),
-                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 24.sp, lineHeight = 32.sp, fontFeatureSettings = "tnum"),
-                            color = levelText,
-                            maxLines = 1,
-                        )
-                        Text(
-                            stringResource(R.string.reading_room_seat_unit),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = scheme.onSurfaceVariant,
-                            maxLines = 1,
-                            modifier = Modifier.padding(bottom = 2.dp),
-                        )
-                    }
+    val separator = scheme.outlineVariant
+    val corner = RoomDimens.CardRadius
+    val shape = RoundedCornerShape(
+        topStart = if (index == 0) corner else 0.dp,
+        topEnd = if (index == 0) corner else 0.dp,
+        bottomStart = if (last) corner else 0.dp,
+        bottomEnd = if (last) corner else 0.dp,
+    )
+    val count = ReadingRoomLogic.seatCount(room.available, room.active)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .onGloballyPositioned { onRowBounds(it.boundsInRoot()) }
+            .clip(shape)
+            .background(scheme.surfaceContainerLow)
+            .drawBehind {
+                if (index > 0) {
+                    drawRect(separator, topLeft = Offset(16.dp.toPx(), 0f), size = Size(size.width - 16.dp.toPx(), 1.dp.toPx()))
                 }
-                BellToggle(on, bellDescription, onBell, onBellBounds)
             }
-            UsageBar(
-                usage = ReadingRoomLogic.usage(room.available, room.active),
-                active = levelText,
-                track = scheme.surfaceContainerHighest,
-                modifier = Modifier.padding(top = 12.dp, end = 4.dp),
+            .padding(start = 16.dp, top = 12.dp, bottom = 12.dp),
+    ) {
+        Row(
+            modifier = Modifier.heightIn(min = RoomDimens.RowMin),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            val info = Modifier.weight(1f).clearAndSetSemantics { contentDescription = rowDescription }
+            if (bigText) {
+                Column(modifier = info) {
+                    NameAndFloor(name, floor, maxLines = 2)
+                    Text(count, style = seatCountStyle(), color = color, maxLines = 1)
+                }
+            } else {
+                Row(modifier = info, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    NameAndFloor(name, floor, maxLines = 1, modifier = Modifier.weight(1f))
+                    Text(
+                        count,
+                        style = seatCountStyle().copy(textAlign = TextAlign.End),
+                        color = color,
+                        maxLines = 1,
+                        modifier = Modifier.widthIn(min = 40.dp).trailingOverlap(4.dp),
+                    )
+                }
+            }
+            BellToggle(on, enabled, bellDescription, onBell, onBellBounds, modifier = Modifier.padding(end = RoomDimens.BellEnd))
+        }
+        Box(
+            modifier = Modifier
+                .padding(top = 4.dp, end = 16.dp)
+                .fillMaxWidth()
+                .height(RoomDimens.BarHeight)
+                .clip(RoundedCornerShape(3.dp))
+                .background(scheme.outlineVariant)
+                .clearAndSetSemantics {},
+        ) {
+            Box(
+                Modifier
+                    .fillMaxWidth(ReadingRoomLogic.usage(room.available, room.active))
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(color),
             )
         }
     }
 }
 
-/** 태그 20 · 모서리 10 · 점 6 + 4 · 12/16 굵게. */
+/** 이름 16/22 B(1줄 말줄임, 큰 글꼴 2줄) + 층 13 R. 기준선을 맞추고 간격은 6. */
 @Composable
-private fun LevelTag(name: String, text: Color, fill: Color) {
-    Row(
-        modifier = Modifier
-            .heightIn(min = 20.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(fill)
-            .padding(start = 6.dp, end = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Box(Modifier.size(6.dp).clip(CircleShape).background(text))
-        Text(name, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = text, maxLines = 1)
+private fun NameAndFloor(name: String, floor: String, maxLines: Int, modifier: Modifier = Modifier) {
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            name,
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold, lineHeight = 22.sp).fullLine(),
+            maxLines = maxLines,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
+        )
+        if (floor.isNotEmpty()) {
+            Text(
+                floor,
+                style = MaterialTheme.typography.bodySmall.fullLine(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                modifier = Modifier.alignByBaseline(),
+            )
+        }
     }
 }
 
-/** 벨 토글: 터치 48 · 원 40. 켜면 primary로 채운다. 켜도 꺼도 원형. 원 끝 = 오른쪽 32선. */
 @Composable
-private fun BellToggle(on: Boolean, description: String, onToggle: () -> Unit, onBounds: ((Rect) -> Unit)?) {
+private fun seatCountStyle(): TextStyle =
+    MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp, lineHeight = 24.sp, fontFeatureSettings = "tnum").fullLine()
+
+/** 벨: 터치 48 · 원 36 · 벨 16 선 2.2. 켜짐 = 같은 모양 채운 벨 + brandTint. 권한이 꺼져 있으면 비활성(불투명도 0.4). */
+@Composable
+private fun BellToggle(
+    on: Boolean,
+    enabled: Boolean,
+    description: String,
+    onToggle: () -> Unit,
+    onBounds: ((Rect) -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
     val scheme = MaterialTheme.colorScheme
-    Box(
-        modifier = Modifier
+    IconToggleButton(
+        checked = on,
+        onCheckedChange = { onToggle() },
+        enabled = enabled,
+        modifier = modifier
             .size(RoomDimens.Touch)
             .let { if (onBounds != null) it.onGloballyPositioned { c -> onBounds(c.boundsInRoot()) } else it }
-            .clip(CircleShape)
-            .toggleable(value = on, role = Role.Switch, onValueChange = { onToggle() })
-            .semantics { contentDescription = description },
-        contentAlignment = Alignment.Center,
+            .semantics {
+                role = Role.Switch
+                contentDescription = description
+            },
     ) {
         Box(
             modifier = Modifier
                 .size(RoomDimens.BellCircle)
+                .alpha(if (enabled) 1f else RoomDimens.DISABLED_ALPHA)
                 .clip(CircleShape)
-                .background(if (on) scheme.primary else scheme.surfaceContainerHighest),
+                .background(if (on) LocalHyuabotColors.current.brandTint else scheme.outlineVariant),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                if (on) HyuabotIcons.BellFilled else HyuabotIcons.Bell,
+                if (on) RoomIcons.BellFilled else RoomIcons.Bell,
                 contentDescription = null,
-                tint = if (on) scheme.onPrimary else scheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
+                tint = if (on) scheme.primary else scheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp),
             )
         }
     }
 }
 
-/** 사용률 표시기: 두께 6 · 활성–트랙 간격 4 · 끝 모서리 3. */
-@Composable
-private fun UsageBar(usage: Float, active: Color, track: Color, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier.fillMaxWidth().height(RoomDimens.BarHeight).clearAndSetSemantics {},
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        if (usage > 0f) Box(Modifier.weight(usage).fillMaxSize().clip(RoundedCornerShape(3.dp)).background(active))
-        if (usage < 1f) Box(Modifier.weight(1f - usage).fillMaxSize().clip(RoundedCornerShape(3.dp)).background(track))
-    }
+/** 오른쪽 이웃과 [overlap]만큼 겹친다 (CSS 음수 오른쪽 여백). */
+private fun Modifier.trailingOverlap(overlap: Dp): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    layout((placeable.width - overlap.roundToPx()).coerceAtLeast(0), placeable.height) { placeable.place(0, 0) }
 }
 
-// ───────────────────────── 스켈레톤 ─────────────────────────
+// ───────────────────────── 스켈레톤 · 오류 ─────────────────────────
 
+/** 같은 행 4개: 이름 막대 14 r7(62/48/70/55%) · 보조 12 r6 45% · 숫자 48×28 r8 · 원 36 · 막대 6. 색은 separator. */
 @Composable
 private fun RoomSkeleton() {
     val scheme = MaterialTheme.colorScheme
     val loading = stringResource(R.string.commuter_loading_a11y)
-    val pulse by rememberInfiniteTransition(label = "skeleton").animateFloat(
-        initialValue = 1f,
-        targetValue = 0.55f,
-        animationSpec = infiniteRepeatable(tween(800), RepeatMode.Reverse),
-        label = "skeletonAlpha",
-    )
-    val widths = listOf(0.58f, 0.46f, 0.66f, 0.52f)
+    // 움직임 줄이기를 켜면 멈춘다.
+    val pulse = rememberSkeletonPulse(durationMillis = 800)
+    val block = scheme.outlineVariant
+    val widths = listOf(0.62f, 0.48f, 0.70f, 0.55f)
     Column(
         modifier = Modifier
-            .padding(start = SettingsDimens.ScreenPadding, end = SettingsDimens.ScreenPadding, top = RoomDimens.BlockGap)
-            .alpha(pulse)
-            .semantics { contentDescription = loading },
-        verticalArrangement = Arrangement.spacedBy(RoomDimens.ListGap),
+            .padding(start = RoomDimens.Gutter, end = RoomDimens.Gutter, top = RoomDimens.Gutter)
+            .fillMaxWidth()
+            .skeletonPulse(pulse)
+            .clip(RoundedCornerShape(RoomDimens.CardRadius))
+            .background(scheme.surfaceContainerLow)
+            .clearAndSetSemantics { contentDescription = loading },
     ) {
         widths.forEachIndexed { index, width ->
-            Surface(
-                shape = settingsItemShape(isFirst = index == 0, isLast = index == widths.lastIndex),
-                color = scheme.surfaceContainerLowest,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(modifier = Modifier.padding(RoomDimens.RowPadding)) {
-                    Row(
-                        modifier = Modifier.heightIn(min = RoomDimens.Touch),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Box(Modifier.fillMaxWidth(width).height(16.dp).clip(RoundedCornerShape(8.dp)).background(scheme.surfaceContainerHighest))
-                            Box(Modifier.fillMaxWidth(0.34f).height(12.dp).clip(RoundedCornerShape(6.dp)).background(scheme.surfaceContainerHighest))
-                        }
-                        Box(Modifier.size(width = 44.dp, height = 24.dp).clip(RoundedCornerShape(8.dp)).background(scheme.surfaceContainerHighest))
-                        Box(Modifier.size(RoomDimens.Touch), contentAlignment = Alignment.Center) {
-                            Box(Modifier.size(RoomDimens.BellCircle).clip(CircleShape).background(scheme.surfaceContainerHighest))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .drawBehind {
+                        if (index > 0) {
+                            drawRect(block, topLeft = Offset(16.dp.toPx(), 0f), size = Size(size.width - 16.dp.toPx(), 1.dp.toPx()))
                         }
                     }
-                    Box(
-                        Modifier.padding(top = 12.dp, end = 4.dp).fillMaxWidth().height(RoomDimens.BarHeight)
-                            .clip(RoundedCornerShape(3.dp)).background(scheme.surfaceContainerHighest),
-                    )
+                    .padding(start = 16.dp, top = 12.dp, bottom = 12.dp),
+            ) {
+                Row(modifier = Modifier.heightIn(min = RoomDimens.RowMin), verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.fillMaxWidth(width).height(14.dp).clip(RoundedCornerShape(7.dp)).background(block))
+                        Box(Modifier.fillMaxWidth(0.45f).height(12.dp).clip(RoundedCornerShape(6.dp)).background(block))
+                    }
+                    Box(Modifier.padding(start = 12.dp).size(width = 48.dp, height = 28.dp).clip(RoundedCornerShape(8.dp)).background(block))
+                    Box(Modifier.padding(horizontal = 16.dp).size(RoomDimens.BellCircle).clip(CircleShape).background(block))
                 }
+                Box(
+                    Modifier
+                        .padding(top = 4.dp, end = 16.dp)
+                        .fillMaxWidth()
+                        .height(RoomDimens.BarHeight)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(block),
+                )
             }
         }
     }
 }
 
+/** 공통 오류 화면: 위 16 + 72 · 좌우 16 + 32 · 아이콘 48 → 16 → 제목 17/22 B → 4 → 설명 15/20 → 20 → 다시 시도 40. */
+@Composable
+private fun RoomError(onRetry: () -> Unit) {
+    MessageBlock(
+        icon = RoomIcons.WifiOff,
+        title = stringResource(R.string.reading_room_error_title),
+        body = stringResource(R.string.reading_room_error_body),
+        actionLabel = stringResource(R.string.reading_room_retry),
+        onAction = onRetry,
+        fullLine = true,
+        modifier = Modifier
+            .padding(start = RoomDimens.Gutter + 32.dp, end = RoomDimens.Gutter + 32.dp, top = RoomDimens.Gutter + 72.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+    )
+}
+
+// ───────────────────────── Snackbar ─────────────────────────
+
+/** r4 · 최소 높이 48 · 아이콘 없음 · inverseSurface. 아래에서 12 올라오며 0.22초 동안 나타난다. */
+@Composable
+private fun RoomSnackbar(data: SnackbarData) {
+    val progress = remember(data) { Animatable(0f) }
+    LaunchedEffect(data) { progress.animateTo(1f, tween(220, easing = EaseOut)) }
+    val rise = with(LocalDensity.current) { 12.dp.toPx() }
+    Snackbar(
+        snackbarData = data,
+        shape = RoundedCornerShape(4.dp),
+        modifier = Modifier.graphicsLayer {
+            alpha = progress.value
+            translationY = (1f - progress.value) * rise
+        },
+    )
+}
+
 // ───────────────────────── 권한 안내 시트 ─────────────────────────
 
-/** M3 모달 바텀 시트: 타일 56 · 제목 22/28 · 단계 행 56 · 버튼 48 · 아래 32. 스크림·뒤로·끌어내리기로 닫는다. */
+/** 공통 시트: 위 모서리 28 · 핸들 32×4 위 16 · 머리 56 · 본문 패딩 4/20/34 · 바탕 surfaceContainer · 안쪽 묶음 sheetCard r16. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PermissionSheet(sheet: ReadingRoomSheet, state: ReadingRoomUiState, actions: ReadingRoomActions) {
     val scheme = MaterialTheme.colorScheme
@@ -619,7 +751,6 @@ private fun PermissionSheet(sheet: ReadingRoomSheet, state: ReadingRoomUiState, 
     }
     val content = when (sheet) {
         ReadingRoomSheet.Perm -> SheetContent(
-            icon = HyuabotIcons.BellFilled,
             title = stringResource(R.string.reading_room_perm_title),
             body = stringResource(R.string.reading_room_perm_body, what),
             steps = listOf(stringResource(R.string.reading_room_perm_step1), stringResource(R.string.reading_room_perm_step2)),
@@ -628,7 +759,6 @@ private fun PermissionSheet(sheet: ReadingRoomSheet, state: ReadingRoomUiState, 
             external = false,
         )
         ReadingRoomSheet.Denied -> SheetContent(
-            icon = HyuabotIcons.BellOff,
             title = stringResource(R.string.reading_room_denied_title),
             body = stringResource(R.string.reading_room_denied_body, what),
             steps = listOf(stringResource(R.string.reading_room_denied_step1), stringResource(R.string.reading_room_denied_step2)),
@@ -637,7 +767,6 @@ private fun PermissionSheet(sheet: ReadingRoomSheet, state: ReadingRoomUiState, 
             external = true,
         )
         ReadingRoomSheet.Exact -> SheetContent(
-            icon = HyuabotIcons.Alarm,
             title = stringResource(R.string.reading_room_exact_title),
             body = stringResource(R.string.reading_room_exact_body),
             steps = listOf(stringResource(R.string.reading_room_exact_step1), stringResource(R.string.reading_room_exact_step2, what)),
@@ -646,54 +775,79 @@ private fun PermissionSheet(sheet: ReadingRoomSheet, state: ReadingRoomUiState, 
             external = true,
         )
     }
-    SettingsSheet(
-        title = content.title,
-        onDismiss = actions.onSheetDismiss,
-        subtitle = content.body,
-        subtitleStyle = MaterialTheme.typography.bodyMedium.copy(lineBreak = LineBreak.Paragraph.copy(wordBreak = LineBreak.WordBreak.Phrase)),
-        contentTopGap = 16.dp,
-        leading = {
+    val phrase = LineBreak.Paragraph.copy(wordBreak = LineBreak.WordBreak.Phrase)
+    ModalBottomSheet(
+        onDismissRequest = actions.onSheetDismiss,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = scheme.surfaceContainer,
+        tonalElevation = 0.dp,
+        dragHandle = {
             Box(
-                modifier = Modifier.size(56.dp).clip(RoundedCornerShape(20.dp)).background(scheme.primaryContainer),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(content.icon, null, tint = scheme.onPrimaryContainer, modifier = Modifier.size(28.dp))
-            }
+                Modifier
+                    .padding(top = 16.dp)
+                    .width(32.dp)
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(scheme.outline),
+            )
         },
     ) {
-        content.steps.forEachIndexed { index, text ->
-            SheetStepRow(index + 1, text, settingsItemShape(isFirst = index == 0, isLast = index == content.steps.lastIndex))
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 22.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Surface(
-                onClick = actions.onSheetSecondary,
-                modifier = Modifier.weight(1f).height(RoomDimens.Touch),
-                shape = CircleShape,
-                color = Color.Transparent,
-                border = androidx.compose.foundation.BorderStroke(1.dp, scheme.outlineVariant),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(content.secondary, style = MaterialTheme.typography.titleSmall, color = scheme.primary, maxLines = 1)
-                }
+        Row(modifier = Modifier.fillMaxWidth().height(56.dp).padding(start = 20.dp, end = 12.dp)) {
+            Text(
+                content.title,
+                style = MaterialTheme.typography.titleLarge.fullLine(),
+                modifier = Modifier.weight(1f).padding(top = 18.dp).semantics { heading() },
+            )
+            IconButton(onClick = actions.onSheetDismiss, modifier = Modifier.align(Alignment.CenterVertically)) {
+                Icon(
+                    HyuabotIcons.Close,
+                    contentDescription = stringResource(R.string.reading_room_sheet_close),
+                    tint = scheme.onSurfaceVariant,
+                )
             }
-            MorphingSurface(
-                onClick = actions.onSheetPrimary,
-                radius = 24.dp,
-                pressedRadius = 12.dp,
-                color = scheme.primary,
-                contentColor = scheme.onPrimary,
-                modifier = Modifier.weight(1f).height(RoomDimens.Touch),
+        }
+        Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 34.dp)) {
+            Text(
+                content.body,
+                style = MaterialTheme.typography.bodyMedium.copy(lineBreak = phrase),
+                color = scheme.onSurfaceVariant,
+            )
+            Column(
+                modifier = Modifier
+                    .padding(top = 16.dp)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(RoomDimens.CardRadius))
+                    .background(LocalHyuabotColors.current.sheetCard),
             ) {
-                Row(
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                content.steps.forEachIndexed { index, text -> SheetStepRow(index + 1, text, divider = index > 0) }
+            }
+            Row(modifier = Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = actions.onSheetSecondary,
+                    modifier = Modifier.weight(1f).heightIn(min = RoomDimens.Touch),
+                    shape = CircleShape,
+                    border = BorderStroke(1.dp, scheme.outline),
                 ) {
-                    if (content.external) Icon(HyuabotIcons.OpenInNew, null, modifier = Modifier.size(18.dp))
-                    Text(content.primary, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                    Text(content.secondary, style = MaterialTheme.typography.titleSmall.fullLine(), maxLines = 1)
+                }
+                FilledTonalButton(
+                    onClick = actions.onSheetPrimary,
+                    modifier = Modifier.weight(1f).heightIn(min = RoomDimens.Touch),
+                    shape = CircleShape,
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = scheme.primaryContainer,
+                        contentColor = scheme.onPrimaryContainer,
+                    ),
+                ) {
+                    if (content.external) {
+                        Icon(HyuabotIcons.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
+                    }
+                    Text(
+                        content.primary,
+                        style = MaterialTheme.typography.titleSmall.fullLine(),
+                        maxLines = 1,
+                        modifier = Modifier.padding(start = if (content.external) 8.dp else 0.dp),
+                    )
                 }
             }
         }
@@ -701,7 +855,6 @@ private fun PermissionSheet(sheet: ReadingRoomSheet, state: ReadingRoomUiState, 
 }
 
 private data class SheetContent(
-    val icon: ImageVector,
     val title: String,
     val body: String,
     val steps: List<String>,
@@ -710,28 +863,31 @@ private data class SheetContent(
     val external: Boolean,
 )
 
-/** 단계 행 56 · 번호 원 24 · 간격 16. */
+/** 단계 행: 최소 56 · 번호 원 24(brandTint) · 간격 16 · 구분선 1dp outlineVariant. */
 @Composable
-private fun SheetStepRow(number: Int, text: String, shape: Shape) {
+private fun SheetStepRow(number: Int, text: String, divider: Boolean) {
     val scheme = MaterialTheme.colorScheme
-    Surface(shape = shape, color = scheme.surfaceContainerLowest, modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+    val separator = scheme.outlineVariant
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .drawBehind { if (divider) drawRect(separator, size = Size(size.width, 1.dp.toPx())) }
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Box(
+            modifier = Modifier.size(24.dp).clip(CircleShape).background(LocalHyuabotColors.current.brandTint),
+            contentAlignment = Alignment.Center,
         ) {
-            Box(
-                modifier = Modifier.size(24.dp).clip(CircleShape).background(scheme.primaryContainer),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(number.toString(), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = scheme.onPrimaryContainer)
-            }
-            Text(
-                text,
-                style = MaterialTheme.typography.bodyMedium.copy(lineBreak = LineBreak.Paragraph.copy(wordBreak = LineBreak.WordBreak.Phrase)),
-                modifier = Modifier.weight(1f),
-            )
+            Text(number.toString(), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = scheme.primary)
         }
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium.copy(lineBreak = LineBreak.Paragraph.copy(wordBreak = LineBreak.WordBreak.Phrase)),
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
@@ -761,14 +917,16 @@ private fun levelNameRes(level: SeatLevel): Int = when (level) {
     SeatLevel.Full -> R.string.reading_room_level_full
 }
 
-/** (글자·표시기 색, 태그 배경색). 주간·야간 모두 글자 대비 4.5:1 이상. */
+/** 좌석 수 글자 · 점유 막대 색 (surface 위 4.5:1 이상). 색만으로 전하지 않도록 행 설명에 혼잡도 이름을 넣는다. */
 @Composable
-private fun levelColors(level: SeatLevel): Pair<Color, Color> = when (level) {
-    SeatLevel.Good -> colorResource(R.color.reading_room_good) to colorResource(R.color.reading_room_good_fill)
-    SeatLevel.Mid -> colorResource(R.color.reading_room_mid) to colorResource(R.color.reading_room_mid_fill)
-    SeatLevel.Busy -> colorResource(R.color.reading_room_busy) to colorResource(R.color.reading_room_busy_fill)
-    SeatLevel.Full -> colorResource(R.color.reading_room_full) to colorResource(R.color.reading_room_full_fill)
-}
+private fun levelColor(level: SeatLevel): Color = colorResource(
+    when (level) {
+        SeatLevel.Good -> R.color.reading_room_good
+        SeatLevel.Mid -> R.color.reading_room_mid
+        SeatLevel.Busy -> R.color.reading_room_busy
+        SeatLevel.Full -> R.color.reading_room_full
+    },
+)
 
 @Composable
 private fun messageText(message: ReadingRoomMessage, state: ReadingRoomUiState): String {
@@ -786,4 +944,48 @@ private fun messageText(message: ReadingRoomMessage, state: ReadingRoomUiState):
         ReadingRoomMessage.AlarmCancelled -> context.getString(R.string.reading_room_snack_alarm_cancelled)
         ReadingRoomMessage.PermissionDenied -> context.getString(R.string.reading_room_noti_denied)
     }
+}
+
+// ───────────────────────── 아이콘 (보드 SVG 24 격자 선 아이콘) ─────────────────────────
+
+private object RoomIcons {
+    private fun line(name: String, width: Float, vararg paths: Pair<String, Boolean>): ImageVector =
+        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
+            paths.forEach { (data, filled) ->
+                addPath(
+                    pathData = addPathNodes(data),
+                    fill = if (filled) SolidColor(Color.Black) else null,
+                    stroke = SolidColor(Color.Black),
+                    strokeLineWidth = width,
+                    strokeLineCap = StrokeCap.Round,
+                    strokeLineJoin = StrokeJoin.Round,
+                )
+            }
+        }.build()
+
+    val Back = line("RoomBack", 2f, "M19 12H5" to false, "M12 19 5 12 12 5" to false)
+    val Timer = line("RoomTimer", 2.2f, "M20 13a8 8 0 1 1 -16 0 8 8 0 0 1 16 0" to false, "M12 9v4l2.5 2.5M9 2h6" to false)
+    val Bell = line(
+        "RoomBell",
+        2.2f,
+        "M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" to false,
+        "M10.3 21a1.94 1.94 0 0 0 3.4 0" to false,
+    )
+    val BellFilled = line(
+        "RoomBellFilled",
+        2.2f,
+        "M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" to true,
+        "M10.3 21a1.94 1.94 0 0 0 3.4 0" to true,
+    )
+    val WifiOff = line(
+        "RoomWifiOff",
+        1.75f,
+        "M12 20h.01" to false,
+        "M8.5 16.43a5 5 0 0 1 7 0" to false,
+        "M5 12.86a10 10 0 0 1 5.17-2.69" to false,
+        "M19 12.86a10 10 0 0 0-2.01-1.52" to false,
+        "M2 8.82a15 15 0 0 1 4.18-2.65" to false,
+        "M22 8.82a15 15 0 0 0-11.29-3.76" to false,
+        "m2 2 20 20" to false,
+    )
 }

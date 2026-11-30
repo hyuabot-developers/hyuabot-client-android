@@ -1,0 +1,539 @@
+package app.kobuggi.hyuabot.ui.map
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.BottomSheetScaffold
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberBottomSheetScaffoldState
+import androidx.compose.material3.rememberStandardBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import app.kobuggi.hyuabot.R
+
+/** 코치마크가 가리키는 자리: 시트 위 검색 바, 검색 바와 시트 사이의 지도. */
+enum class MapAnchor { Search, Map }
+
+/** 지도 화면이 밖으로 알리는 동작. 화면 이동은 [onBack]뿐이고 NavController는 쓰지 않는다. */
+data class MapActions(
+    val onBack: () -> Unit = {},
+    val onRecenter: () -> Unit = {},
+    val onSearchFocus: () -> Unit = {},
+    val onQueryChange: (String) -> Unit = {},
+    val onCancelSearch: () -> Unit = {},
+    val onClearQuery: () -> Unit = {},
+    val onRetrySearch: () -> Unit = {},
+    val onSelectBuilding: (MapBuilding) -> Unit = {},
+    val onSelectResult: (RoomItem) -> Unit = {},
+    val onDeselect: () -> Unit = {},
+    val onShowAll: () -> Unit = {},
+    val onOpenGuide: () -> Unit = {},
+    val onCloseGuide: () -> Unit = {},
+    val onListExpanded: (Boolean) -> Unit = {},
+    val onAnchor: (MapAnchor, Rect) -> Unit = { _, _ -> },
+)
+
+private val AppBarRow = 64.dp
+private val SheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+
+/**
+ * 캠퍼스 지도 화면. 전체 화면 지도 위에 앱 바와 검색 바를 맨 위에 담은 하단 시트를 얹는다.
+ * [map]은 지도 자리: 앱 바와 시트가 가리는 만큼(dp)을 받는다. 미리보기·테스트에서는 비워 둔다.
+ * [statusBarInset]은 앱 바 위쪽에 더할 상태 표시줄 높이이고, 기본값은 실제 인셋이다.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CampusMapScreen(
+    state: MapUiState,
+    actions: MapActions,
+    modifier: Modifier = Modifier,
+    statusBarInset: Dp = WindowInsets.statusBars.asPaddingValues().calculateTopPadding(),
+    map: @Composable (topPaddingDp: Float, bottomPaddingDp: Float) -> Unit = { _, _ -> },
+) {
+    val scheme = MaterialTheme.colorScheme
+    val appBarHeight = statusBarInset + AppBarRow
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+    val density = LocalDensity.current
+    val searching = state.mode == MapMode.Searching
+    val selection = state.mode == MapMode.Building || state.mode == MapMode.Result
+
+    val target = when {
+        searching -> SheetValue.Expanded
+        state.mode == MapMode.Browse && state.listExpanded -> SheetValue.Expanded
+        else -> SheetValue.PartiallyExpanded
+    }
+    val sheetState = rememberStandardBottomSheetState(initialValue = target, skipHiddenState = true)
+    val scaffoldState = rememberBottomSheetScaffoldState(bottomSheetState = sheetState)
+    val currentMode by rememberUpdatedState(state.mode)
+    val currentOnListExpanded by rememberUpdatedState(actions.onListExpanded)
+    LaunchedEffect(target) {
+        if (target == SheetValue.Expanded) sheetState.expand() else sheetState.partialExpand()
+    }
+    LaunchedEffect(sheetState) {
+        snapshotFlow { sheetState.currentValue }.collect { value ->
+            if (currentMode == MapMode.Browse) currentOnListExpanded(value == SheetValue.Expanded)
+        }
+    }
+    LaunchedEffect(state.mode) {
+        if (state.mode != MapMode.Searching) {
+            keyboard?.hide()
+            focusManager.clearFocus()
+        }
+    }
+    BackHandler(enabled = state.mode != MapMode.Browse) {
+        when (state.mode) {
+            MapMode.Searching -> actions.onCancelSearch()
+            MapMode.Result -> actions.onShowAll()
+            else -> actions.onDeselect()
+        }
+    }
+
+    var selectionHeightPx by remember { mutableIntStateOf(0) }
+    val collapsed = MapLogic.COLLAPSED_SHEET_DP.dp
+    val selectionHeight = with(density) { selectionHeightPx.toDp() }
+    val peek by animateDpAsState(if (selection && selectionHeightPx > 0) selectionHeight else collapsed, label = "peek")
+    var barBottomPx by remember { mutableFloatStateOf(0f) }
+    var sheetBounds by remember { mutableStateOf<Rect?>(null) }
+    LaunchedEffect(barBottomPx, sheetBounds) {
+        val sheet = sheetBounds ?: return@LaunchedEffect
+        if (barBottomPx > 0f && sheet.top > barBottomPx) {
+            actions.onAnchor(MapAnchor.Map, Rect(sheet.left, barBottomPx, sheet.right, sheet.top))
+        }
+    }
+
+    BoxWithConstraints(modifier = modifier.fillMaxSize().background(scheme.surface)) {
+        val expandedHeight = MapLogic.expandedSheetHeight(maxHeight.value, appBarHeight.value).dp
+        BottomSheetScaffold(
+            scaffoldState = scaffoldState,
+            sheetPeekHeight = peek,
+            sheetShape = SheetShape,
+            sheetContainerColor = scheme.surfaceContainer,
+            sheetContentColor = scheme.onSurface,
+            sheetShadowElevation = 12.dp,
+            sheetTonalElevation = 0.dp,
+            sheetDragHandle = null,
+            sheetSwipeEnabled = !selection && !searching,
+            containerColor = scheme.surface,
+            sheetContent = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(if (selection) Modifier.onSizeChanged { selectionHeightPx = it.height } else Modifier.height(expandedHeight))
+                        .onGloballyPositioned { sheetBounds = it.boundsInRoot() },
+                ) {
+                    SheetHandle(
+                        expanded = sheetState.currentValue == SheetValue.Expanded || searching,
+                        enabled = !selection,
+                        onClick = { if (searching) actions.onCancelSearch() else actions.onListExpanded(!state.listExpanded) },
+                    )
+                    SearchRow(state, actions, onBounds = { actions.onAnchor(MapAnchor.Search, it) })
+                    if (selection) {
+                        SelectionPanel(state, actions)
+                    } else {
+                        SheetBody(state, actions, modifier = Modifier.weight(1f))
+                    }
+                }
+            },
+        ) {
+            map((appBarHeight).value, collapsed.value)
+        }
+        MapAppBar(
+            statusBarInset = statusBarInset,
+            onBack = actions.onBack,
+            onRecenter = actions.onRecenter,
+            modifier = Modifier.onGloballyPositioned { barBottomPx = it.boundsInRoot().bottom },
+        )
+    }
+
+    val guideUrl = MapLogic.guideUrl(state.selected?.url)
+    if (state.guideOpen && guideUrl != null) {
+        BuildingGuideSheet(title = rememberTranslated(state.selected?.name.orEmpty()), url = guideUrl, onClose = actions.onCloseGuide)
+    }
+}
+
+// ───────────────────────── 앱 바 ─────────────────────────
+
+/** 접힌 모양 고정 앱 바: 상태 표시줄 + 줄 64 · surfaceContainer 단색. 오른쪽 버튼은 내 위치로 이동한다. */
+@Composable
+private fun MapAppBar(statusBarInset: Dp, onBack: () -> Unit, onRecenter: () -> Unit, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val centerLabel = stringResource(R.string.map_my_location)
+    Surface(modifier = modifier.fillMaxWidth(), color = scheme.surfaceContainer, contentColor = scheme.onSurface) {
+        Column {
+            Box(modifier = Modifier.fillMaxWidth().height(statusBarInset))
+            Row(
+                modifier = Modifier.fillMaxWidth().height(AppBarRow).padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+                    Icon(MapIcons.Back, contentDescription = stringResource(R.string.map_back), modifier = Modifier.size(24.dp))
+                }
+                Text(
+                    stringResource(R.string.menu_map),
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).semantics { heading() },
+                )
+                IconButton(onClick = onRecenter, modifier = Modifier.size(48.dp)) {
+                    Icon(MapIcons.MyLocation, contentDescription = centerLabel, tint = scheme.primary, modifier = Modifier.size(24.dp))
+                }
+            }
+        }
+    }
+}
+
+// ───────────────────────── 시트: 핸들 · 검색 바 ─────────────────────────
+
+/** 보이는 핸들은 32×4, 누르는 곳은 64×48. 탭하면 작은 ↔ 큰 단계. */
+@Composable
+private fun SheetHandle(expanded: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val label = stringResource(if (expanded) R.string.map_sheet_collapse else R.string.map_sheet_expand)
+    Box(modifier = Modifier.fillMaxWidth().height(44.dp), contentAlignment = Alignment.TopCenter) {
+        Box(
+            modifier = Modifier
+                .size(width = 64.dp, height = 48.dp)
+                .then(
+                    if (enabled) {
+                        Modifier.clickable(role = Role.Button, onClickLabel = label, onClick = onClick).semantics { contentDescription = label }
+                    } else {
+                        Modifier
+                    },
+                ),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Box(
+                modifier = Modifier
+                    .padding(top = 16.dp)
+                    .size(width = 32.dp, height = 4.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(MaterialTheme.colorScheme.outline),
+            )
+        }
+    }
+}
+
+/** 검색 바 줄: 검색 바(56 · r28) + 검색 중에만 '취소'. 좌우 20 · 아래 8. */
+@Composable
+private fun SearchRow(state: MapUiState, actions: MapActions, onBounds: (Rect) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+    val searching = state.mode == MapMode.Searching
+    var text by remember { mutableStateOf(state.query) }
+    LaunchedEffect(state.query) { if (text != state.query) text = state.query }
+    val label = stringResource(R.string.map_search_label)
+    val focusRequester = remember { FocusRequester() }
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = 56.dp)
+                .clip(RoundedCornerShape(28.dp))
+                .background(scheme.surfaceContainerHigh)
+                .onGloballyPositioned { onBounds(it.boundsInRoot()) }
+                .padding(start = 16.dp, end = if (text.isNotEmpty() || (state.loadingBuildings && !searching)) 4.dp else 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Icon(MapIcons.Search, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
+            BasicTextField(
+                value = text,
+                onValueChange = {
+                    text = it
+                    actions.onQueryChange(it)
+                },
+                modifier = Modifier
+                    .weight(1f)
+                    .focusRequester(focusRequester)
+                    .onFocusChanged { if (it.isFocused) actions.onSearchFocus() }
+                    .semantics { contentDescription = label },
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = scheme.onSurface),
+                cursorBrush = SolidColor(scheme.primary),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = {
+                    keyboard?.hide()
+                    focusManager.clearFocus()
+                }),
+                decorationBox = { inner ->
+                    Box(contentAlignment = Alignment.CenterStart) {
+                        if (text.isEmpty()) {
+                            Text(
+                                stringResource(R.string.map_search_placeholder),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = scheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        inner()
+                    }
+                },
+            )
+            when {
+                text.isNotEmpty() -> IconButton(onClick = actions.onClearQuery, modifier = Modifier.size(48.dp)) {
+                    ClearGlyph(
+                        fill = scheme.onSurfaceVariant,
+                        cross = scheme.background,
+                        description = stringResource(R.string.map_search_clear),
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                state.loadingBuildings && !searching -> {
+                    val loading = stringResource(R.string.map_search_loading_a11y)
+                    Box(modifier = Modifier.size(48.dp).semantics { contentDescription = loading }, contentAlignment = Alignment.Center) {
+                        MapSpinner(color = scheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                    }
+                }
+                else -> Unit
+            }
+        }
+        if (searching) {
+            TextButton(
+                onClick = {
+                    keyboard?.hide()
+                    focusManager.clearFocus()
+                    actions.onCancelSearch()
+                },
+                modifier = Modifier.negativeMargin(end = 12.dp).heightIn(min = 40.dp),
+                shape = RoundedCornerShape(20.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp),
+            ) {
+                Text(stringResource(R.string.map_cancel), style = MaterialTheme.typography.labelLarge, color = scheme.primary, maxLines = 1)
+            }
+        }
+    }
+}
+
+// ───────────────────────── 시트 본문 ─────────────────────────
+
+@Composable
+private fun SheetBody(state: MapUiState, actions: MapActions, modifier: Modifier = Modifier) {
+    val bottom = maxOf(34.dp, WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
+    val contentPadding = PaddingValues(bottom = bottom)
+    if (state.mode == MapMode.Searching) {
+        SearchBody(state, actions, modifier, contentPadding)
+    } else {
+        BuildingList(state, actions, modifier, contentPadding)
+    }
+}
+
+/** 지도에 보이는 건물 목록. 마커의 TalkBack 대체 경로이므로 목록만으로 건물을 고를 수 있다. */
+@Composable
+private fun BuildingList(state: MapUiState, actions: MapActions, modifier: Modifier, contentPadding: PaddingValues) {
+    val selectedName = state.selected?.name
+    LazyColumn(modifier = modifier.fillMaxWidth(), contentPadding = contentPadding) {
+        item(key = "header") { MapSectionHeader(stringResource(R.string.map_list_title), state.buildings.size) }
+        items(state.buildings, key = { it.name }) { building ->
+            val index = state.buildings.indexOf(building)
+            val on = building.name == selectedName
+            val previousOn = index > 0 && state.buildings[index - 1].name == selectedName
+            val name = rememberTranslated(building.name)
+            MapRow(
+                title = name,
+                icon = MapIcons.Building,
+                description = if (on) stringResource(R.string.map_row_selected, name) else name,
+                selected = on,
+                divider = index > 0 && !on && !previousOn,
+                onClick = { actions.onSelectBuilding(building) },
+            )
+        }
+    }
+}
+
+/** 검색 중 본문: 빈 검색어는 빈 패널, 불러오는 중은 스켈레톤, 실패·없음은 안내, 있으면 건물·강의실 섹션. */
+@Composable
+private fun SearchBody(state: MapUiState, actions: MapActions, modifier: Modifier, contentPadding: PaddingValues) {
+    val keyboard = LocalSoftwareKeyboardController.current
+    val imeBottom = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
+    val padding = PaddingValues(bottom = maxOf(contentPadding.calculateBottomPadding(), imeBottom))
+    // 결과를 스크롤하기 시작하면 키보드를 내려 결과가 가려지지 않게 한다.
+    val dismissKeyboard = remember(keyboard) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (available.y != 0f) keyboard?.hide()
+                return Offset.Zero
+            }
+        }
+    }
+    LazyColumn(modifier = modifier.fillMaxWidth().nestedScroll(dismissKeyboard), contentPadding = padding) {
+        if (!MapLogic.isSearchVisible(state.query)) return@LazyColumn
+        when (val search = state.search) {
+            MapSearchState.Idle -> Unit
+            MapSearchState.Loading -> item(key = "skeleton") { MapSearchSkeleton() }
+            MapSearchState.Failed -> item(key = "failed") {
+                MapMessageBlock(
+                    icon = MapIcons.WifiOff,
+                    title = stringResource(R.string.map_search_failed_title),
+                    body = stringResource(R.string.map_search_failed_body),
+                    actionLabel = stringResource(R.string.map_search_failed_action),
+                    onAction = actions.onRetrySearch,
+                )
+            }
+            is MapSearchState.Done -> {
+                val results = search.results
+                if (results.isEmpty) {
+                    item(key = "empty") {
+                        MapMessageBlock(
+                            icon = MapIcons.SearchLarge,
+                            title = stringResource(R.string.map_empty_title),
+                            body = stringResource(R.string.map_empty_body, state.query.trim()),
+                            actionLabel = stringResource(R.string.map_search_clear),
+                            onAction = actions.onClearQuery,
+                        )
+                    }
+                } else {
+                    resultSections(results, actions)
+                }
+            }
+        }
+    }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.resultSections(results: MapSearchResults, actions: MapActions) {
+    item(key = "summary") {
+        val summary = stringResource(R.string.map_results_summary, results.buildings.size, results.rooms.size)
+        Box(modifier = Modifier.size(1.dp).semantics { liveRegion = LiveRegionMode.Polite; contentDescription = summary })
+    }
+    if (results.buildings.isNotEmpty()) {
+        item(key = "h-buildings") { MapSectionHeader(stringResource(R.string.map_section_building), results.buildings.size, topPadding = 16.dp) }
+        items(results.buildings, key = { "b-${it.name}" }) { building ->
+            val name = rememberTranslated(building.name)
+            MapRow(
+                title = name,
+                icon = MapIcons.Building,
+                description = stringResource(R.string.map_result_building_a11y, name),
+                divider = results.buildings.first() != building,
+                onClick = { actions.onSelectBuilding(building) },
+            )
+        }
+    }
+    if (results.rooms.isNotEmpty()) {
+        item(key = "h-rooms") { MapSectionHeader(stringResource(R.string.map_section_room), results.rooms.size, topPadding = 16.dp) }
+        items(results.rooms, key = { "r-${it.building}-${it.number}-${it.name}" }) { room ->
+            val title = roomTitleText(room)
+            val building = rememberTranslated(room.building)
+            MapRow(
+                title = title,
+                subtitle = building,
+                icon = MapIcons.Door,
+                description = stringResource(R.string.map_result_room_a11y, "$building $title"),
+                divider = results.rooms.first() != room,
+                onClick = { actions.onSelectResult(room) },
+            )
+        }
+    }
+}
+
+// ───────────────────────── 시트: 선택 블록 ─────────────────────────
+
+/** 건물·결과를 골랐을 때: 목록은 숨기고 시트 높이는 내용 높이다 (위 8 · 좌우 20 · 아래 34). */
+@Composable
+private fun SelectionPanel(state: MapUiState, actions: MapActions) {
+    val bottom = maxOf(34.dp, WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
+    val modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = bottom)
+    val result = state.result
+    val guideEnabled = MapLogic.guideUrl(state.selected?.url) != null
+    if (state.mode == MapMode.Result && result != null) {
+        MapSelectionBlock(
+            title = roomTitleText(result),
+            caption = rememberTranslated(result.building),
+            icon = MapIcons.Door,
+            closeDescription = stringResource(R.string.map_show_all),
+            guideEnabled = guideEnabled,
+            showAllButton = true,
+            onClose = actions.onShowAll,
+            onShowAll = actions.onShowAll,
+            onGuide = actions.onOpenGuide,
+            modifier = modifier,
+        )
+    } else {
+        MapSelectionBlock(
+            title = rememberTranslated(state.selected?.name.orEmpty()),
+            caption = null,
+            icon = MapIcons.Building,
+            closeDescription = stringResource(R.string.map_deselect),
+            guideEnabled = guideEnabled,
+            showAllButton = false,
+            onClose = actions.onDeselect,
+            onShowAll = actions.onShowAll,
+            onGuide = actions.onOpenGuide,
+            modifier = modifier,
+        )
+    }
+}

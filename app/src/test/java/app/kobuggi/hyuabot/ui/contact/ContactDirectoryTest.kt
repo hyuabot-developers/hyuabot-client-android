@@ -55,6 +55,12 @@ class ContactDirectoryTest {
     }
 
     @Test
+    fun dialNumberKeepsDigitsAndPlusOnly() {
+        assertEquals("0314004215", ContactDirectory.dialNumber("031-400-4215"))
+        assertEquals("+82314004215", ContactDirectory.dialNumber("+82 (31) 400-4215"))
+    }
+
+    @Test
     fun highlightCoversTitleOnly() {
         assertEquals(0..2, ContactDirectory.titleMatch("LMS(학습관리시스템)", "lms"))
         assertNull(ContactDirectory.titleMatch("미디어", "lms"))
