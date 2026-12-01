@@ -37,8 +37,6 @@ internal interface CoachmarkEntryPoint {
     fun userPreferencesRepository(): UserPreferencesRepository
 }
 
-private const val OVERLAY_TAG = "coachmark_overlay"
-
 /**
  * Invisible Views that mirror Compose bounds so the View-based coachmark overlay has something to point at.
  * Put [CoachmarkAnchorLayer] in the screen and forward the Compose bounds with [place].
@@ -95,6 +93,9 @@ fun ShowCoachmarkOnce(
     val owner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val latestSteps = rememberUpdatedState(steps)
+    // Only remove the overlay this screen created: during a tab switch the previous screen is disposed
+    // after the next one has already shown its own overlay, and a tag lookup would delete that one.
+    val ownOverlay = remember { arrayOfNulls<View>(1) }
     val repository = remember(context) {
         EntryPointAccessors.fromApplication(context.applicationContext, CoachmarkEntryPoint::class.java).userPreferencesRepository()
     }
@@ -105,14 +106,14 @@ fun ShowCoachmarkOnce(
         if (delayMillis > 0) delay(delayMillis)
         withFrameNanos { }
         val activity = context.findActivity() ?: return@LaunchedEffect
-        CoachmarkController.show(activity, latestSteps.value(), owner) {
+        ownOverlay[0] = CoachmarkController.show(activity, latestSteps.value(), owner) {
             scope.launch { repository.markCoachmarkSeen(key) }
         }
     }
     DisposableEffect(context) {
         onDispose {
-            val root = context.findActivity()?.findViewById<ViewGroup>(android.R.id.content)
-            root?.findViewWithTag<View>(OVERLAY_TAG)?.let { root.removeView(it) }
+            ownOverlay[0]?.let { (it.parent as? ViewGroup)?.removeView(it) }
+            ownOverlay[0] = null
         }
     }
 }
