@@ -138,7 +138,7 @@ internal fun ShuttleTimetableFilterSheet(
                                     Text(
                                         option.displayName(),
                                         style = MaterialTheme.typography.labelLarge,
-                                        maxLines = if (large) 2 else 1,
+                                        maxLines = 2,
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.fillMaxWidth(),
                                         textAlign = TextAlign.Center,

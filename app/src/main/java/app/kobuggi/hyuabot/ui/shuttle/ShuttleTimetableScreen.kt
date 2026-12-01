@@ -56,6 +56,7 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -385,16 +386,17 @@ private fun DayLabel(text: String, count: Int?, selected: Boolean) {
         Text(
             text,
             style = tnum(MaterialTheme.typography.labelLarge),
-            maxLines = if (isLargeFont()) 2 else 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
+            maxLines = 1,
+            softWrap = false,
         )
         if (count != null) {
             Text(
                 if (count == 0) stringResource(R.string.shuttle_c_tt_count_none) else stringResource(R.string.shuttle_c_tt_count, count),
                 style = tnum(MaterialTheme.typography.labelMedium),
                 color = LocalContentColor.current.copy(alpha = if (selected) 1f else 0.8f),
-                maxLines = 1,
+                maxLines = 2,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f, fill = false),
             )
         }
     }

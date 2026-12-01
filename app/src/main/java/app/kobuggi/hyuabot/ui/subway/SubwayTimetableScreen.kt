@@ -277,7 +277,7 @@ private fun TimetableCellBox(cell: SubwayTimetableCell, merged: Boolean, modifie
         modifier = modifier
             .heightIn(min = 52.dp)
             .then(surface)
-            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .padding(horizontal = 6.dp, vertical = 6.dp)
             .semantics(mergeDescendants = true) { contentDescription = description },
         verticalArrangement = Arrangement.Center,
     ) {
