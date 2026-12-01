@@ -16,13 +16,6 @@ internal val SubwayCardRadius = 16.dp
 internal val SubwayTouch = 48.dp
 internal const val SUBWAY_TNUM = "tnum"
 
-/** fontScale이 이 값 이상이면 큰 글자 배치로 바꾼다(DevRules). */
-internal const val SUBWAY_LARGE_FONT_SCALE = 1.3f
-
-@Composable
-@ReadOnlyComposable
-internal fun isLargeFont(): Boolean = LocalConfiguration.current.fontScale >= SUBWAY_LARGE_FONT_SCALE
-
 internal object SubwayColors {
     /** 글자가 없는 곳만: 환승 레일 선 · 점, 환승역 아이콘. */
     val Line4 = Color(0xFF00A4E3)

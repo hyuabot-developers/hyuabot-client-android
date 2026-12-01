@@ -1,5 +1,7 @@
 package app.kobuggi.hyuabot.ui.bus
 
+import app.kobuggi.hyuabot.ui.common.compose.TimetableDayLabel
+import app.kobuggi.hyuabot.ui.common.compose.isLargeFont
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -142,7 +144,11 @@ fun BusTimetableScreen(
                             stringResource(R.string.bus_timetable_day_a11y, stringResource(tab.labelRes()), count)
                         }
                     },
-                    label = { tab, text -> DayLabel(text, if (ready == null) null else counts[tab] ?: 0, tab == day) },
+                    label = { tab, text -> TimetableDayLabel(
+                        text,
+                        ready?.let { (counts[tab] ?: 0).let { n -> if (n == 0) stringResource(R.string.bus_timetable_count_none) else stringResource(R.string.bus_timetable_count, n) } },
+                        tab == day,
+                    ) },
                     tone = segmentTone,
                 )
             }
@@ -221,29 +227,6 @@ private fun BusTimetableDay.labelRes(): Int = when (this) {
     BusTimetableDay.Saturday -> R.string.bus_timetable_saturday
     BusTimetableDay.Sunday -> R.string.bus_timetable_sunday
     BusTimetableDay.Weekends -> R.string.bus_timetable_weekends
-}
-
-/** 요일 칸 라벨: '평일' 14/20 B + 6 + '36회' 12/16 Regular. 0회는 '없음'. */
-@Composable
-private fun DayLabel(text: String, count: Int?, selected: Boolean) {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text,
-            style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = BUS_TNUM),
-            maxLines = 1,
-            softWrap = false,
-        )
-        if (count != null) {
-            Text(
-                if (count == 0) stringResource(R.string.bus_timetable_count_none) else stringResource(R.string.bus_timetable_count, count),
-                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = BUS_TNUM),
-                color = LocalContentColor.current.copy(alpha = if (selected) 1f else 0.8f),
-                maxLines = 2,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-        }
-    }
 }
 
 /** 노선 필터 칩: '전체' + '%s번'. 연락처 화면과 같은 칩(높이 32 · 터치 44 · 테두리 없음 · 가로 스크롤). */

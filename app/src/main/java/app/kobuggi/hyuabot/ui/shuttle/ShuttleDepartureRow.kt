@@ -1,5 +1,6 @@
 package app.kobuggi.hyuabot.ui.shuttle
 
+import app.kobuggi.hyuabot.ui.common.compose.isLargeFont
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -67,7 +68,6 @@ import androidx.compose.ui.unit.dp
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.ui.bus.BusRowDivider
 import app.kobuggi.hyuabot.ui.bus.clock
-import app.kobuggi.hyuabot.ui.bus.isLargeFont
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
 import app.kobuggi.hyuabot.ui.common.compose.animationsEnabled

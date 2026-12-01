@@ -1,5 +1,6 @@
 package app.kobuggi.hyuabot.ui.subway
 
+import app.kobuggi.hyuabot.ui.common.compose.isLargeFont
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background

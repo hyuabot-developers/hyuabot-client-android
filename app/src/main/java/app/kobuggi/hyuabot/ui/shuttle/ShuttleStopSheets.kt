@@ -1,5 +1,6 @@
 package app.kobuggi.hyuabot.ui.shuttle
 
+import app.kobuggi.hyuabot.ui.common.compose.isLargeFont
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import android.content.Context
@@ -56,7 +57,6 @@ import app.kobuggi.hyuabot.ui.bus.BusSheetCard
 import app.kobuggi.hyuabot.ui.bus.BusSheetState
 import app.kobuggi.hyuabot.ui.bus.BusErrorBlock
 import app.kobuggi.hyuabot.ui.bus.clock
-import app.kobuggi.hyuabot.ui.bus.isLargeFont
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
 import app.kobuggi.hyuabot.ui.common.compose.rememberSkeletonPulse
