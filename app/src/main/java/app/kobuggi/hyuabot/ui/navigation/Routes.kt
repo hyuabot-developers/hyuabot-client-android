@@ -20,10 +20,11 @@ import kotlinx.serialization.Serializable
 @Serializable object CampusGraph
 
 @Serializable
-data class ShuttleRoute(val stop: String = "", val to: String = "")
+data class ShuttleRoute(val stop: String = "", val to: String = "", val fixture: String = "")
 
 @Serializable
-data class ShuttleTimetableRoute(val stopID: Int = 1, val destinationID: Int = 1)
+/** [from]은 출발 정류장 ID(`dormitory_o` 등), [to]는 도착 방면 키(`STATION` · `TERMINAL` · `JUNGANG` · `CAMPUS`). */
+data class ShuttleTimetableRoute(val from: String = "dormitory_o", val to: String = "STATION", val fixture: String = "")
 
 @Serializable
 data class BusRoute(val fixture: String = "")

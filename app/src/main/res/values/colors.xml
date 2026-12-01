@@ -6,11 +6,8 @@
     <color name="hanyang_silver">#898C8E</color>
     <color name="hanyang_green">#7DB928</color>
     <color name="hanyang_orange">#F08100</color>
-    <color name="shuttle_status_badge_background">#F08100</color>
     <!-- 버스 노선 색상 -->
-    <color name="red_bus">#E60012</color>
     <color name="green_bus">#33CC99</color>
-    <color name="blue_bus">#0068B7</color>
     <!-- 지하철 노선 색상 -->
     <color name="subway_line4">#00A4E3</color>
     <color name="subway_suin">#FABE00</color>
@@ -34,14 +31,9 @@
     <color name="bottom_navigation_background">#FFFFFF</color>
     <color name="bottom_navigation_selected">#0E4A84</color>
     <color name="bottom_navigation_unselected">#000000</color>
-    <color name="plain_button_text">#0E4A84</color>
-    <color name="app_separator">#493C3C43</color>
-    <color name="app_selection_background">#E5E5EA</color>
     <color name="switch_track_on">#34C759</color>
     <color name="switch_track_off">#E9E9EA</color>
     <color name="switch_thumb">#FFFFFF</color>
-    <color name="skeleton_placeholder">#E0E0E0</color>
-    <color name="skeleton_placeholder_highlight">#F5F5F5</color>
     <!-- 캘린더 -->
     <color name="calendar_grid_line">#493C3C43</color>
     <color name="calendar_sunday">#FF3B30</color>
@@ -50,6 +42,7 @@
     <color name="cafeteria_info_button_tint">#0E4A84</color>
     <color name="cafeteria_date_background">#E9E9EA</color>
     <color name="live_activity_accent">#003C82</color>
+    <color name="live_activity_alight">#A85600</color>
     <!-- 위젯 -->
     <color name="widget_background">#FFFFFF</color>
     <color name="widget_surface">#FFFFFF</color>

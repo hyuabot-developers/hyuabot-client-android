@@ -92,8 +92,8 @@ class InquiryChatFragment @Inject constructor() : Fragment() {
                     AppNavigator.navigate(
                         R.id.shuttleTimetableFragment,
                         bundleOf(
-                            "stopID" to R.string.shuttle_tab_dormitory_out,
-                            "destinationID" to R.string.shuttle_header_bound_for_station,
+                            "from" to "dormitory_o",
+                            "to" to "STATION",
                         ),
                     )
                 },

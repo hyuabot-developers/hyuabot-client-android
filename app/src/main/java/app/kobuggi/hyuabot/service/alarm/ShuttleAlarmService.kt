@@ -9,21 +9,21 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
 import android.location.Location
+import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.IBinder
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.MainActivity
 import app.kobuggi.hyuabot.widget.ShuttleWidgetSupport
 import com.google.android.gms.location.Priority
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import kotlin.math.ceil
-import kotlin.math.max
-import kotlin.math.min
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -59,9 +59,7 @@ class ShuttleAlarmService : Service() {
         const val NOTIFICATION_ID_ONGOING = 2001
         const val NOTIFICATION_ID_ALERT = 2002
         private const val UPDATE_INTERVAL_MS = 5_000L
-        private const val CHECKPOINT_APPROACH_THRESHOLD_MS = 60_000L
         private const val ALIGHTING_ALERT_RADIUS_M = 300
-        private const val ALIGHTING_TIME_GRACE_MS = 60_000L
         private const val LOCATION_MAX_AGE_MS = 15_000L
         private const val LOCATION_TIMEOUT_MS = 3_000L
 
@@ -101,17 +99,15 @@ class ShuttleAlarmService : Service() {
             }
             ACTION_START_BOARDING -> {
                 val stopName = intent.getStringExtra(EXTRA_STOP_NAME) ?: return START_NOT_STICKY
-                val stopLat = intent.getDoubleExtra(EXTRA_STOP_LAT, 0.0)
-                val stopLng = intent.getDoubleExtra(EXTRA_STOP_LNG, 0.0)
                 val minutes = intent.getIntExtra(EXTRA_MINUTES, 0)
                 val departureTimeMillis = intent.getLongExtra(
                     EXTRA_DEPARTURE_TIME_MILLIS,
                     System.currentTimeMillis() + minutes * 60_000L
                 )
                 val alarmKey = intent.getStringExtra(EXTRA_ALARM_KEY).orEmpty()
-                val checkpointNames = intent.getStringArrayExtra(EXTRA_CHECKPOINT_NAMES) ?: emptyArray()
-                val checkpointTimes = intent.getLongArrayExtra(EXTRA_CHECKPOINT_TIMES_MILLIS) ?: LongArray(0)
-                startBoardingAlert(alarmKey, stopName, stopLat, stopLng, departureTimeMillis, checkpointNames, checkpointTimes)
+                // 하차 정류장 도착 시각은 선택(없으면 보조 문구에서 생략). 하차 알림과 같은 엑스트라를 쓴다.
+                val arrivalTimeMillis = intent.getLongExtra(EXTRA_DEST_ARRIVAL_TIME_MILLIS, 0L)
+                startBoardingAlert(alarmKey, stopName, departureTimeMillis, arrivalTimeMillis)
             }
             ACTION_START_ALIGHTING -> {
                 val destName = intent.getStringExtra(EXTRA_DEST_STOP_NAME) ?: return START_NOT_STICKY
@@ -131,55 +127,49 @@ class ShuttleAlarmService : Service() {
         return START_STICKY
     }
 
-    @SuppressLint("MissingPermission")
+    private class LiveSession(
+        val kind: ShuttleLiveKind,
+        /** 승차 알림은 승차 정류장, 하차 알림은 하차 정류장. */
+        val stopName: String,
+        /** 출발(승차) 또는 도착(하차) 시각. */
+        val targetMillis: Long,
+        /** 승차 알림에서 보조 문구에 쓰는 하차 정류장 도착 시각. 없으면 0. */
+        val arrivalMillis: Long,
+        val checkpointNames: List<String>,
+        val checkpointTimes: LongArray,
+        val cancelPi: PendingIntent,
+        val openPi: PendingIntent,
+    )
+
     private fun startBoardingAlert(
         alarmKey: String,
         stopName: String,
-        stopLat: Double,
-        stopLng: Double,
         departureTimeMillis: Long,
-        checkpointNames: Array<String>,
-        checkpointTimes: LongArray
+        arrivalTimeMillis: Long
     ) {
-        val cancelPi = buildCancelPendingIntent()
         activeAlarmType = ActiveAlarmType.BOARDING
         activeAlarmLabel = stopName
         activeAlarmKey = alarmKey
-        val initialMinutes = remainingMinutesUntil(departureTimeMillis)
-        val totalMinutes = initialMinutes.coerceAtLeast(1)
-        val progressSegments = checkpointProgressSegments(checkpointTimes)
-        val notification = buildBoardingNotification(
-            stopName,
-            departureTimeMillis,
-            null,
-            null,
-            cancelPi,
-            boardingProgress(totalMinutes, initialMinutes, checkpointTimes),
-            progressSegments,
-            checkpointStatusText(checkpointNames, checkpointTimes)
+        val session = LiveSession(
+            ShuttleLiveKind.BOARDING, stopName, departureTimeMillis, arrivalTimeMillis,
+            emptyList(), LongArray(0), buildCancelPendingIntent(), buildOpenPendingIntent()
         )
-        startForeground(NOTIFICATION_ID_ONGOING, notification)
+        startForeground(NOTIFICATION_ID_ONGOING, buildNotification(session, buildModel(session, null)))
 
         updateJob?.cancel()
         updateJob = serviceScope.launch {
-            val stopDeadline = departureTimeMillis + UPDATE_INTERVAL_MS
-            while (isActive && System.currentTimeMillis() < stopDeadline) {
-                val remainingMinutes = remainingMinutesUntil(departureTimeMillis)
-                val progress = boardingProgress(totalMinutes, remainingMinutes, checkpointTimes)
-                val checkpointStatusText = checkpointStatusText(checkpointNames, checkpointTimes)
-                val location = getAlarmLocation()
-                if (location != null) {
-                    val result = FloatArray(2)
-                    Location.distanceBetween(location.latitude, location.longitude, stopLat, stopLng, result)
-                    val distance = result[0].toInt()
-                    val direction = bearingToDirection(result[1].toDouble())
-                    updateBoardingNotification(stopName, departureTimeMillis, distance, direction, cancelPi, progress, progressSegments, checkpointStatusText)
-                } else {
-                    updateBoardingNotification(stopName, departureTimeMillis, null, null, cancelPi, progress, progressSegments, checkpointStatusText)
+            var lastModel: ShuttleLiveModel? = null
+            var endAlertFired = false
+            while (isActive && !shuttleLiveExpired(session.kind, session.targetMillis, System.currentTimeMillis())) {
+                val now = System.currentTimeMillis()
+                if (!endAlertFired && now >= session.targetMillis) {
+                    endAlertFired = true
+                    fireEndAlert(getString(R.string.shuttle_live_status_wait), getString(R.string.shuttle_live_end_boarding))
                 }
-                if (System.currentTimeMillis() >= departureTimeMillis) {
-                    stopAlarm()
-                    return@launch
+                val model = buildModel(session, null)
+                if (model != lastModel) {
+                    lastModel = model
+                    notifyOngoing(buildNotification(session, model))
                 }
                 delay(UPDATE_INTERVAL_MS)
             }
@@ -197,47 +187,40 @@ class ShuttleAlarmService : Service() {
         checkpointNames: Array<String>,
         checkpointTimes: LongArray
     ) {
-        val cancelPi = buildCancelPendingIntent()
         activeAlarmType = ActiveAlarmType.ALIGHTING
         activeAlarmLabel = destStopName
         activeAlarmKey = alarmKey
-        val progressSegments = checkpointProgressSegments(checkpointTimes)
-        val notification = buildAlightingNotification(
-            destStopName,
-            arrivalTimeMillis,
-            null,
-            cancelPi,
-            checkpointProgress(checkpointTimes),
-            progressSegments,
-            checkpointStatusText(checkpointNames, checkpointTimes)
+        val session = LiveSession(
+            ShuttleLiveKind.ALIGHTING, destStopName, arrivalTimeMillis, arrivalTimeMillis,
+            checkpointNames.toList(), checkpointTimes, buildCancelPendingIntent(), buildOpenPendingIntent()
         )
-        startForeground(NOTIFICATION_ID_ONGOING, notification)
+        startForeground(NOTIFICATION_ID_ONGOING, buildNotification(session, buildModel(session, null)))
 
         updateJob?.cancel()
         updateJob = serviceScope.launch {
-            val timeout = arrivalTimeMillis + ALIGHTING_TIME_GRACE_MS
-            while (isActive && System.currentTimeMillis() < timeout) {
-                if (System.currentTimeMillis() >= arrivalTimeMillis) {
+            var lastModel: ShuttleLiveModel? = null
+            while (isActive && !shuttleLiveExpired(session.kind, session.targetMillis, System.currentTimeMillis())) {
+                if (System.currentTimeMillis() >= session.targetMillis) {
                     fireAlightingAlert(destStopName, null)
                     stopAlarm()
                     return@launch
                 }
-                val checkpointProgress = checkpointProgress(checkpointTimes)
-                val checkpointStatusText = checkpointStatusText(checkpointNames, checkpointTimes)
                 val location = getAlarmLocation()
+                var distance: Int? = null
                 if (location != null) {
                     val result = FloatArray(1)
                     Location.distanceBetween(location.latitude, location.longitude, destLat, destLng, result)
-                    val distance = result[0].toInt()
-                    val progress = checkpointProgress.takeIf { checkpointTimes.size >= 2 } ?: alightingProgress(distance)
+                    distance = result[0].toInt()
                     if (distance <= ALIGHTING_ALERT_RADIUS_M) {
                         fireAlightingAlert(destStopName, distance)
                         stopAlarm()
                         return@launch
                     }
-                    updateAlightingNotification(destStopName, arrivalTimeMillis, distance, cancelPi, progress, progressSegments, checkpointStatusText)
-                } else {
-                    updateAlightingNotification(destStopName, arrivalTimeMillis, null, cancelPi, checkpointProgress, progressSegments, checkpointStatusText)
+                }
+                val model = buildModel(session, distance)
+                if (model != lastModel) {
+                    lastModel = model
+                    notifyOngoing(buildNotification(session, model))
                 }
                 delay(UPDATE_INTERVAL_MS)
             }
@@ -245,11 +228,24 @@ class ShuttleAlarmService : Service() {
         }
     }
 
+    private fun buildModel(session: LiveSession, distanceM: Int?): ShuttleLiveModel = buildShuttleLiveModel(
+        session.kind, session.targetMillis, session.checkpointNames, session.checkpointTimes,
+        System.currentTimeMillis(), distanceM
+    )
+
     private fun buildCancelPendingIntent(): PendingIntent {
         val cancelIntent = Intent(this, ShuttleAlarmService::class.java).apply {
             action = ACTION_CANCEL
         }
         return PendingIntent.getService(this, 0, cancelIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    }
+
+    /** 카드 · '모든 정류장' 버튼: 셔틀 화면을 연다. */
+    private fun buildOpenPendingIntent(): PendingIntent {
+        val openIntent = Intent(Intent.ACTION_VIEW, Uri.parse("hyuabot://shuttle"), this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        return PendingIntent.getActivity(this, 1, openIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
 
     private suspend fun getAlarmLocation(): Location? {
@@ -261,242 +257,153 @@ class ShuttleAlarmService : Service() {
         )
     }
 
-    private fun updateBoardingNotification(
-        stopName: String,
-        departureTimeMillis: Long,
-        distanceM: Int?,
-        direction: String?,
-        cancelPi: PendingIntent,
-        progress: Int,
-        progressSegments: IntArray,
-        checkpointText: String?
-    ) {
+    private fun notifyOngoing(notification: Notification) {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        nm.notify(NOTIFICATION_ID_ONGOING, buildBoardingNotification(stopName, departureTimeMillis, distanceM, direction, cancelPi, progress, progressSegments, checkpointText))
+        nm.notify(NOTIFICATION_ID_ONGOING, notification)
     }
 
-    private fun updateAlightingNotification(
-        destStopName: String,
-        arrivalTimeMillis: Long,
-        distanceM: Int?,
-        cancelPi: PendingIntent,
-        progress: Int,
-        progressSegments: IntArray,
-        checkpointText: String?
-    ) {
+    private fun fireEndAlert(title: String, content: String) {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        nm.notify(NOTIFICATION_ID_ONGOING, buildAlightingNotification(destStopName, arrivalTimeMillis, distanceM, cancelPi, progress, progressSegments, checkpointText))
-    }
-
-    private fun fireAlightingAlert(destStopName: String, distanceM: Int?) {
-        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val content = if (distanceM != null) {
-            getString(R.string.shuttle_alarm_alighting_alert_content, destStopName, formatAlarmDistance(distanceM))
-        } else {
-            getString(R.string.shuttle_alarm_alighting_alert_time_content, destStopName)
-        }
-        val notification = NotificationCompat.Builder(this, getString(R.string.shuttle_alarm_channel_id))
-            .setContentTitle(getString(R.string.shuttle_alarm_alighting_alert_title))
+        val notification = NotificationCompat.Builder(this, getString(R.string.shuttle_alarm_alert_channel_id))
+            .setContentTitle(title)
             .setContentText(content)
             .setSmallIcon(R.drawable.ic_notification_shuttle)
             .setColor(ContextCompat.getColor(this, R.color.hanyang_blue))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setContentIntent(buildOpenPendingIntent())
             .setAutoCancel(true)
             .build()
         nm.notify(NOTIFICATION_ID_ALERT, notification)
     }
 
-    private fun buildBoardingNotification(
-        stopName: String,
-        departureTimeMillis: Long,
-        distanceM: Int?,
-        direction: String?,
-        cancelPi: PendingIntent,
-        progress: Int,
-        progressSegments: IntArray,
-        checkpointText: String?
-    ): Notification {
-        val title = getString(R.string.shuttle_alarm_boarding_title, stopName)
-        val departure = getString(R.string.shuttle_alarm_boarding_live_departure, formatAlarmTime(departureTimeMillis))
-        val distance = if (distanceM != null && direction != null) {
-            getString(R.string.shuttle_alarm_boarding_live_direction_distance, direction, formatAlarmDistance(distanceM))
-        } else null
-        val content = listOfNotNull(departure, distance).joinToString(" · ")
-        val shortText = departure
+    private fun fireAlightingAlert(destStopName: String, distanceM: Int?) {
+        val content = if (distanceM != null) {
+            getString(R.string.shuttle_alarm_alighting_alert_content, destStopName, formatAlarmDistance(distanceM))
+        } else {
+            getString(R.string.shuttle_live_end_alighting)
+        }
+        fireEndAlert(getString(R.string.shuttle_alarm_alighting_alert_title), content)
+    }
+
+    private fun buildNotification(session: LiveSession, model: ShuttleLiveModel): Notification {
+        val arrival = session.arrivalMillis.takeIf { it > 0 }?.let { formatAlarmTime(it) }
+        val status: String
+        val title: String
+        val text: String
+        when (model.phase) {
+            ShuttleLivePhase.WAIT -> {
+                status = getString(R.string.shuttle_live_status_wait)
+                title = getString(R.string.shuttle_live_wait_title, session.stopName, formatAlarmTime(session.targetMillis))
+                text = if (arrival != null) {
+                    getString(R.string.shuttle_live_wait_text, session.stopName, arrival)
+                } else {
+                    getString(R.string.shuttle_live_wait_text_no_arrival, session.stopName)
+                }
+            }
+            ShuttleLivePhase.RIDE -> {
+                status = getString(R.string.shuttle_live_status_ride, session.stopName)
+                title = getString(R.string.shuttle_live_ride_title, session.stopName)
+                val arrivalText = formatAlarmTime(session.targetMillis)
+                text = model.passedStopName?.let { getString(R.string.shuttle_live_ride_text, it, arrivalText) }
+                    ?: getString(R.string.shuttle_alarm_alighting_live_arrival, arrivalText)
+            }
+            ShuttleLivePhase.ALIGHT -> {
+                status = getString(R.string.shuttle_live_status_alight)
+                title = getString(R.string.shuttle_live_alight_title, model.nextStopName ?: session.stopName)
+                text = getString(R.string.shuttle_live_alight_text, formatAlarmTime(session.targetMillis))
+            }
+        }
+        val shortText = if (model.minutes <= 0) {
+            getString(R.string.shuttle_live_chip_now)
+        } else {
+            getString(R.string.shuttle_live_chip_minutes, model.minutes)
+        }
+        val colorRes = if (model.phase == ShuttleLivePhase.ALIGHT) R.color.live_activity_alight else R.color.live_activity_accent
+        val color = ContextCompat.getColor(this, colorRes)
+        val expireInMs = expireAtMillis(session) - System.currentTimeMillis()
+        val cancelLabel = getString(R.string.shuttle_live_action_off)
+        val stopsLabel = getString(R.string.shuttle_live_action_stops)
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
-            buildLiveUpdateNotification(title, content, shortText, progress, cancelPi, progressSegments, checkpointText)
+            buildLiveUpdateNotification(session, model, title, text, status, shortText, color, expireInMs, cancelLabel, stopsLabel)
         } else {
             NotificationCompat.Builder(this, getString(R.string.shuttle_alarm_channel_id))
                 .setContentTitle(title)
-                .setContentText(content)
-                .setSubText(checkpointText)
+                .setContentText(text)
+                .setSubText(status)
                 .setSmallIcon(R.drawable.ic_notification_shuttle)
-                .setColor(ContextCompat.getColor(this, R.color.live_activity_accent))
+                .setColor(color)
+                .setCategory(NotificationCompat.CATEGORY_PROGRESS)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
-                .setProgress(100, progress, false)
-                .addAction(android.R.drawable.ic_delete, getString(R.string.shuttle_alarm_cancel), cancelPi)
+                .setWhen(session.targetMillis)
+                .setUsesChronometer(true)
+                .setChronometerCountDown(true)
+                .setTimeoutAfter(expireInMs.coerceAtLeast(1))
+                .setContentIntent(session.openPi)
+                .setProgress(100, model.progress, false)
+                .addAction(android.R.drawable.ic_delete, cancelLabel, session.cancelPi)
+                .addAction(R.drawable.ic_notification_shuttle, stopsLabel, session.openPi)
                 .build()
         }
     }
 
-    private fun buildAlightingNotification(
-        destStopName: String,
-        arrivalTimeMillis: Long,
-        distanceM: Int?,
-        cancelPi: PendingIntent,
-        progress: Int,
-        progressSegments: IntArray,
-        checkpointText: String?
-    ): Notification {
-        val title = getString(R.string.shuttle_alarm_alighting_title, destStopName)
-        val arrival = getString(R.string.shuttle_alarm_alighting_live_arrival, formatAlarmTime(arrivalTimeMillis))
-        val distance = if (distanceM != null) {
-            getString(R.string.shuttle_alarm_alighting_content, formatAlarmDistance(distanceM))
-        } else {
-            getString(R.string.shuttle_alarm_alighting_tracking)
-        }
-        val content = listOf(arrival, distance).joinToString(" · ")
-        val shortText = if (distanceM != null) {
-            getString(R.string.shuttle_alarm_distance_short, formatAlarmDistance(distanceM))
-        } else {
-            getString(R.string.shuttle_alarm_tracking_short)
-        }
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
-            buildLiveUpdateNotification(title, content, shortText, progress, cancelPi, progressSegments, checkpointText)
-        } else {
-            NotificationCompat.Builder(this, getString(R.string.shuttle_alarm_channel_id))
-                .setContentTitle(title)
-                .setContentText(content)
-                .setSubText(checkpointText)
-                .setSmallIcon(R.drawable.ic_notification_shuttle)
-                .setColor(ContextCompat.getColor(this, R.color.live_activity_accent))
-                .setOngoing(true)
-                .setOnlyAlertOnce(true)
-                .setProgress(100, progress, distanceM == null)
-                .addAction(android.R.drawable.ic_delete, getString(R.string.shuttle_alarm_cancel), cancelPi)
-                .build()
-        }
+    private fun expireAtMillis(session: LiveSession): Long = session.targetMillis + when (session.kind) {
+        ShuttleLiveKind.BOARDING -> SHUTTLE_LIVE_BOARDING_GRACE_MS
+        ShuttleLiveKind.ALIGHTING -> SHUTTLE_LIVE_ALIGHTING_GRACE_MS
     }
 
+    /**
+     * Android 16(36.0)부터 ProgressStyle, 36.1부터 `setRequestPromotedOngoing` · `setShortCriticalText`.
+     * 36.0에서는 승격 요청을 엑스트라로 보내고 칩 글자는 생략한다.
+     */
     @RequiresApi(Build.VERSION_CODES.BAKLAVA)
     @SuppressLint("NewApi")
     private fun buildLiveUpdateNotification(
+        session: LiveSession,
+        model: ShuttleLiveModel,
         title: String,
-        content: String,
+        text: String,
+        status: String,
         shortText: String,
-        progress: Int,
-        cancelPi: PendingIntent,
-        progressSegments: IntArray = intArrayOf(100),
-        subText: String? = null
+        color: Int,
+        expireInMs: Long,
+        cancelLabel: String,
+        stopsLabel: String,
     ): Notification {
-        val color = ContextCompat.getColor(this, R.color.live_activity_accent)
         val style = Notification.ProgressStyle()
-        val segments = if (progressSegments.isEmpty()) intArrayOf(100) else progressSegments
-        segments.forEach { segmentLength ->
-            style.addProgressSegment(Notification.ProgressStyle.Segment(segmentLength).setColor(color))
+        model.segments.forEach { length ->
+            style.addProgressSegment(Notification.ProgressStyle.Segment(length).setColor(color))
         }
-        style.setProgress(progress.coerceIn(0, 100))
-            .setProgressStartIcon(Icon.createWithResource(this, R.drawable.ic_live_update_shuttle).setTint(color))
-            .setProgressTrackerIcon(Icon.createWithResource(this, R.drawable.ic_live_update_arrow_right).setTint(color))
-            .setStyledByProgress(true)
-        return Notification.Builder(this, getString(R.string.shuttle_alarm_channel_id))
+        model.points.forEach { position ->
+            style.addProgressPoint(Notification.ProgressStyle.Point(position).setColor(color))
+        }
+        style.setProgress(model.progress.coerceIn(0, 100)).setStyledByProgress(true)
+        if (model.progress > 0) {
+            style.setProgressTrackerIcon(Icon.createWithResource(this, R.drawable.ic_live_update_shuttle).setTint(color))
+        }
+        val builder = Notification.Builder(this, getString(R.string.shuttle_alarm_channel_id))
             .setContentTitle(title)
-            .setContentText(content)
+            .setContentText(text)
+            .setSubText(status)
             .setSmallIcon(R.drawable.ic_notification_shuttle)
             .setColor(color)
             .setCategory(Notification.CATEGORY_PROGRESS)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .setRequestPromotedOngoing(true)
-            .setSubText(subText)
-            .setShortCriticalText(shortText)
+            .setWhen(session.targetMillis)
+            .setUsesChronometer(true)
+            .setChronometerCountDown(true)
+            .setTimeoutAfter(expireInMs.coerceAtLeast(1))
+            .setContentIntent(session.openPi)
             .setStyle(style)
-            .addAction(
-                Notification.Action.Builder(
-                    Icon.createWithResource(this, android.R.drawable.ic_delete),
-                    getString(R.string.shuttle_alarm_cancel),
-                    cancelPi
-                ).build()
-            )
-            .build()
-    }
-
-    private fun boardingProgress(totalMinutes: Int, remainingMinutes: Int, checkpointTimes: LongArray): Int {
-        if (checkpointTimes.size >= 2) {
-            return checkpointProgress(checkpointTimes)
+            .addAction(Notification.Action.Builder(Icon.createWithResource(this, android.R.drawable.ic_delete), cancelLabel, session.cancelPi).build())
+            .addAction(Notification.Action.Builder(Icon.createWithResource(this, R.drawable.ic_notification_shuttle), stopsLabel, session.openPi).build())
+        if (Build.VERSION.SDK_INT_FULL >= Build.VERSION_CODES_FULL.BAKLAVA_1) {
+            builder.setRequestPromotedOngoing(true).setShortCriticalText(shortText)
+        } else {
+            builder.addExtras(Bundle().apply { putBoolean(Notification.EXTRA_REQUEST_PROMOTED_ONGOING, true) })
         }
-        if (totalMinutes <= 0) return 100
-        return (((totalMinutes - remainingMinutes).coerceAtLeast(0) * 100) / totalMinutes).coerceIn(0, 100)
-    }
-
-    private fun checkpointProgress(checkpointTimes: LongArray): Int {
-        if (checkpointTimes.size < 2) return 0
-
-        val startTimeMillis = checkpointTimes.first()
-        val endTimeMillis = checkpointTimes.last()
-        val totalDurationMillis = endTimeMillis - startTimeMillis
-        if (totalDurationMillis <= 0) return 0
-
-        val elapsedMillis = (System.currentTimeMillis() - startTimeMillis).coerceIn(0, totalDurationMillis)
-        return ((elapsedMillis * 100) / totalDurationMillis).toInt().coerceIn(0, 100)
-    }
-
-    private fun checkpointProgressSegments(checkpointTimes: LongArray): IntArray {
-        if (checkpointTimes.size < 2) return intArrayOf(100)
-
-        val intervals = mutableListOf<Long>()
-        for (index in 0 until checkpointTimes.lastIndex) {
-            intervals += (checkpointTimes[index + 1] - checkpointTimes[index]).coerceAtLeast(1L)
-        }
-        val total = intervals.sum()
-        if (total <= 0) return intArrayOf(100)
-
-        val segments = intervals.map { max(1, ((it * 100) / total).toInt()) }.toIntArray()
-        var diff = 100 - segments.sum()
-        var index = segments.lastIndex
-        while (diff != 0 && segments.isNotEmpty()) {
-            val step = if (diff > 0) 1 else -1
-            if (segments[index] + step > 0) {
-                segments[index] += step
-                diff -= step
-            }
-            index = if (index == 0) segments.lastIndex else index - 1
-        }
-        return segments
-    }
-
-    private fun checkpointStatusText(checkpointNames: Array<String>, checkpointTimes: LongArray): String? {
-        if (checkpointNames.size < 2 || checkpointNames.size != checkpointTimes.size) return null
-
-        val now = System.currentTimeMillis()
-        if (now < checkpointTimes.first()) {
-            return getString(R.string.shuttle_alarm_checkpoint_waiting, checkpointNames.first())
-        }
-
-        for (index in 1 until checkpointTimes.size) {
-            val checkpointTime = checkpointTimes[index]
-            if (now < checkpointTime && checkpointTime - now <= CHECKPOINT_APPROACH_THRESHOLD_MS) {
-                return getString(R.string.shuttle_alarm_checkpoint_approaching, checkpointNames[index])
-            }
-        }
-
-        for (index in checkpointTimes.lastIndex - 1 downTo 0) {
-            if (checkpointTimes[index] <= now) {
-                return getString(R.string.shuttle_alarm_checkpoint_departed, checkpointNames[index])
-            }
-        }
-
-        return getString(R.string.shuttle_alarm_checkpoint_waiting, checkpointNames.first())
-    }
-
-    private fun remainingMinutesUntil(timeMillis: Long): Int {
-        return ceil((timeMillis - System.currentTimeMillis()) / 60_000.0).toInt().coerceAtLeast(0)
-    }
-
-    private fun alightingProgress(distanceM: Int): Int {
-        val cappedDistance = min(distanceM, 2_000)
-        return (100 - cappedDistance / 20).coerceIn(0, 100)
+        return builder.build()
     }
 
     private fun formatAlarmDistance(distanceM: Int): String {
@@ -523,20 +430,6 @@ class ShuttleAlarmService : Service() {
         activeAlarmKey = null
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
-    }
-
-    private fun bearingToDirection(bearing: Double): String {
-        val b = ((bearing % 360) + 360) % 360
-        return when {
-            b < 22.5 || b >= 337.5 -> getString(R.string.direction_north)
-            b < 67.5 -> getString(R.string.direction_northeast)
-            b < 112.5 -> getString(R.string.direction_east)
-            b < 157.5 -> getString(R.string.direction_southeast)
-            b < 202.5 -> getString(R.string.direction_south)
-            b < 247.5 -> getString(R.string.direction_southwest)
-            b < 292.5 -> getString(R.string.direction_west)
-            else -> getString(R.string.direction_northwest)
-        }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null

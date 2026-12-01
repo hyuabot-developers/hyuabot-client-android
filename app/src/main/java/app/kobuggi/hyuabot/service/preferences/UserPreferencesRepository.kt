@@ -293,7 +293,8 @@ class UserPreferencesRepository @Inject constructor(private val userDataStorePre
                 }
             }
             .map {
-                it[SHUTTLE_SHOW_BY_DESTINATION_KEY] ?: false
+                // 저장된 값이 없으면 방면별(true)이 기본이다. 출발 순서를 고른 사용자(false)는 그대로 유지된다.
+                it[SHUTTLE_SHOW_BY_DESTINATION_KEY] ?: true
             }
     }
 

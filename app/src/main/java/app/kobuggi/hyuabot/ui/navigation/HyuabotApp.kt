@@ -4,39 +4,25 @@ import android.os.Bundle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.fragment.compose.AndroidFragment
-import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -53,7 +39,6 @@ import app.kobuggi.hyuabot.ui.bus.realtime.BusRealtimeFragment
 import app.kobuggi.hyuabot.ui.bus.timetable.BusTimetableFragment
 import app.kobuggi.hyuabot.ui.cafeteria.CafeteriaFragment
 import app.kobuggi.hyuabot.ui.calendar.CalendarFragment
-import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
 import app.kobuggi.hyuabot.ui.common.compose.StatusBarTint
 import app.kobuggi.hyuabot.ui.commuter.CommuterFragment
 import app.kobuggi.hyuabot.ui.contact.ContactFragment
@@ -80,7 +65,7 @@ internal fun NavDestination?.statusBarStyle(): StatusBarStyle = when {
     hasRoute(MapRoute::class) -> StatusBarStyle.Transparent
     // Every Compose screen under the Campus tab (and Inquiry) draws on the surface colour; the
     // View-based transit tabs keep the brand strip.
-    hierarchy.any { it.hasRoute(CampusGraph::class) || it.hasRoute(SubwayGraph::class) || it.hasRoute(BusGraph::class) } || hasRoute(InquiryRoute::class) -> StatusBarStyle.Surface
+    hierarchy.any { it.hasRoute(CampusGraph::class) || it.hasRoute(SubwayGraph::class) || it.hasRoute(BusGraph::class) } || hasRoute(InquiryRoute::class) || hasRoute(ShuttleTimetableRoute::class) -> StatusBarStyle.Surface
     else -> StatusBarStyle.Brand
 }
 
@@ -159,7 +144,6 @@ fun HyuabotApp(
         StatusBarStyle.Transparent -> Color.Transparent
     }
     val showBar = destination.isTabRoot()
-    val timetableTitle = timetableTitle(destination, entry)
 
     Column(
         Modifier
@@ -170,13 +154,6 @@ fun HyuabotApp(
         // The map draws edge to edge under the status bar and owns its insets.
         if (style != StatusBarStyle.Transparent) {
             Box(Modifier.fillMaxWidth().background(statusColor).statusBarsPadding())
-        }
-        if (timetableTitle != null) {
-            PushTopBar(
-                title = timetableTitle,
-                // A second tap before the screen has left must not pop the tab root as well.
-                onBack = { if (navController.currentBackStackEntry?.id == entry?.id) navController.popBackStack() },
-            )
         }
         Box(
             Modifier
@@ -203,39 +180,6 @@ fun HyuabotApp(
 }
 
 @Composable
-private fun timetableTitle(destination: NavDestination?, backStackEntry: NavBackStackEntry?): String? {
-    val context = LocalContext.current
-    if (backStackEntry == null) return null
-    return when {
-        destination == null -> null
-        destination.hasRoute(ShuttleTimetableRoute::class) ->
-            shuttleTimetableTitle(context, backStackEntry.toRoute())
-        else -> null
-    }
-}
-
-@Composable
-private fun PushTopBar(title: String, onBack: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .background(colorResource(R.color.hanyang_blue))
-            .height(56.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(onClick = onBack) {
-            Icon(HyuabotIcons.Back, contentDescription = stringResource(R.string.setting_back), tint = Color.White)
-        }
-        Text(
-            text = title,
-            color = Color.White,
-            style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 28.sp),
-            modifier = Modifier.semantics { heading() },
-        )
-    }
-}
-
-@Composable
 private fun HyuabotNavHost(navController: NavHostController, startGraph: Any) {
     NavHost(
         navController = navController,
@@ -252,12 +196,14 @@ private fun HyuabotNavHost(navController: NavHostController, startGraph: Any) {
                 },
             ) { entry ->
                 val route = entry.toRoute<ShuttleRoute>()
-                LegacyFragment<ShuttleRealtimeFragment>(bundleOf("stop" to route.stop, "to" to route.to))
+                LegacyFragment<ShuttleRealtimeFragment>(
+                    bundleOf("stop" to route.stop, "to" to route.to, "shuttleFixture" to route.fixture),
+                )
             }
             composable<ShuttleTimetableRoute> { entry ->
                 val route = entry.toRoute<ShuttleTimetableRoute>()
                 LegacyFragment<ShuttleTimetableFragment>(
-                    bundleOf("stopID" to route.stopID, "destinationID" to route.destinationID),
+                    bundleOf("from" to route.from, "to" to route.to, "shuttleFixture" to route.fixture),
                 )
             }
         }

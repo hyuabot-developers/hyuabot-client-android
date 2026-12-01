@@ -56,8 +56,6 @@ import app.kobuggi.hyuabot.ui.navigation.TopLevelTab
 import app.kobuggi.hyuabot.ui.navigation.analyticsScreen
 import app.kobuggi.hyuabot.ui.setting.BirthdaySheet
 import app.kobuggi.hyuabot.ui.shuttle.realtime.ShuttleAlternativeDisplayMode
-import app.kobuggi.hyuabot.ui.shuttle.realtime.ShuttleQuickSettingsDialog
-import app.kobuggi.hyuabot.ui.shuttle.via.ShuttleViaSheetDialog
 import app.kobuggi.hyuabot.util.AnalyticsItem
 import app.kobuggi.hyuabot.util.AnalyticsManager
 import app.kobuggi.hyuabot.util.AnalyticsScreen
@@ -529,21 +527,6 @@ class MainActivity : AppCompatActivity(), DialogInterface.OnDismissListener {
                 showSeoulBusStop = true,
                 seoulBusStop = BusSeoulTargetStop.GANGNAM,
             ).show(supportFragmentManager, "debug-home-quick-settings")
-
-            "shuttle-quick-settings" -> ShuttleQuickSettingsDialog.newInstance(
-                showByDestination = true,
-                showDepartureTime = false,
-                showPresenceStatus = true,
-                showBusTransfer = true,
-                showSubwayTransfer = true,
-                subwayDestination = HomeSubwayTransferDestination.SEOUL,
-                alternativeMode = ShuttleAlternativeDisplayMode.AUTOMATIC,
-            ).show(supportFragmentManager, "debug-shuttle-quick-settings")
-
-            "shuttle-via" -> ShuttleViaSheetDialog().show(
-                supportFragmentManager,
-                "debug-shuttle-via",
-            )
 
             "building-webview" -> BuildingWebViewSheet.newInstance(
                 title = uri.getQueryParameter("title") ?: "Debug WebView",

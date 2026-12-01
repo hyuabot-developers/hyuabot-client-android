@@ -11,7 +11,7 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.fragment.findNavController
+import app.kobuggi.hyuabot.ui.common.singlePopBack
 import app.kobuggi.hyuabot.ui.bus.BusFixture
 import app.kobuggi.hyuabot.ui.bus.BusTimetableActions
 import app.kobuggi.hyuabot.ui.bus.BusTimetableScreen
@@ -28,6 +28,7 @@ class BusTimetableFragment @Inject constructor() : Fragment() {
     private val viewModel by viewModels<BusTimetableViewModel>()
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+        val popBack = singlePopBack()
         val stopId = arguments?.getInt("stopID", 0) ?: 0
         val routeIds = listOf("firstRouteID", "secondRouteID", "thirdRouteID").map { arguments?.getInt(it, 0) ?: 0 }.filter { it > 0 }
         // Debug only: hyuabot://debug/bus-timetable?state=default|saturday|merged|empty|late|loading|error.
@@ -41,7 +42,7 @@ class BusTimetableFragment @Inject constructor() : Fragment() {
                     val holidays by viewModel.holidays.collectAsStateWithLifecycle()
                     val actions = remember(viewModel) {
                         BusTimetableActions(
-                            onBack = { findNavController().popBackStack() },
+                            onBack = popBack,
                             onRetry = { viewModel.load(stopId, routeIds, force = true) },
                         )
                     }

@@ -4,370 +4,311 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.pm.PackageManager
 import android.location.Location
+import android.location.LocationManager
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.os.SystemClock
-import android.content.res.ColorStateList
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.Toast
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.core.content.ContextCompat
+import androidx.core.location.LocationCompat
+import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.viewModelScope
-import androidx.navigation.fragment.findNavController
-import app.kobuggi.hyuabot.service.safeNavigate
-import androidx.navigation.fragment.navArgs
-import androidx.core.view.isNotEmpty
-import androidx.core.view.isVisible
-import androidx.core.content.ContextCompat
-import androidx.recyclerview.widget.RecyclerView
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import app.kobuggi.hyuabot.BuildConfig
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.service.preferences.UserPreferencesRepository
 import app.kobuggi.hyuabot.ui.MainActivity
-import app.kobuggi.hyuabot.ShuttleLocationQuery
-import app.kobuggi.hyuabot.databinding.FragmentShuttleRealtimeBinding
-import app.kobuggi.hyuabot.ui.common.coachmark.Coachmarks
-import app.kobuggi.hyuabot.ui.common.coachmark.CoachmarkController
-import app.kobuggi.hyuabot.ui.common.coachmark.CoachmarkShape
+import app.kobuggi.hyuabot.ui.bus.BusNoticeSheet
 import app.kobuggi.hyuabot.ui.common.coachmark.CoachmarkStep
-import app.kobuggi.hyuabot.ui.common.coachmark.ensureCoachmarkEligibility
-import app.kobuggi.hyuabot.ui.home.HomeSubwayTransferDestination
-import app.kobuggi.hyuabot.ui.shuttle.initialstop.ShuttleInitialStopResolver
+import app.kobuggi.hyuabot.ui.common.coachmark.Coachmarks
+import app.kobuggi.hyuabot.ui.common.coachmark.placeAt
+import app.kobuggi.hyuabot.ui.common.coachmark.showCoachmarkOnce
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotTheme
+import app.kobuggi.hyuabot.ui.navigation.AppNavigator
+import app.kobuggi.hyuabot.ui.navigation.NavigationBarAnchor
+import app.kobuggi.hyuabot.ui.navigation.ShuttleRoute
+import app.kobuggi.hyuabot.ui.shuttle.OpenSheet
+import app.kobuggi.hyuabot.ui.shuttle.ShuttleStateSavers
+import app.kobuggi.hyuabot.ui.shuttle.ShuttleActions
+import app.kobuggi.hyuabot.ui.shuttle.ShuttleAlarmSheet
+import app.kobuggi.hyuabot.ui.shuttle.ShuttleAltStopSheet
+import app.kobuggi.hyuabot.ui.shuttle.ShuttleDirection
+import app.kobuggi.hyuabot.ui.shuttle.ShuttleFixture
+import app.kobuggi.hyuabot.ui.shuttle.ShuttleHelpSheet
+import app.kobuggi.hyuabot.ui.shuttle.ShuttleScreen
+import app.kobuggi.hyuabot.ui.shuttle.ShuttleSettingsActions
+import app.kobuggi.hyuabot.ui.shuttle.ShuttleSettingsSheet
+import app.kobuggi.hyuabot.ui.shuttle.ShuttleStop
+import app.kobuggi.hyuabot.ui.shuttle.ShuttleStopSheet
+import app.kobuggi.hyuabot.ui.shuttle.ShuttleViaSheet
+import app.kobuggi.hyuabot.ui.shuttle.ShuttleViewModel
+import app.kobuggi.hyuabot.util.AnalyticsItem
+import app.kobuggi.hyuabot.util.AnalyticsManager
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
-import androidx.viewpager2.widget.ViewPager2
-import com.google.android.material.tabs.TabLayout
-import com.google.android.material.tabs.TabLayoutMediator
 import dagger.hilt.android.AndroidEntryPoint
-import java.lang.Runnable
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 import javax.inject.Inject
-import app.kobuggi.hyuabot.util.disableViewStateSaving
-import app.kobuggi.hyuabot.util.setSkeletonLoading
-import kotlin.math.sqrt
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
+/**
+ * 셔틀 탭. 화면은 [ShuttleScreen]이 그리고 Fragment는 호스트(10초 갱신 · presence · 위치 → 처음 정류장 · 딥링크 · 이동 · 시트 · 코치마크)만 맡는다.
+ *
+ * 코치마크는 새 화면에 앵커가 남은 단계(내비게이션 바 · 정류장 칩 · 위젯)만 보여 준다.
+ * 행 · 노선도 · 다른 교통편 단계는 Compose 앵커가 없어 뺐다(필요하면 [placeAnchor]처럼 앵커를 더해 되살린다).
+ */
 @AndroidEntryPoint
 class ShuttleRealtimeFragment @Inject constructor() : Fragment() {
-    private val binding by lazy { FragmentShuttleRealtimeBinding.inflate(layoutInflater) }
-    private val viewModel: ShuttleRealtimeViewModel by viewModels()
-    private val args: ShuttleRealtimeFragmentArgs by navArgs()
-    private var currentPosition = 0
-    private var manuallyScrolled = false
-    private var honorDeepLinkStop = false
-    private var hasRequestedInitialStopLocation = false
-    private var hasManualStopSelection = false
-    private var isApplyingInitialLocationSelection = false
-    private var coachmarkShown = false
-    private var pendingInitialStops: List<ShuttleLocationQuery.Stop> = emptyList()
-    private val scrollHandler = Handler(Looper.getMainLooper())
-    private val autoScrollRunnable = Runnable {
-        val adapter = binding.noticeViewPager.adapter
-        if (adapter != null && adapter.itemCount > 1 && !manuallyScrolled && isResumed) {
-            currentPosition = (binding.noticeViewPager.currentItem + 1) % adapter.itemCount
-            binding.noticeViewPager.setCurrentItem(currentPosition, true)
-            scheduleNoticeAutoScroll()
-        }
-    }
+    @Inject
+    lateinit var userPreferencesRepository: UserPreferencesRepository
 
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View {
-        val now = LocalDateTime.now()
-        val viewpagerAdapter = ShuttleRealtimeViewPagerAdapter(childFragmentManager, lifecycle)
-        val noticeAdapter = ShuttleNoticeAdapter(emptyList())
-        val tabLabelList = listOf(
-            R.string.shuttle_tab_dormitory_out,
-            R.string.shuttle_tab_shuttlecock_out,
-            R.string.shuttle_tab_station,
-            R.string.shuttle_tab_terminal,
-            R.string.shuttle_tab_jungang_station,
-            R.string.shuttle_tab_shuttlecock_in
-        )
-        viewModel.viewModelScope.launch {
-            viewModel.userPreferencesRepository.getShowShuttleDepartureTime().first().let {
-                viewModel.showDepartureTime.value = it
-            }
-            viewModel.userPreferencesRepository.getShowShuttleByDestination().first().let {
-                viewModel.showByDestination.value = it
-            }
-            viewModel.userPreferencesRepository.getShowShuttlePresence().first().let {
-                viewModel.applyShowPresenceStatus(it)
-            }
-        }
-        binding.viewPager.adapter = viewpagerAdapter
-        binding.viewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
-            override fun onPageSelected(position: Int) {
-                viewModel.setPresenceStop(position)
-            }
+    private val viewModel by viewModels<ShuttleViewModel>()
 
-            override fun onPageScrollStateChanged(state: Int) {
-                if (state == ViewPager2.SCROLL_STATE_DRAGGING) {
-                    hasManualStopSelection = true
-                }
-            }
-        })
-        if (BuildConfig.DEBUG) {
-            requireActivity().intent.getIntExtra(EXTRA_PRESENCE_PREVIEW_COUNT, -1)
-                .takeIf { it >= 0 }
-                ?.let(viewModel::setPresencePreviewCount)
+    /** Compose 정류장 칩 위치를 따라가는 투명 View. 코치마크(View 기반)가 가리킬 대상이다. */
+    private var chipAnchor: View? = null
+
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+        val ctx = requireContext()
+        val anchor = View(ctx).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
+        chipAnchor = anchor
+        val compose = ComposeView(ctx).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent { HyuabotTheme { ShuttleContent() } }
         }
-        binding.shuttleQuickSettingsButton.setOnClickListener { openQuickSettings() }
-        childFragmentManager.setFragmentResultListener(
-            ShuttleQuickSettingsDialog.REQUEST_KEY,
-            viewLifecycleOwner,
-        ) { _, result ->
-            if (result.containsKey(ShuttleQuickSettingsDialog.KEY_SHOW_BY_DESTINATION)) {
-                viewModel.setShowByDestination(result.getBoolean(ShuttleQuickSettingsDialog.KEY_SHOW_BY_DESTINATION))
-            }
-            if (result.containsKey(ShuttleQuickSettingsDialog.KEY_SHOW_DEPARTURE_TIME)) {
-                viewModel.setShowDepartureTime(result.getBoolean(ShuttleQuickSettingsDialog.KEY_SHOW_DEPARTURE_TIME))
-            }
-            if (result.containsKey(ShuttleQuickSettingsDialog.KEY_SHOW_PRESENCE_STATUS)) {
-                viewModel.setShowPresenceStatus(result.getBoolean(ShuttleQuickSettingsDialog.KEY_SHOW_PRESENCE_STATUS))
-            }
-            if (result.containsKey(ShuttleQuickSettingsDialog.KEY_SHOW_BUS_TRANSFER)) {
-                viewModel.setShowBusTransfer(result.getBoolean(ShuttleQuickSettingsDialog.KEY_SHOW_BUS_TRANSFER))
-            }
-            if (result.containsKey(ShuttleQuickSettingsDialog.KEY_SHOW_SUBWAY_TRANSFER)) {
-                viewModel.setShowSubwayTransfer(result.getBoolean(ShuttleQuickSettingsDialog.KEY_SHOW_SUBWAY_TRANSFER))
-            }
-            result.getString(ShuttleQuickSettingsDialog.KEY_SUBWAY_DESTINATION)?.let {
-                viewModel.setSubwayTransferDestination(HomeSubwayTransferDestination.from(it))
-            }
-            result.getString(ShuttleQuickSettingsDialog.KEY_ALTERNATIVE_MODE)?.let {
-                viewModel.setAlternativeDisplayMode(ShuttleAlternativeDisplayMode.from(it))
-            }
-            if (result.getBoolean(ShuttleQuickSettingsDialog.KEY_OPEN_INQUIRY, false)) {
-                findNavController().safeNavigate(
-                    ShuttleRealtimeFragmentDirections.actionShuttleRealtimeFragmentToInquiryChatFragment(),
+        val root = FrameLayout(ctx).apply {
+            addView(compose, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            addView(anchor, FrameLayout.LayoutParams(0, 0))
+        }
+        if (ShuttleFixture.name(arguments) == null) {
+            showCoachmarkOnce(userPreferencesRepository, Coachmarks.SHUTTLE) {
+                listOf(
+                    CoachmarkStep({ NavigationBarAnchor.view }, R.string.coachmark_shuttle_nav_title, R.string.coachmark_shuttle_nav_desc),
+                    CoachmarkStep({ chipAnchor }, R.string.coachmark_shuttle_tab_title, R.string.coachmark_shuttle_tab_desc),
+                    CoachmarkStep({ null }, R.string.coachmark_shuttle_widget_title, R.string.coachmark_shuttle_widget_desc, centered = true),
                 )
             }
-        }
-        binding.noticeViewPager.adapter = noticeAdapter
-
-        TabLayoutMediator(binding.tabLayout, binding.viewPager) { tab, position ->
-            tab.text = getString(tabLabelList[position])
-        }.attach()
-        binding.tabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
-            override fun onTabSelected(tab: TabLayout.Tab) {
-                if (!isApplyingInitialLocationSelection) {
-                    hasManualStopSelection = true
-                }
+            val now = LocalDateTime.now()
+            // 평일 10시 전에는 셔틀콕 운행 안내를 한 번 띄운다.
+            if (now.dayOfWeek.value in 1..5 && now.hour < 10) {
+                Toast.makeText(ctx, getString(R.string.shuttle_realtime_toast), Toast.LENGTH_SHORT).show()
             }
-
-            override fun onTabUnselected(tab: TabLayout.Tab) = Unit
-
-            override fun onTabReselected(tab: TabLayout.Tab) = Unit
-        })
-        stopNameToTabIndex(args.stop)?.let { index ->
-            honorDeepLinkStop = true
-            binding.viewPager.setCurrentItem(index, false)
         }
-        // If weekdays is from monday to friday and time is before 10:00, it is true and else false
-        if (now.dayOfWeek.value in 1..5 && now.hour < 10) {
-            Toast.makeText(requireContext(), getString(R.string.shuttle_realtime_toast), Toast.LENGTH_SHORT).show()
-        }
-        return binding.root.also { disableViewStateSaving(it) }
+        return root
     }
 
-    @SuppressLint("MissingPermission")
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-
-        val fusedLocationProviderClient = LocationServices.getFusedLocationProviderClient(requireActivity())
-        viewModel.isLoading.observe(viewLifecycleOwner) {
-            binding.loadingLayout.setSkeletonLoading(it)
-        }
-        viewModel.notices.observe(viewLifecycleOwner) { notices ->
-            if (notices.isNotEmpty()) {
-                binding.noticeLayout.visibility = View.VISIBLE
-                (binding.noticeViewPager.adapter as ShuttleNoticeAdapter).updateList(notices)
-                currentPosition = binding.noticeViewPager.currentItem.coerceAtMost(notices.lastIndex)
-                scheduleNoticeAutoScroll()
-            } else {
-                binding.noticeLayout.visibility = View.GONE
-                stopNoticeAutoScroll()
-            }
-        }
-        binding.noticeViewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
-            override fun onPageScrollStateChanged(state: Int) {
-                if (state == ViewPager2.SCROLL_STATE_DRAGGING) {
-                    manuallyScrolled = true
-                    stopNoticeAutoScroll()
-                }
-                if (state == ViewPager2.SCROLL_STATE_IDLE && manuallyScrolled) {
-                    currentPosition = binding.noticeViewPager.currentItem
+    @Composable
+    private fun ShuttleContent() {
+        val liveState by viewModel.state.collectAsStateWithLifecycle()
+        val liveStop by viewModel.selectedStop.collectAsStateWithLifecycle()
+        val liveMode by viewModel.locationMode.collectAsStateWithLifecycle()
+        val livePresence by viewModel.presence.collectAsStateWithLifecycle()
+        val liveSettings by viewModel.settings.collectAsStateWithLifecycle()
+        val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+        val focusDirection by viewModel.focusDirection.collectAsStateWithLifecycle()
+        // Debug only: hyuabot://debug/shuttle?fixture=default|expand|diagram|shuttlecock|time|station|stationexpand|inbound|evening|late|halt|weekend|stale|loading|error|settings|stop|via|alarm|alt|help.
+        val fixture = remember { ShuttleFixture.name(arguments)?.let(ShuttleFixture::realtime) }
+        var sheet by rememberSaveable(stateSaver = ShuttleStateSavers.OpenSheetSaver) { mutableStateOf<OpenSheet?>(fixture?.sheet) }
+        if (fixture == null) {
+            // 보이는 동안(STARTED)만 10초마다 갱신하고 presence를 보낸다. 화면을 떠나면 모두 멈추고, 돌아오면 바로 한 번 받는다.
+            val lifecycle = LocalLifecycleOwner.current.lifecycle
+            LaunchedEffect(lifecycle) {
+                lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    launch {
+                        while (true) {
+                            viewModel.fetch()
+                            delay(POLL_MILLIS)
+                        }
+                    }
+                    launch { viewModel.trackPresence() }
                 }
             }
-        })
-        viewModel.locationStops.observe(viewLifecycleOwner) { stops ->
-            if (honorDeepLinkStop || hasManualStopSelection || hasRequestedInitialStopLocation) {
-                return@observe
-            }
-            if (stops.isNotEmpty()) {
-                hasRequestedInitialStopLocation = true
-                moveToInitialStop(fusedLocationProviderClient, stops)
+            LaunchedEffect(Unit) {
+                val stop = arguments?.getString("stop").orEmpty()
+                if (stop.isNotEmpty()) viewModel.openDeepLink(stop, arguments?.getString("to"))
             }
         }
-        viewModel.queryError.observe(viewLifecycleOwner) {
-            it?.let { Toast.makeText(requireContext(), getString(R.string.shuttle_realtime_error), Toast.LENGTH_SHORT).show() }
+        val actions = remember(viewModel) {
+            ShuttleActions(
+                onSelectStop = { stop -> if (fixture == null) viewModel.selectStop(stop) },
+                onSettings = { sheet = OpenSheet.Settings },
+                onStopInfo = { spec ->
+                    AnalyticsManager.logSelect(AnalyticsItem.SHUTTLE_SHOW_STOP_MODAL)
+                    sheet = OpenSheet.Stop(spec)
+                },
+                onNearest = {
+                    if (fixture == null) {
+                        viewModel.returnToNearest()
+                        resolveLocation(LocationServices.getFusedLocationProviderClient(requireActivity()))
+                    }
+                },
+                onTimetable = ::openTimetable,
+                onVia = { spec ->
+                    AnalyticsManager.logSelect(AnalyticsItem.SHUTTLE_SELECT_VIA_ROW)
+                    sheet = OpenSheet.Via(spec)
+                },
+                onAlarm = { spec -> sheet = OpenSheet.Alarm(spec) },
+                onAltStop = { spec -> sheet = OpenSheet.AltStop(spec) },
+                onRefresh = viewModel::refresh,
+                onRetry = viewModel::refresh,
+                onNotice = { url ->
+                    AnalyticsManager.logSelect(AnalyticsItem.NOTICE_OPEN)
+                    sheet = OpenSheet.Notice(url)
+                },
+                onFocusConsumed = viewModel::consumeFocus,
+                onChipBounds = ::placeAnchor,
+            )
         }
-        viewModel.result.observe(viewLifecycleOwner) { stops ->
-            if (stops.isNotEmpty()) maybeShowCoachmark()
-        }
-        viewModel.presenceViewerCount.observe(viewLifecycleOwner, ::renderPresencePill)
-        viewModel.presenceAvailableSeats.observe(viewLifecycleOwner) {
-            renderPresencePill(viewModel.presenceViewerCount.value)
-        }
-        viewModel.viewModelScope.apply {
-            launch {
-                viewModel.userPreferencesRepository.getShowShuttleDepartureTime().collect {
-                    viewModel.showDepartureTime.value = it
-                }
-            }
-            launch {
-                viewModel.userPreferencesRepository.getShowShuttleByDestination().collect {
-                    val changed = viewModel.showByDestination.value != it
-                    viewModel.showByDestination.value = it
-                    if (changed) viewModel.fetchData()
-                }
-            }
-            launch {
-                viewModel.userPreferencesRepository.getShowShuttlePresence().collect {
-                    viewModel.applyShowPresenceStatus(it)
-                }
-            }
-        }
-    }
-
-    private fun renderPresencePill(viewerCount: Int?) {
-        binding.shuttlePresencePill.isVisible = viewerCount != null
-        if (viewerCount == null) {
-            binding.shuttlePresencePill.contentDescription = null
-            return
-        }
-        binding.shuttlePresenceCount.text = viewerCount.toString()
-        binding.shuttlePresencePill.contentDescription = getString(
-            R.string.shuttle_presence_viewer_count,
-            viewerCount,
+        val settings = fixture?.settings ?: liveSettings
+        ShuttleScreen(
+            state = fixture?.state ?: liveState,
+            selectedStop = fixture?.stop ?: liveStop,
+            locationMode = fixture?.locationMode ?: liveMode,
+            presence = if (fixture != null) fixture.presence else livePresence,
+            settings = settings,
+            isRefreshing = fixture == null && isRefreshing,
+            actions = actions,
+            focusDirection = if (fixture == null) focusDirection else null,
+            initialExpandedKey = fixture?.expandedKey,
+            initialDiagram = fixture?.diagram.orEmpty(),
         )
-        val availableSeats = viewModel.presenceAvailableSeats.value
-        val isWarning = availableSeats != null && viewerCount > availableSeats / 2
-        val isFull = availableSeats != null && viewerCount > availableSeats
-        val background = if (isFull) R.color.red_bus else if (isWarning) R.color.hanyang_orange else R.color.home_action_button_background
-        val foreground = if (isFull || isWarning) android.R.color.white else R.color.hanyang_blue
-        binding.shuttlePresencePill.setCardBackgroundColor(ContextCompat.getColor(requireContext(), background))
-        binding.shuttlePresenceCount.setTextColor(ContextCompat.getColor(requireContext(), foreground))
-        binding.shuttlePresenceIcon.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(requireContext(), foreground))
+        val close = { sheet = null }
+        when (val open = sheet) {
+            null -> Unit
+            OpenSheet.Settings -> ShuttleSettingsSheet(
+                settings = settings,
+                actions = ShuttleSettingsActions(
+                    onOrderMode = viewModel::setOrderMode,
+                    onShowDeparture = viewModel::setShowDeparture,
+                    onShowPresence = viewModel::setShowPresence,
+                    onShowSubway = viewModel::setShowSubway,
+                    onShowBus = viewModel::setShowBus,
+                    onSubwayDestination = viewModel::setSubwayDestination,
+                    onShowAlt = viewModel::setShowAlt,
+                ),
+                onHelp = {
+                    AnalyticsManager.logSelect(AnalyticsItem.SHUTTLE_OPEN_HELP)
+                    sheet = OpenSheet.Help
+                },
+                onInquiry = {
+                    sheet = null
+                    AppNavigator.navigate(
+                        R.id.inquiryChatFragment,
+                        bundleOf("entryScreen" to "shuttle", "entryScreenName" to getString(R.string.tabbar_shuttle)),
+                        from = ShuttleRoute::class,
+                    )
+                },
+                onDismiss = close,
+            )
+            OpenSheet.Help -> ShuttleHelpSheet(onDismiss = close)
+            is OpenSheet.Notice -> BusNoticeSheet(open.url, onDismiss = close)
+            is OpenSheet.Stop -> ShuttleStopSheet(
+                spec = open.spec,
+                onTimetable = { direction ->
+                    sheet = null
+                    openTimetable(open.spec.stop, direction)
+                },
+                onDismiss = close,
+            )
+            is OpenSheet.Via -> ShuttleViaSheet(
+                spec = open.spec,
+                onAlarm = { spec -> sheet = OpenSheet.Alarm(spec) },
+                onDismiss = close,
+            )
+            is OpenSheet.Alarm -> ShuttleAlarmSheet(
+                spec = open.spec,
+                onAlarmChanged = viewModel::refreshAlarm,
+                onDismiss = close,
+            )
+            is OpenSheet.AltStop -> ShuttleAltStopSheet(
+                spec = open.spec,
+                onOpenBus = {
+                    sheet = null
+                    AppNavigator.navigate(R.id.busRealtimeFragment, Bundle(), from = ShuttleRoute::class)
+                },
+                onDismiss = close,
+            )
+        }
     }
 
-    override fun onPause() {
-        super.onPause()
-        viewModel.stop()
-        stopNoticeAutoScroll()
+    private fun openTimetable(stop: ShuttleStop, direction: ShuttleDirection) {
+        AnalyticsManager.logSelect(AnalyticsItem.SHUTTLE_SHOW_ENTIRE_TIMETABLE)
+        AppNavigator.navigate(
+            R.id.shuttleTimetableFragment,
+            bundleOf("from" to stop.id, "to" to direction.key),
+            from = ShuttleRoute::class,
+        )
     }
+
+    private fun placeAnchor(bounds: Rect) {
+        chipAnchor?.placeAt(bounds)
+    }
+
+    // ───────────────────────── 위치 → 처음 정류장 ─────────────────────────
 
     override fun onResume() {
         super.onResume()
-        hasRequestedInitialStopLocation = false
-        binding.viewPager.post {
-            if (
-                isAdded &&
-                view != null &&
-                !honorDeepLinkStop &&
-                !hasManualStopSelection &&
-                viewModel.locationStops.value?.isNotEmpty() == true
-            ) {
-                moveToInitialStop(
-                    LocationServices.getFusedLocationProviderClient(requireActivity()),
-                    viewModel.locationStops.value.orEmpty(),
-                )
-            }
+        if (ShuttleFixture.name(arguments) == null && arguments?.getString("stop").isNullOrEmpty()) {
+            view?.post { if (isAdded && view != null) resolveLocation(LocationServices.getFusedLocationProviderClient(requireActivity())) }
         }
-        viewModel.start()
-        manuallyScrolled = false
-        scheduleNoticeAutoScroll()
-    }
-
-    override fun onDestroyView() {
-        stopNoticeAutoScroll()
-        super.onDestroyView()
-        childFragmentManager.fragments.toList().forEach {
-            childFragmentManager.beginTransaction().remove(it).commitAllowingStateLoss()
-        }
-        binding.viewPager.adapter = null
-    }
-
-    private fun scheduleNoticeAutoScroll() {
-        stopNoticeAutoScroll()
-        val itemCount = binding.noticeViewPager.adapter?.itemCount ?: 0
-        if (itemCount > 1 && !manuallyScrolled && isResumed) {
-            scrollHandler.postDelayed(autoScrollRunnable, NOTICE_AUTO_SCROLL_INTERVAL_MILLIS)
-        }
-    }
-
-    private fun stopNoticeAutoScroll() {
-        scrollHandler.removeCallbacks(autoScrollRunnable)
-    }
-
-    private fun openQuickSettings() {
-        if (childFragmentManager.findFragmentByTag(SHUTTLE_QUICK_SETTINGS_TAG) != null) return
-        ShuttleQuickSettingsDialog.newInstance(
-            showByDestination = viewModel.showByDestination.value ?: false,
-            showDepartureTime = viewModel.showDepartureTime.value ?: false,
-            showPresenceStatus = viewModel.showPresenceStatus.value ?: true,
-            showBusTransfer = viewModel.showBusTransfer.value ?: true,
-            showSubwayTransfer = viewModel.showSubwayTransfer.value ?: true,
-            subwayDestination = viewModel.subwayTransferDestination.value ?: HomeSubwayTransferDestination.SEOUL,
-            alternativeMode = viewModel.alternativeDisplayMode.value ?: ShuttleAlternativeDisplayMode.AUTOMATIC,
-        ).show(childFragmentManager, SHUTTLE_QUICK_SETTINGS_TAG)
     }
 
     @SuppressLint("MissingPermission")
-    private fun moveToInitialStop(
-        client: FusedLocationProviderClient,
-        stops: List<ShuttleLocationQuery.Stop>,
-    ) {
+    private fun resolveLocation(client: FusedLocationProviderClient) {
         if (!hasLocationPermission()) {
-            pendingInitialStops = stops
             (activity as? MainActivity)?.requestForegroundLocationPermission {
-                if (isAdded) {
-                    pendingInitialStops.takeIf { it.isNotEmpty() }?.let { pendingStops ->
-                        moveToInitialStop(
-                            LocationServices.getFusedLocationProviderClient(requireActivity()),
-                            pendingStops,
-                        )
-                    }
-                    pendingInitialStops = emptyList()
-                }
+                if (isAdded) resolveLocation(LocationServices.getFusedLocationProviderClient(requireActivity()))
             }
             return
         }
-        requestCurrentLocation(client, stops)
-    }
 
-    @SuppressLint("MissingPermission")
-    private fun selectLastKnownLocation(
-        client: FusedLocationProviderClient,
-        stops: List<ShuttleLocationQuery.Stop>,
-    ) {
-        client.lastLocation
-            .addOnSuccessListener { location ->
-                if (location != null && isFresh(location)) selectInitialStop(stops, location)
-            }
+        fun apply(location: Location) = viewModel.onLocation(location.latitude, location.longitude)
+
+        fun fromLastLocation() {
+            client.lastLocation
+                .addOnSuccessListener { location -> if (location != null && isFresh(location)) apply(location) }
+                .addOnFailureListener { Log.e(TAG, "Failed to read last location", it) }
+        }
+
+        // Debug-only emulator support: a mock provider location wins so location-driven stops can be exercised.
+        val locationManager = requireContext().getSystemService(LocationManager::class.java)
+        val mockLocation = if (!BuildConfig.DEBUG) {
+            null
+        } else {
+            listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, "fused").mapNotNull { provider ->
+                runCatching { locationManager.getLastKnownLocation(provider) }.getOrNull()
+            }.filter { LocationCompat.isMock(it) }.maxByOrNull { it.elapsedRealtimeNanos }
+        }
+        if (mockLocation != null) {
+            apply(mockLocation)
+            return
+        }
+        val tokenSource = CancellationTokenSource()
+        client.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, tokenSource.token)
+            .addOnSuccessListener { location -> if (location != null) apply(location) else fromLastLocation() }
             .addOnFailureListener {
-                Log.e("ShuttleRealtimeFragment", "Failed to get last known location", it)
+                Log.e(TAG, "Failed to get current location", it)
+                fromLastLocation()
             }
     }
 
@@ -378,252 +319,18 @@ class ShuttleRealtimeFragment @Inject constructor() : Fragment() {
 
     private fun hasLocationPermission(): Boolean {
         val context = context ?: return false
-        return ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.ACCESS_FINE_LOCATION,
-        ) == PackageManager.PERMISSION_GRANTED ||
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.ACCESS_COARSE_LOCATION,
-            ) == PackageManager.PERMISSION_GRANTED
+        return ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
     }
 
-    @SuppressLint("MissingPermission")
-    private fun requestCurrentLocation(
-        client: FusedLocationProviderClient,
-        stops: List<ShuttleLocationQuery.Stop>,
-    ) {
-        val tokenSource = CancellationTokenSource()
-        client.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, tokenSource.token)
-            .addOnSuccessListener { location ->
-                if (location != null) {
-                    selectInitialStop(stops, location)
-                } else {
-                    selectLastKnownLocation(client, stops)
-                }
-            }
-            .addOnFailureListener {
-                Log.e("ShuttleRealtimeFragment", "Failed to get user location", it)
-                selectLastKnownLocation(client, stops)
-            }
+    override fun onDestroyView() {
+        chipAnchor = null
+        super.onDestroyView()
     }
 
-    private fun selectInitialStop(stops: List<ShuttleLocationQuery.Stop>, location: Location) {
-        if (!isAdded || view == null || honorDeepLinkStop || hasManualStopSelection) {
-            return
-        }
-        val configuredStopName =
-            ShuttleInitialStopResolver.resolve(
-                latitude = location.latitude,
-                longitude = location.longitude,
-                rules = viewModel.initialStopRules.value.orEmpty(),
-            )
-        val configuredStop = configuredStopName?.let { name -> stops.firstOrNull { it.name == name } }
-        val gpsCandidates = stops.filterNot { it.name == "shuttlecock_i" }.ifEmpty { stops }
-        val nearestStop = gpsCandidates.map { stopItem ->
-            Pair(stopItem, calculateDistance(stopItem, location))
-        }.minByOrNull { it.second }?.first
-        val initialStop = configuredStop ?: nearestStop
-        Log.d(
-            "ShuttleRealtimeFragment",
-            "Initial stop: ${initialStop?.name}, configured: ${configuredStop != null}, " +
-                "distance: ${initialStop?.let { calculateDistance(it, location) }}",
-        )
-        isApplyingInitialLocationSelection = true
-        binding.viewPager.setCurrentItem(stopNameToTabIndex(initialStop?.name) ?: 0, false)
-        isApplyingInitialLocationSelection = false
-    }
-
-    private fun maybeShowCoachmark() {
-        if (coachmarkShown) return
-        coachmarkShown = true
-        val owner = viewLifecycleOwner
-        owner.lifecycleScope.launch {
-            requireContext().ensureCoachmarkEligibility(viewModel.userPreferencesRepository)
-            val showMainCoachmark = !viewModel.userPreferencesRepository.coachmarkSeen(COACHMARK_KEY).first()
-            val showRealtimeUpdatesCoachmark =
-                !viewModel.userPreferencesRepository.coachmarkSeen(REALTIME_UPDATES_COACHMARK_KEY).first()
-            if (!showMainCoachmark && !showRealtimeUpdatesCoachmark) return@launch
-
-            val originalByDestination = viewModel.userPreferencesRepository.getShowShuttleByDestination().first()
-            val originalDepartureTime = viewModel.userPreferencesRepository.getShowShuttleDepartureTime().first()
-            binding.viewPager.setCurrentItem(0, false)
-            val rootView = view ?: return@launch
-            rootView.post {
-                if (!isAdded || view == null || !owner.lifecycle.currentState.isAtLeast(Lifecycle.State.CREATED)) {
-                    return@post
-                }
-                CoachmarkController.show(requireActivity(), buildShuttleCoachmarkSteps(), owner) {
-                    if (owner.lifecycle.currentState.isAtLeast(Lifecycle.State.CREATED)) {
-                        viewModel.setShowByDestination(originalByDestination)
-                        viewModel.setShowDepartureTime(originalDepartureTime)
-                    }
-                    viewModel.setForceShowBusAlternative(false)
-                    lifecycleScope.launch {
-                        viewModel.userPreferencesRepository.markCoachmarkSeen(COACHMARK_KEY)
-                        viewModel.userPreferencesRepository.markCoachmarkSeen(REALTIME_UPDATES_COACHMARK_KEY)
-                    }
-                }
-            }
-        }
-    }
-
-    private fun buildShuttleCoachmarkSteps(): List<CoachmarkStep> = listOf(
-        CoachmarkStep(
-            { app.kobuggi.hyuabot.ui.navigation.NavigationBarAnchor.view },
-            R.string.coachmark_shuttle_nav_title, R.string.coachmark_shuttle_nav_desc
-        ),
-        CoachmarkStep(
-            { binding.tabLayout },
-            R.string.coachmark_shuttle_tab_title, R.string.coachmark_shuttle_tab_desc
-        ),
-        CoachmarkStep(
-            { binding.shuttleQuickSettingsButton },
-            R.string.coachmark_shuttle_destination_title, R.string.coachmark_shuttle_destination_desc,
-            onShow = { viewModel.setShowByDestination(true) }
-        ),
-        CoachmarkStep(
-            { binding.shuttleQuickSettingsButton },
-            R.string.coachmark_shuttle_departure_title, R.string.coachmark_shuttle_departure_desc,
-            onShow = { viewModel.setShowDepartureTime(true) }
-        ),
-        CoachmarkStep(
-            {
-                firstVisibleChildView(
-                    R.id.info_button_bound_for_dormitory,
-                    R.id.info_button_bound_for_terminal,
-                    R.id.info_button_bound_for_jungang_station,
-                    R.id.info_button_bound_for_station
-                )
-            },
-            R.string.coachmark_shuttle_route_title, R.string.coachmark_shuttle_route_desc,
-            onShow = { it.performClick() }
-        ),
-        CoachmarkStep(
-            { firstVisibleRealtimeRow() },
-            R.string.coachmark_shuttle_via_title, R.string.coachmark_shuttle_via_desc
-        ),
-        CoachmarkStep(
-            { firstVisibleRealtimeRowChild(R.id.shuttle_alarm_button) },
-            R.string.coachmark_shuttle_alarm_title,
-            R.string.coachmark_shuttle_alarm_desc,
-            shape = CoachmarkShape.CIRCLE
-        ),
-        CoachmarkStep(
-            {
-                viewModel.setForceShowBusAlternative(true)
-                currentTabView()?.findViewById(R.id.bus_alternative_station)
-            },
-            R.string.coachmark_shuttle_bus_alternative_title,
-            R.string.coachmark_shuttle_bus_alternative_desc
-        ),
-        CoachmarkStep(
-            {
-                viewModel.setForceShowBusAlternative(true)
-                firstVisibleChildView(
-                    R.id.bus_alternative_station_info,
-                    R.id.bus_alternative_dormitory_info,
-                    R.id.bus_alternative_dormitory_2_info,
-                    R.id.bus_alternative_terminal_info,
-                    R.id.bus_alternative_jungang_station_info
-                )
-            },
-            R.string.coachmark_shuttle_bus_alternative_stop_title,
-            R.string.coachmark_shuttle_bus_alternative_stop_desc,
-            shape = CoachmarkShape.CIRCLE
-        ),
-        CoachmarkStep(
-            { firstVisibleChildView(R.id.transfer_section) },
-            R.string.coachmark_shuttle_transfer_title, R.string.coachmark_shuttle_transfer_desc
-        ),
-        CoachmarkStep(
-            { firstVisibleChildView(R.id.stop_info, R.id.stop_info_2) },
-            R.string.coachmark_shuttle_stop_title, R.string.coachmark_shuttle_stop_desc
-        ),
-        CoachmarkStep(
-            { firstVisibleChildView(R.id.help_button, R.id.help_button_2) },
-            R.string.coachmark_shuttle_help_title, R.string.coachmark_shuttle_help_desc
-        ),
-        CoachmarkStep(
-            { null },
-            R.string.coachmark_shuttle_widget_title, R.string.coachmark_shuttle_widget_desc,
-            centered = true
-        ),
-    )
-
-    private fun currentTabView(): View? =
-        childFragmentManager.findFragmentByTag("f${binding.viewPager.currentItem}")?.view
-
-    private fun firstVisibleChildView(vararg ids: Int): View? {
-        val root = currentTabView() ?: return null
-        for (id in ids) {
-            val target = root.findViewById<View>(id)
-            if (target != null && target.isShown) return target
-        }
-        return null
-    }
-
-    private fun firstVisibleRealtimeRowChild(childId: Int): View? {
-        val root = currentTabView() ?: return null
-        val recyclerIds = intArrayOf(
-            R.id.realtime_view,
-            R.id.realtime_view_bound_for_dormitory,
-            R.id.realtime_view_bound_for_terminal,
-            R.id.realtime_view_bound_for_jungang_station,
-            R.id.realtime_view_bound_for_station,
-        )
-        for (id in recyclerIds) {
-            val recycler = root.findViewById<RecyclerView>(id)
-            if (recycler != null && recycler.isShown && recycler.isNotEmpty()) {
-                val target = recycler.getChildAt(0).findViewById<View>(childId)
-                if (target != null && target.isShown) return target
-            }
-        }
-        return null
-    }
-
-    private fun firstVisibleRealtimeRow(): View? {
-        val root = currentTabView() ?: return null
-        val recyclerIds = intArrayOf(
-            R.id.realtime_view,
-            R.id.realtime_view_bound_for_dormitory,
-            R.id.realtime_view_bound_for_terminal,
-            R.id.realtime_view_bound_for_jungang_station,
-            R.id.realtime_view_bound_for_station,
-        )
-        for (id in recyclerIds) {
-            val recycler = root.findViewById<RecyclerView>(id)
-            if (recycler != null && recycler.isShown && recycler.isNotEmpty()) {
-                return recycler.getChildAt(0)
-            }
-        }
-        return null
-    }
-
-    private fun stopNameToTabIndex(name: String?): Int? = when (name) {
-        "dormitory_o" -> 0
-        "shuttlecock_o" -> 1
-        "station" -> 2
-        "terminal" -> 3
-        "jungang_stn" -> 4
-        "shuttlecock_i" -> 5
-        else -> null
-    }
-
-    private fun calculateDistance(stopItem: ShuttleLocationQuery.Stop, location: Location): Double {
-        val distance = sqrt(
-        (stopItem.latitude - location.latitude) * (stopItem.latitude - location.latitude) +
-            (stopItem.longitude - location.longitude) * (stopItem.longitude - location.longitude)
-        )
-        return distance
-    }
-
-    companion object {
-        private const val LOCATION_MAX_AGE_MILLIS = 60_000L
-        private const val NOTICE_AUTO_SCROLL_INTERVAL_MILLIS = 5_000L
-        private val COACHMARK_KEY = Coachmarks.SHUTTLE
-        private val REALTIME_UPDATES_COACHMARK_KEY = Coachmarks.SHUTTLE_REALTIME_UPDATES
-        private const val SHUTTLE_QUICK_SETTINGS_TAG = "ShuttleQuickSettingsDialog"
-        private const val EXTRA_PRESENCE_PREVIEW_COUNT = "shuttle_presence_preview_count"
+    private companion object {
+        const val TAG = "ShuttleRealtimeFragment"
+        const val POLL_MILLIS = 10_000L
+        const val LOCATION_MAX_AGE_MILLIS = 60_000L
     }
 }

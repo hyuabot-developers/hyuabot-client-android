@@ -49,6 +49,14 @@ class GlobalApplication : Application() {
             description = getString(R.string.shuttle_alarm_channel_desc)
         }
         nm.createNotificationChannel(channel)
+        // 승차 · 하차 시간 도달 알림은 진행 알림(LOW)과 달리 헤드업으로 보여 준다.
+        nm.createNotificationChannel(
+            NotificationChannel(
+                getString(R.string.shuttle_alarm_alert_channel_id),
+                getString(R.string.shuttle_alarm_alert_channel_name),
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply { description = getString(R.string.shuttle_alarm_alert_channel_desc) }
+        )
         NotificationService.ensureInquiryChannel(this)
     }
 }

@@ -132,6 +132,7 @@ dependencies {
     testImplementation(libs.robolectric)
     // Hilt
     implementation(libs.hilt.android)
+    implementation(libs.hilt.navigation.compose)
     ksp(libs.hilt.compiler)
     // Navigation
     implementation(libs.navigation.fragment.ktx)
