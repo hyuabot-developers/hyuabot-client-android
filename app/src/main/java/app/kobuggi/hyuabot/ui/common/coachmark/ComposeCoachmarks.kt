@@ -27,6 +27,7 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -68,6 +69,7 @@ fun CoachmarkAnchorLayer(anchors: ComposeCoachmarkAnchors) {
     AndroidView(
         factory = { context ->
             FrameLayout(context).apply {
+                anchors.views.forEach { (it.parent as? ViewGroup)?.removeView(it) }
                 anchors.views.forEach { addView(it, FrameLayout.LayoutParams(0, 0)) }
             }
         },
@@ -75,15 +77,20 @@ fun CoachmarkAnchorLayer(anchors: ComposeCoachmarkAnchors) {
     )
 }
 
-private tailrec fun Context.findActivity(): Activity? = when (this) {
+internal tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()
     else -> null
 }
 
-/** Compose counterpart of `Fragment.showCoachmarkOnce`: shows [steps] once per [key]; the overlay is removed when the screen leaves. */
+/** Shows [steps] once per [key]; the overlay is removed when the screen leaves. */
 @Composable
-fun ShowCoachmarkOnce(key: String, steps: () -> List<CoachmarkStep>) {
+fun ShowCoachmarkOnce(
+    key: String,
+    delayMillis: Long = 0L,
+    awaitReady: suspend () -> Unit = {},
+    steps: () -> List<CoachmarkStep>,
+) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
@@ -94,6 +101,8 @@ fun ShowCoachmarkOnce(key: String, steps: () -> List<CoachmarkStep>) {
     LaunchedEffect(key) {
         context.ensureCoachmarkEligibility(repository)
         if (repository.coachmarkSeen(key).first()) return@LaunchedEffect
+        awaitReady()
+        if (delayMillis > 0) delay(delayMillis)
         withFrameNanos { }
         val activity = context.findActivity() ?: return@LaunchedEffect
         CoachmarkController.show(activity, latestSteps.value(), owner) {

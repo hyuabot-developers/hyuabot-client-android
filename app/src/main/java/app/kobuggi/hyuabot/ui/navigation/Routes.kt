@@ -81,10 +81,6 @@ data class InquiryRoute(
     val fixture: String = "",
 )
 
-/** 공지·웹뷰 시트(다이얼로그 목적지). [title]이 비면 기본 제목. */
-@Serializable
-data class NoticeRoute(val title: String = "", val url: String = "")
-
 /** The five bottom-bar tabs, in bar order. */
 enum class TopLevelTab(val graph: Any, val root: KClass<*>) {
     Shuttle(ShuttleGraph, ShuttleRoute::class),

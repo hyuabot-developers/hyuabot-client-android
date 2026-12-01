@@ -1,5 +1,9 @@
 package app.kobuggi.hyuabot.ui.subway.realtime
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -11,9 +15,11 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import app.kobuggi.hyuabot.R
-import app.kobuggi.hyuabot.ui.common.coachmark.CoachmarkHost
+import app.kobuggi.hyuabot.ui.common.coachmark.CoachmarkAnchorLayer
 import app.kobuggi.hyuabot.ui.common.coachmark.CoachmarkStep
 import app.kobuggi.hyuabot.ui.common.coachmark.Coachmarks
+import app.kobuggi.hyuabot.ui.common.coachmark.ShowCoachmarkOnce
+import app.kobuggi.hyuabot.ui.common.coachmark.rememberCoachmarkAnchors
 import app.kobuggi.hyuabot.ui.navigation.SubwayTimetableRoute
 import app.kobuggi.hyuabot.ui.subway.SubwayActions
 import app.kobuggi.hyuabot.ui.subway.SubwayDisplayLogic
@@ -50,15 +56,16 @@ fun SubwayRealtimeDestination(
             }
         }
     }
-    CoachmarkHost(
-        key = Coachmarks.SUBWAY,
-        steps = { anchor ->
-            listOf(
-                CoachmarkStep(anchor, R.string.coachmark_subway_tab_title, R.string.coachmark_subway_tab_desc),
-                CoachmarkStep({ null }, R.string.coachmark_subway_transfer_tip_title, R.string.coachmark_subway_transfer_tip_desc, centered = true),
-            )
-        },
-    ) { onSegmentBounds ->
+    val anchors = rememberCoachmarkAnchors(1)
+    ShowCoachmarkOnce(Coachmarks.SUBWAY) {
+        listOf(
+            CoachmarkStep({ anchors.views[0] }, R.string.coachmark_subway_tab_title, R.string.coachmark_subway_tab_desc),
+            CoachmarkStep({ null }, R.string.coachmark_subway_transfer_tip_title, R.string.coachmark_subway_transfer_tip_desc, centered = true),
+        )
+    }
+    Box(Modifier.fillMaxSize()) {
+        CoachmarkAnchorLayer(anchors)
+        val onSegmentBounds = { bounds: Rect -> anchors.place(0, bounds) }
         val actions = remember(viewModel) {
             SubwayActions(
                 onTimetable = { line, heading ->

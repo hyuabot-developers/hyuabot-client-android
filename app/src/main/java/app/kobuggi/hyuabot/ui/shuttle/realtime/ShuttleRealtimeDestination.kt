@@ -35,8 +35,12 @@ import app.kobuggi.hyuabot.BuildConfig
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.ui.MainActivity
 import app.kobuggi.hyuabot.ui.bus.BusNoticeSheet
+import app.kobuggi.hyuabot.ui.common.coachmark.CoachmarkAnchorLayer
 import app.kobuggi.hyuabot.ui.common.coachmark.CoachmarkStep
 import app.kobuggi.hyuabot.ui.common.coachmark.Coachmarks
+import app.kobuggi.hyuabot.ui.common.coachmark.ShowCoachmarkOnce
+import app.kobuggi.hyuabot.ui.common.coachmark.findActivity
+import app.kobuggi.hyuabot.ui.common.coachmark.rememberCoachmarkAnchors
 import app.kobuggi.hyuabot.ui.navigation.BusRoute
 import app.kobuggi.hyuabot.ui.navigation.InquiryRoute
 import app.kobuggi.hyuabot.ui.navigation.NavigationBarAnchor
@@ -45,8 +49,6 @@ import app.kobuggi.hyuabot.ui.shuttle.OpenSheet
 import app.kobuggi.hyuabot.ui.shuttle.ShuttleActions
 import app.kobuggi.hyuabot.ui.shuttle.ShuttleAlarmSheet
 import app.kobuggi.hyuabot.ui.shuttle.ShuttleAltStopSheet
-import app.kobuggi.hyuabot.ui.shuttle.ShuttleAnchorLayerView
-import app.kobuggi.hyuabot.ui.shuttle.ShuttleCoachmarkOnce
 import app.kobuggi.hyuabot.ui.shuttle.ShuttleDirection
 import app.kobuggi.hyuabot.ui.shuttle.ShuttleFixture
 import app.kobuggi.hyuabot.ui.shuttle.ShuttleHelpSheet
@@ -58,8 +60,6 @@ import app.kobuggi.hyuabot.ui.shuttle.ShuttleStop
 import app.kobuggi.hyuabot.ui.shuttle.ShuttleStopSheet
 import app.kobuggi.hyuabot.ui.shuttle.ShuttleViaSheet
 import app.kobuggi.hyuabot.ui.shuttle.ShuttleViewModel
-import app.kobuggi.hyuabot.ui.shuttle.findHostActivity
-import app.kobuggi.hyuabot.ui.shuttle.rememberShuttleAnchorLayer
 import app.kobuggi.hyuabot.util.AnalyticsItem
 import app.kobuggi.hyuabot.util.AnalyticsManager
 import com.google.android.gms.location.FusedLocationProviderClient
@@ -106,7 +106,7 @@ fun ShuttleRealtimeDestination(
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     val focusDirection by viewModel.focusDirection.collectAsStateWithLifecycle()
     var sheet by rememberSaveable(stateSaver = ShuttleStateSavers.OpenSheetSaver) { mutableStateOf<OpenSheet?>(fixtureData?.sheet) }
-    val anchors = rememberShuttleAnchorLayer(count = 1)
+    val anchors = rememberCoachmarkAnchors(1)
     val toastText = stringResource(R.string.shuttle_realtime_toast)
 
     if (fixtureName == null) {
@@ -126,10 +126,10 @@ fun ShuttleRealtimeDestination(
         LaunchedEffect(Unit) {
             if (stop.isNotEmpty()) viewModel.openDeepLink(stop, to)
         }
-        ShuttleCoachmarkOnce(Coachmarks.SHUTTLE) {
+        ShowCoachmarkOnce(Coachmarks.SHUTTLE) {
             listOf(
                 CoachmarkStep({ NavigationBarAnchor.view }, R.string.coachmark_shuttle_nav_title, R.string.coachmark_shuttle_nav_desc),
-                CoachmarkStep({ anchors.anchors[0] }, R.string.coachmark_shuttle_tab_title, R.string.coachmark_shuttle_tab_desc),
+                CoachmarkStep({ anchors.views[0] }, R.string.coachmark_shuttle_tab_title, R.string.coachmark_shuttle_tab_desc),
                 CoachmarkStep({ null }, R.string.coachmark_shuttle_widget_title, R.string.coachmark_shuttle_widget_desc, centered = true),
             )
         }
@@ -197,7 +197,7 @@ fun ShuttleRealtimeDestination(
             initialExpandedKey = fixtureData?.expandedKey,
             initialDiagram = fixtureData?.diagram.orEmpty(),
         )
-        ShuttleAnchorLayerView(anchors)
+        CoachmarkAnchorLayer(anchors)
     }
     val close = { sheet = null }
     when (val open = sheet) {
@@ -257,7 +257,7 @@ fun ShuttleRealtimeDestination(
 // ───────────────────────── 위치 → 처음 정류장 ─────────────────────────
 
 private fun resolveLocation(context: Context, viewModel: ShuttleViewModel, active: AtomicBoolean) {
-    val activity = context.findHostActivity()
+    val activity = context.findActivity()
     if (!hasLocationPermission(context)) {
         (activity as? MainActivity)?.requestForegroundLocationPermission {
             if (active.get()) resolveLocation(context, viewModel, active)

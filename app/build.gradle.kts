@@ -7,7 +7,6 @@ plugins {
     alias(libs.plugins.kotlinKsp)
     alias(libs.plugins.hiltPlugin)
     alias(libs.plugins.apollo)
-    alias(libs.plugins.safeArgs)
     alias(libs.plugins.secretsGradlePlugin)
     alias(libs.plugins.googleServicesPlugin)
     alias(libs.plugins.crashlyticsPlugin)
@@ -135,10 +134,7 @@ dependencies {
     implementation(libs.hilt.navigation.compose)
     ksp(libs.hilt.compiler)
     // Navigation
-    implementation(libs.navigation.fragment.ktx)
-    implementation(libs.navigation.ui.ktx)
     implementation(libs.androidx.navigation.compose)
-    implementation(libs.androidx.fragment.compose)
     implementation(libs.kotlinx.serialization.json)
     // RXJava
     implementation(libs.rxJava)

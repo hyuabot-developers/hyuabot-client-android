@@ -16,14 +16,12 @@ import androidx.core.view.WindowCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import app.kobuggi.hyuabot.BuildConfig
 import app.kobuggi.hyuabot.R
-import app.kobuggi.hyuabot.ui.common.coachmark.AnchorHost
+import app.kobuggi.hyuabot.ui.common.coachmark.CoachmarkAnchorLayer
 import app.kobuggi.hyuabot.ui.common.coachmark.CoachmarkStep
 import app.kobuggi.hyuabot.ui.common.coachmark.Coachmarks
-import app.kobuggi.hyuabot.ui.common.coachmark.rememberAnchorViews
-import app.kobuggi.hyuabot.ui.common.coachmark.showCoachmarkOnceFrom
+import app.kobuggi.hyuabot.ui.common.coachmark.ShowCoachmarkOnce
+import app.kobuggi.hyuabot.ui.common.coachmark.rememberCoachmarkAnchors
 import app.kobuggi.hyuabot.ui.inquiry.InquiryLogic
-import app.kobuggi.hyuabot.widget.CafeteriaWidgetEntryPoint
-import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.delay
 
 private const val COACHMARK_DELAY_MS = 800L
@@ -44,12 +42,7 @@ fun MapDestination(
 ) {
     val context = LocalContext.current
     val activity = LocalActivity.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-    val scope = rememberCoroutineScope()
-    val anchors = rememberAnchorViews(MapAnchor.entries)
-    val repository = remember(context) {
-        EntryPointAccessors.fromApplication(context.applicationContext, CafeteriaWidgetEntryPoint::class.java).userPreferencesRepository()
-    }
+    val anchors = rememberCoachmarkAnchors(MapAnchor.entries.size)
 
     // 이 화면이 정한 상태 표시줄 아이콘 밝기. 나갈 때 원래 값으로 돌려 둔다.
     val previousLightStatusBars = remember { arrayOfNulls<Boolean>(1) }
@@ -80,27 +73,26 @@ fun MapDestination(
                 viewModel.focusOffice(context.getString(R.string.inquiry_shuttle_lost_office), InquiryLogic.OFFICE_LATITUDE, InquiryLogic.OFFICE_LONGITUDE)
             }
             focusName.isNotEmpty() -> viewModel.focusOffice(focusName, focusLat, focusLng)
-            else -> {
-                // 지도가 자리 잡은 뒤 한 번만: 시트 위 검색 바 → 검색 바와 시트 사이 지도.
-                delay(COACHMARK_DELAY_MS)
-                val host = activity ?: return@LaunchedEffect
-                showCoachmarkOnceFrom(host, lifecycleOwner, scope, repository, Coachmarks.MAP) {
-                    listOfNotNull(
-                        anchors.view(MapAnchor.Search)?.takeIf { it.layoutParams.width > 0 }?.let { v ->
-                            CoachmarkStep({ v }, R.string.coachmark_map_search_title, R.string.coachmark_map_search_desc)
-                        },
-                        anchors.view(MapAnchor.Map)?.takeIf { it.layoutParams.width > 0 }?.let { v ->
-                            CoachmarkStep({ v }, R.string.coachmark_map_map_title, R.string.coachmark_map_map_desc)
-                        },
-                    )
-                }
-            }
         }
     }
 
-    val onAnchor = remember(anchors) { { anchor: MapAnchor, bounds: Rect -> anchors.place(anchor, bounds) } }
+    // 지도가 자리 잡은 뒤 한 번만: 시트 위 검색 바 → 검색 바와 시트 사이 지도.
+    if (!(BuildConfig.DEBUG && fixture.isNotEmpty()) && !focusOffice && focusName.isEmpty()) {
+        ShowCoachmarkOnce(Coachmarks.MAP, delayMillis = COACHMARK_DELAY_MS) {
+            listOfNotNull(
+                anchors.views[MapAnchor.Search.ordinal].takeIf { it.layoutParams.width > 0 }?.let { v ->
+                    CoachmarkStep({ v }, R.string.coachmark_map_search_title, R.string.coachmark_map_search_desc)
+                },
+                anchors.views[MapAnchor.Map.ordinal].takeIf { it.layoutParams.width > 0 }?.let { v ->
+                    CoachmarkStep({ v }, R.string.coachmark_map_map_title, R.string.coachmark_map_map_desc)
+                },
+            )
+        }
+    }
+
+    val onAnchor = remember(anchors) { { anchor: MapAnchor, bounds: Rect -> anchors.place(anchor.ordinal, bounds) } }
     Box(Modifier.fillMaxSize()) {
-        AnchorHost(anchors)
+        CoachmarkAnchorLayer(anchors)
         CampusMapRoute(
             viewModel = viewModel,
             onBack = onBack,

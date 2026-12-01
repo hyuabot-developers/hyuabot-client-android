@@ -31,16 +31,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import app.kobuggi.hyuabot.BuildConfig
 import app.kobuggi.hyuabot.R
-import app.kobuggi.hyuabot.ui.common.coachmark.AnchorHost
+import app.kobuggi.hyuabot.ui.common.coachmark.CoachmarkAnchorLayer
 import app.kobuggi.hyuabot.ui.common.coachmark.CoachmarkStep
 import app.kobuggi.hyuabot.ui.common.coachmark.Coachmarks
-import app.kobuggi.hyuabot.ui.common.coachmark.rememberAnchorViews
-import app.kobuggi.hyuabot.ui.common.coachmark.showCoachmarkOnceFrom
+import app.kobuggi.hyuabot.ui.common.coachmark.ShowCoachmarkOnce
+import app.kobuggi.hyuabot.ui.common.coachmark.rememberCoachmarkAnchors
 import app.kobuggi.hyuabot.util.AnalyticsContentType
 import app.kobuggi.hyuabot.util.AnalyticsItem
 import app.kobuggi.hyuabot.util.AnalyticsManager
-import app.kobuggi.hyuabot.widget.CafeteriaWidgetEntryPoint
-import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 
@@ -60,12 +58,8 @@ fun ReadingRoomDestination(
     val context = LocalContext.current
     val activity = LocalActivity.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val scope = rememberCoroutineScope()
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val anchors = rememberAnchorViews(ReadingRoomAnchor.entries)
-    val repository = remember(context) {
-        EntryPointAccessors.fromApplication(context.applicationContext, CafeteriaWidgetEntryPoint::class.java).userPreferencesRepository()
-    }
+    val anchors = rememberCoachmarkAnchors(ReadingRoomAnchor.entries.size)
 
     // 정확한 알람 설정 화면에 다녀오는 중이면 true. 돌아오면(ON_RESUME) 보류한 예약을 이어서 한다.
     val awaitingExactAlarm = remember { BooleanArray(1) }
@@ -186,22 +180,16 @@ fun ReadingRoomDestination(
     }
 
     // 목록이 처음 보인 뒤 한 번만: 좌석 목록 → 첫 행 벨 → 이용 종료 알림 카드.
-    LaunchedEffect(viewModel) {
-        if (viewModel.isFixture) return@LaunchedEffect
-        viewModel.state.first { it.rooms.isNotEmpty() && it.sheet == null }
-        delay(COACHMARK_DELAY_MS)
-        val host = activity ?: return@LaunchedEffect
-        showCoachmarkOnceFrom(host, lifecycleOwner, scope, repository, Coachmarks.READING_ROOM) {
-            listOfNotNull(
-                anchors.view(ReadingRoomAnchor.List)?.let { v ->
-                    CoachmarkStep({ v }, R.string.coachmark_reading_room_status_title, R.string.coachmark_reading_room_status_desc)
-                },
-                anchors.view(ReadingRoomAnchor.Bell)?.let { v ->
-                    CoachmarkStep({ v }, R.string.coachmark_reading_room_bell_title, R.string.coachmark_reading_room_bell_desc)
-                },
-                anchors.view(ReadingRoomAnchor.Alarm)?.let { v ->
-                    CoachmarkStep({ v }, R.string.coachmark_reading_room_alarm_title, R.string.coachmark_reading_room_alarm_desc)
-                },
+    if (!viewModel.isFixture) {
+        ShowCoachmarkOnce(
+            Coachmarks.READING_ROOM,
+            delayMillis = COACHMARK_DELAY_MS,
+            awaitReady = { viewModel.state.first { it.rooms.isNotEmpty() && it.sheet == null } },
+        ) {
+            listOf(
+                CoachmarkStep({ anchors.views[ReadingRoomAnchor.List.ordinal] }, R.string.coachmark_reading_room_status_title, R.string.coachmark_reading_room_status_desc),
+                CoachmarkStep({ anchors.views[ReadingRoomAnchor.Bell.ordinal] }, R.string.coachmark_reading_room_bell_title, R.string.coachmark_reading_room_bell_desc),
+                CoachmarkStep({ anchors.views[ReadingRoomAnchor.Alarm.ordinal] }, R.string.coachmark_reading_room_alarm_title, R.string.coachmark_reading_room_alarm_desc),
             )
         }
     }
@@ -214,7 +202,7 @@ fun ReadingRoomDestination(
         if (job != null && canScheduleExactAlarms()) viewModel.scheduleAlarm(job.hours) else viewModel.setJob(null)
     }
 
-    val onAnchor = remember(anchors) { { anchor: ReadingRoomAnchor, bounds: Rect -> anchors.place(anchor, bounds) } }
+    val onAnchor = remember(anchors) { { anchor: ReadingRoomAnchor, bounds: Rect -> anchors.place(anchor.ordinal, bounds) } }
     val actions = remember(viewModel, onBack, onAnchor) {
         ReadingRoomActions(
             onBack = onBack,
@@ -244,7 +232,7 @@ fun ReadingRoomDestination(
     }
     // 디버그 픽스처가 열어 둔 시트도 분석 이벤트를 남기지 않도록 사용자가 연 시트만 기록한다 (request에서 기록).
     Box(Modifier.fillMaxSize()) {
-        AnchorHost(anchors)
+        CoachmarkAnchorLayer(anchors)
         ReadingRoomScreen(state, actions)
     }
 }

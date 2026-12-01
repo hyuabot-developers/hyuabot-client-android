@@ -12,10 +12,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kobuggi.hyuabot.BuildConfig
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.service.time.CampusTime
+import app.kobuggi.hyuabot.ui.common.coachmark.CoachmarkAnchorLayer
 import app.kobuggi.hyuabot.ui.common.coachmark.CoachmarkStep
 import app.kobuggi.hyuabot.ui.common.coachmark.Coachmarks
-import app.kobuggi.hyuabot.ui.shuttle.ShuttleAnchorLayerView
-import app.kobuggi.hyuabot.ui.shuttle.ShuttleCoachmarkOnce
+import app.kobuggi.hyuabot.ui.common.coachmark.ShowCoachmarkOnce
+import app.kobuggi.hyuabot.ui.common.coachmark.rememberCoachmarkAnchors
 import app.kobuggi.hyuabot.ui.shuttle.ShuttleDirection
 import app.kobuggi.hyuabot.ui.shuttle.ShuttleFixture
 import app.kobuggi.hyuabot.ui.shuttle.ShuttleStop
@@ -23,7 +24,6 @@ import app.kobuggi.hyuabot.ui.shuttle.ShuttleTimetableActions
 import app.kobuggi.hyuabot.ui.shuttle.ShuttleTimetableQuery
 import app.kobuggi.hyuabot.ui.shuttle.ShuttleTimetableScreen
 import app.kobuggi.hyuabot.ui.shuttle.ShuttleTimetableViewModel
-import app.kobuggi.hyuabot.ui.shuttle.rememberShuttleAnchorLayer
 
 /**
  * 셔틀 시간표(push 화면). 화면은 [ShuttleTimetableScreen]이 그리고 이 Destination은 호스트(경로 인자 · 뒤로 · 코치마크)만 맡는다.
@@ -48,7 +48,7 @@ fun ShuttleTimetableDestination(
     if (fixtureData == null) {
         LaunchedEffect(viewModel) { viewModel.start(initial) }
     }
-    val anchors = rememberShuttleAnchorLayer(count = 2)
+    val anchors = rememberCoachmarkAnchors(2)
     val liveState by viewModel.state.collectAsStateWithLifecycle()
     val liveQuery by viewModel.query.collectAsStateWithLifecycle()
     val actions = remember(viewModel) {
@@ -70,13 +70,13 @@ fun ShuttleTimetableDestination(
             initialSheet = fixtureData?.sheet,
             initialTab = fixtureData?.tab,
         )
-        ShuttleAnchorLayerView(anchors)
+        CoachmarkAnchorLayer(anchors)
     }
     if (fixtureData == null) {
-        ShuttleCoachmarkOnce(Coachmarks.SHUTTLE_TIMETABLE) {
+        ShowCoachmarkOnce(Coachmarks.SHUTTLE_TIMETABLE) {
             listOf(
-                CoachmarkStep({ anchors.anchors[0] }, R.string.coachmark_shuttle_timetable_tab_title, R.string.coachmark_shuttle_timetable_tab_desc),
-                CoachmarkStep({ anchors.anchors[1] }, R.string.coachmark_shuttle_timetable_filter_title, R.string.coachmark_shuttle_timetable_filter_desc),
+                CoachmarkStep({ anchors.views[0] }, R.string.coachmark_shuttle_timetable_tab_title, R.string.coachmark_shuttle_timetable_tab_desc),
+                CoachmarkStep({ anchors.views[1] }, R.string.coachmark_shuttle_timetable_filter_title, R.string.coachmark_shuttle_timetable_filter_desc),
             )
         }
     }

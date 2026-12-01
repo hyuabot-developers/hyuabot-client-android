@@ -9,6 +9,10 @@ import android.location.Location
 import android.location.LocationManager
 import android.os.SystemClock
 import android.util.Log
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,9 +47,11 @@ import app.kobuggi.hyuabot.ui.bus.BusSettingsSheet
 import app.kobuggi.hyuabot.ui.bus.BusStopSheet
 import app.kobuggi.hyuabot.ui.bus.BusStopSheetViewModel
 import app.kobuggi.hyuabot.ui.bus.BusViewModel
-import app.kobuggi.hyuabot.ui.common.coachmark.CoachmarkHost
+import app.kobuggi.hyuabot.ui.common.coachmark.CoachmarkAnchorLayer
 import app.kobuggi.hyuabot.ui.common.coachmark.CoachmarkStep
 import app.kobuggi.hyuabot.ui.common.coachmark.Coachmarks
+import app.kobuggi.hyuabot.ui.common.coachmark.ShowCoachmarkOnce
+import app.kobuggi.hyuabot.ui.common.coachmark.rememberCoachmarkAnchors
 import app.kobuggi.hyuabot.ui.navigation.BusTimetableRoute
 import app.kobuggi.hyuabot.ui.navigation.InquiryRoute
 import app.kobuggi.hyuabot.util.AnalyticsItem
@@ -156,15 +162,16 @@ fun BusRealtimeDestination(
         }
     }
 
-    CoachmarkHost(
-        key = Coachmarks.BUS,
-        steps = { anchor ->
-            listOf(
-                CoachmarkStep(anchor, R.string.coachmark_bus_tab_title, R.string.coachmark_bus_tab_desc),
-                CoachmarkStep({ null }, R.string.coachmark_bus_log_title, R.string.coachmark_bus_log_desc, centered = true),
-            )
-        },
-    ) { onSegmentBounds ->
+    val anchors = rememberCoachmarkAnchors(1)
+    ShowCoachmarkOnce(Coachmarks.BUS) {
+        listOf(
+            CoachmarkStep({ anchors.views[0] }, R.string.coachmark_bus_tab_title, R.string.coachmark_bus_tab_desc),
+            CoachmarkStep({ null }, R.string.coachmark_bus_log_title, R.string.coachmark_bus_log_desc, centered = true),
+        )
+    }
+    Box(Modifier.fillMaxSize()) {
+        CoachmarkAnchorLayer(anchors)
+        val onSegmentBounds = { bounds: Rect -> anchors.place(0, bounds) }
         val actions = remember(viewModel) {
             BusActions(
                 onSelectTab = { tab -> if (fixture == null) viewModel.selectTab(tab) else fixtureTab = tab },

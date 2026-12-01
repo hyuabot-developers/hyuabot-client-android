@@ -65,7 +65,7 @@ import app.kobuggi.hyuabot.ui.common.compose.hyuabotSegmentedButtonColors
 import app.kobuggi.hyuabot.ui.common.compose.sectionHeaderStyle
 import app.kobuggi.hyuabot.ui.home.HomeSubwayTransferDestination
 
-// 셔틀 시트 6종(DevShuttle4) 중 설정 · 도움말과 시트들이 함께 쓰는 조각. 호스트(ShuttleRealtimeFragment)와 화면이 정한 최종 매개변수 목록이다.
+// 셔틀 시트 6종(DevShuttle4) 중 설정 · 도움말과 시트들이 함께 쓰는 조각. 호스트(ShuttleRealtimeDestination)와 화면이 정한 최종 매개변수 목록이다.
 // 모두 틀은 [BusSheet](위 모서리 28 · surfaceContainer · 핸들 · 머리 56)를 쓴다. 시트 안 묶음은 `BusSheetCard`(sheetCard · r16).
 // 정류장 정보 · 정류장 위치 시트는 ShuttleStopSheets.kt, 차량별 시간표 · 알림 시트는 ShuttleTripSheets.kt에 있다.
 
