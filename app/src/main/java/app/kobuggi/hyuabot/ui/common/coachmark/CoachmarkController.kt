@@ -1,6 +1,7 @@
 package app.kobuggi.hyuabot.ui.common.coachmark
 
 import android.app.Activity
+import android.view.View
 import android.view.ViewGroup
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
@@ -14,15 +15,15 @@ object CoachmarkController {
         steps: List<CoachmarkStep>,
         lifecycleOwner: LifecycleOwner? = null,
         onFinish: () -> Unit = {},
-    ) {
+    ): View? {
         if (steps.isEmpty()) {
             onFinish()
-            return
+            return null
         }
-        if (lifecycleOwner?.lifecycle?.currentState == Lifecycle.State.DESTROYED) return
+        if (lifecycleOwner?.lifecycle?.currentState == Lifecycle.State.DESTROYED) return null
 
-        val root = activity.findViewById<ViewGroup>(android.R.id.content) ?: return
-        if (root.findViewWithTag<CoachmarkOverlayView>(OVERLAY_TAG) != null) return
+        val root = activity.findViewById<ViewGroup>(android.R.id.content) ?: return null
+        if (root.findViewWithTag<CoachmarkOverlayView>(OVERLAY_TAG) != null) return null
 
         val overlay = CoachmarkOverlayView(activity)
         overlay.tag = OVERLAY_TAG
@@ -52,5 +53,6 @@ object CoachmarkController {
             root.removeView(overlay)
             onFinish()
         }
+        return overlay
     }
 }
