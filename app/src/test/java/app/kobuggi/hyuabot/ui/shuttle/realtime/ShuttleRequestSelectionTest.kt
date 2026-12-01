@@ -28,7 +28,8 @@ class ShuttleRequestSelectionTest {
     @Test
     fun `all shuttle stop alternatives are requested together`() {
         assertTrue(selection.copy(alternatives = ShuttleAlternativeDisplayMode.HIDDEN).alternativePairs().isEmpty())
-        assertEquals(12, selection.alternativePairs().size)
+        assertEquals(13, selection.alternativePairs().size)
+        assertTrue(selection.alternativePairs().contains(216000049 to 216000722))
         assertTrue(selection.alternativePairs().contains(216000068 to 216000138))
         assertTrue(selection.alternativePairs().contains(216000068 to 216000379))
     }

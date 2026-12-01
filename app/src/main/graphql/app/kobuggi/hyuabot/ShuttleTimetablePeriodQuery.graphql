@@ -1,0 +1,10 @@
+query ShuttleTimetablePeriodQuery($date: Date!) {
+    shuttle (input: { date: $date }) {
+        period {
+            type
+        }
+        holiday {
+            type
+        }
+    }
+}

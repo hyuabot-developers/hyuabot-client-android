@@ -1,0 +1,364 @@
+package app.kobuggi.hyuabot.ui.shuttle
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.bus.BusRowDivider
+import app.kobuggi.hyuabot.ui.bus.clock
+import app.kobuggi.hyuabot.ui.bus.isLargeFont
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
+import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
+import app.kobuggi.hyuabot.ui.common.compose.animationsEnabled
+import app.kobuggi.hyuabot.util.TransitRow
+
+// 방면 · 출발 순서 카드의 출발 행과 펼침 패널(갈아타기 · 알림 · 모든 정류장).
+
+// ───────────────────────── 출발 행 ─────────────────────────
+
+/** 행이 그릴 때 함께 필요한 값. */
+internal class ShuttleRowEnv(
+    val model: ShuttleStopModel,
+    val showDeparture: Boolean,
+    val expandedKey: String?,
+    val onToggle: (String) -> Unit,
+    val transfer: ShuttleTransferSource?,
+    val locations: Map<String, ShuttleLatLng>,
+    val actions: ShuttleActions,
+)
+
+/** 출발 행 + 펼침 패널. 위에 x16부터 구분선. */
+@Composable
+internal fun ShuttleDepartureRow(row: ShuttleRow, env: ShuttleRowEnv) {
+    val expanded = env.expandedKey == row.key
+    BusRowDivider()
+    ShuttleDepartureLine(row, env, expanded)
+    val enter = if (animationsEnabled()) expandVertically(tween(200)) + fadeIn(tween(200)) else EnterTransition.None
+    val exit = if (animationsEnabled()) shrinkVertically(tween(200)) + fadeOut(tween(200)) else ExitTransition.None
+    AnimatedVisibility(visible = expanded, enter = enter, exit = exit) { ShuttleExpandedPanel(row, env) }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ShuttleDepartureLine(row: ShuttleRow, env: ShuttleRowEnv, expanded: Boolean) {
+    val scheme = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+    val accent = LocalHyuabotColors.current.accentText
+    val clock = row.trip.time.clock()
+    val last = lastRunFlagColors()
+    val warn = warnFlagColors()
+    val alarmText = stringResource(R.string.shuttle_c_flag_alarm_on)
+    val lastText = stringResource(R.string.shuttle_c_flag_last)
+    val checkText = stringResource(R.string.shuttle_c_flag_boarding_check)
+    val soonText = stringResource(R.string.shuttle_c_soon)
+    val afterText = if (row.isSoon) soonText else stringResource(R.string.shuttle_c_after_minutes, row.minutes)
+    val directionPrefix = row.direction?.let { stringResource(R.string.shuttle_c_direction_header, it.displayName()) + " " }.orEmpty()
+    val flags = listOfNotNull(
+        alarmText.takeIf { row.isAlarmOn },
+        lastText.takeIf { row.isLast },
+        checkText.takeIf { row.needsBoardingCheck },
+    )
+    var showBoardingInfo by remember { mutableStateOf(false) }
+    val hint = stringResource(if (expanded) R.string.shuttle_c_hint_collapse else R.string.shuttle_c_hint_expand)
+    val description = (
+        directionPrefix + stringResource(R.string.shuttle_c_item_a11y, "", row.chip.label.text(), clock, afterText).trim() +
+            flags.joinToString("") { ", $it" } + ", $hint"
+        ).trim()
+    val state = stringResource(if (expanded) R.string.shuttle_c_state_expanded else R.string.shuttle_c_state_collapsed)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .clickable(role = Role.Button) { env.onToggle(row.key) }
+            .padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp)
+            .semantics(mergeDescendants = true) {
+                contentDescription = description
+                stateDescription = state
+            },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        FlowRow(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            ShuttleChipView(row.chip)
+            if (row.isAlarmOn) ShuttleFlag(alarmText, LocalHyuabotColors.current.brandTint, scheme.primary)
+            if (row.isLast) ShuttleFlag(lastText, last.fill, last.text, ShuttleIcons.ErrorOutline)
+            if (row.needsBoardingCheck) {
+                Icon(
+                    ShuttleIcons.Warning,
+                    contentDescription = checkText,
+                    tint = warn.text,
+                    modifier = Modifier
+                        .size(24.dp)
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button, onClickLabel = checkText) { showBoardingInfo = true }
+                        .padding(3.dp),
+                )
+            }
+        }
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            val bigColor = if (row.isSoon) accent else scheme.onSurface
+            val bigStyle = shuttleRowValueStyle()
+            when {
+                env.showDeparture -> Text(clock, style = bigStyle, color = bigColor, maxLines = 1, textAlign = TextAlign.End, modifier = Modifier.widthIn(min = 52.dp))
+                row.isSoon -> Text(soonText, style = bigStyle, color = bigColor, maxLines = 1, textAlign = TextAlign.End)
+                else -> Text(
+                    stringResource(R.string.shuttle_c_minutes_value, row.minutes),
+                    style = bigStyle,
+                    color = bigColor,
+                    maxLines = 1,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.widthIn(min = 52.dp),
+                )
+            }
+            Text(
+                if (env.showDeparture) afterText else stringResource(R.string.shuttle_c_departs_at, clock),
+                style = tnum(typography.bodySmall),
+                color = scheme.onSurfaceVariant,
+                maxLines = if (isLargeFont()) 2 else 1,
+                textAlign = TextAlign.End,
+            )
+        }
+        ShuttleExpandIndicator(expanded)
+    }
+    if (showBoardingInfo) {
+        AlertDialog(
+            onDismissRequest = { showBoardingInfo = false },
+            icon = { Icon(ShuttleIcons.Warning, contentDescription = null, tint = warn.text, modifier = Modifier.size(24.dp)) },
+            title = { Text(checkText) },
+            text = { Text(stringResource(R.string.shuttle_c_boarding_check_body)) },
+            confirmButton = { TextButton(onClick = { showBoardingInfo = false }) { Text(stringResource(R.string.shuttle_c_tt_date_ok)) } },
+        )
+    }
+}
+
+@Composable
+private fun ShuttleExpandIndicator(expanded: Boolean) {
+    val rotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = if (animationsEnabled()) tween(200) else snap(),
+        label = "shuttleExpand",
+    )
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier
+            .size(28.dp)
+            .clip(CircleShape)
+            .background(if (expanded) LocalHyuabotColors.current.brandTint else scheme.background),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            HyuabotIcons.ExpandMore,
+            contentDescription = null,
+            tint = if (expanded) scheme.primary else scheme.onSurfaceVariant,
+            modifier = Modifier.size(16.dp).rotate(rotation),
+        )
+    }
+}
+
+// ───────────────────────── 펼침 패널 ─────────────────────────
+
+/** 펼침 패널: 경유 줄 → 갈아타기(있을 때) → 버튼 둘. 한 번에 하나만 펼쳐진다. */
+@Composable
+private fun ShuttleExpandedPanel(row: ShuttleRow, env: ShuttleRowEnv) {
+    val context = LocalContext.current
+    val transferRows = remember(row, env.transfer) {
+        if (row.stop.isCampusOut) env.transfer?.rows(context, row).orEmpty() else emptyList()
+    }
+    val alarm = remember(row, env.locations, env.model.now) { ShuttleDisplayLogic.alarmSpec(row, env.locations, env.model.now) }
+    val clock = row.trip.time.clock()
+    Column(
+        modifier = Modifier
+            .padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.background)
+            .padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (transferRows.isNotEmpty()) ShuttleTransferBox(transferRows, showConnector = row.direction == null)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (alarm != null) {
+                ShuttleExpandButton(
+                    label = stringResource(if (row.isAlarmOn) R.string.shuttle_c_alarm_on else R.string.shuttle_c_alarm),
+                    description = stringResource(if (row.isAlarmOn) R.string.shuttle_c_alarm_on_a11y else R.string.shuttle_c_alarm_a11y, clock),
+                    icon = if (row.isAlarmOn) HyuabotIcons.BellFilled else HyuabotIcons.Bell,
+                    onClick = { env.actions.onAlarm(alarm) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            ShuttleExpandButton(
+                label = stringResource(R.string.shuttle_c_all_stops),
+                description = stringResource(R.string.shuttle_c_all_stops_a11y, clock),
+                icon = ShuttleIcons.ListBullet,
+                onClick = { env.actions.onVia(ShuttleDisplayLogic.viaSpec(row, alarm)) },
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ShuttleExpandButton(label: String, description: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    FilledTonalButton(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 44.dp).semantics { contentDescription = description },
+        shape = RoundedCornerShape(22.dp),
+        contentPadding = PaddingValues(horizontal = 8.dp),
+        colors = ButtonDefaults.filledTonalButtonColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ),
+    ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(label, style = MaterialTheme.typography.titleSmall, maxLines = 2, textAlign = TextAlign.Center)
+    }
+}
+
+/**
+ * 갈아타기: 위 1dp 선 + 제목 줄('한대앞 하차 · 이동 5분') + 행(배지 40×24 · 행선 · 대기). 한대앞 방면은 전철, 예술인 방면은 50번이다.
+ * 제목 · 대기 글자는 기존 갈아타기 계산([TransitRow])이 만든 값을 그대로 쓴다.
+ */
+@Composable
+private fun ShuttleTransferBox(rows: List<TransitRow>, showConnector: Boolean) {
+    val scheme = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth()) {
+        if (showConnector) HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+        Column(Modifier.padding(top = if (showConnector) 10.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            rows.forEachIndexed { index, row ->
+                // 첫 줄의 제목은 방면 없이 보는 때만, 중간 환승(초지 · 오이도) 제목은 언제나 보인다.
+                if (index > 0 && row.connectorTitle != null && row.connectorTravelMinutes != null) {
+                    // 두 배지를 점선으로 잇고 옆에 작게 적는다.
+                    val lineColor = scheme.outline
+                    Row(Modifier.fillMaxWidth().height(22.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Spacer(Modifier.width(19.dp))
+                        Canvas(Modifier.width(2.dp).fillMaxHeight()) {
+                            drawLine(
+                                color = lineColor,
+                                start = Offset(size.width / 2, 0f),
+                                end = Offset(size.width / 2, size.height),
+                                strokeWidth = 1.5.dp.toPx(),
+                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx())),
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            stringResource(R.string.shuttle_c_transfer_middle, row.connectorTitle, row.connectorTravelMinutes),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = scheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                } else row.connectorTitle?.takeIf { showConnector || index > 0 }?.let { connector ->
+                    val title = when {
+                        index > 0 -> stringResource(R.string.shuttle_connection_transfer_format, connector)
+                        row.connectorTravelMinutes != null ->
+                            stringResource(R.string.home_transfer_connector_travel_time, connector, row.connectorTravelMinutes)
+                        else -> connector
+                    }
+                    Text(title, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold), color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).semantics(mergeDescendants = true) {},
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    // 배지색은 버스 · 전철 노선색, 글자는 그 바탕에서 읽히는 흑 · 백.
+                    val badge = colorResource(row.colorRes)
+                    Box(
+                        Modifier.size(width = 40.dp, height = 24.dp).clip(RoundedCornerShape(12.dp)).background(badge),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            row.shortName ?: row.name,
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                            color = if (badge.luminance() > 0.4f) Color(0xFF0B0F14) else Color.White,
+                            maxLines = 1,
+                        )
+                    }
+                    Text(
+                        row.compactTitle,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = scheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        row.waitMinutes?.let { stringResource(R.string.shuttle_c_transfer_plus, it) } ?: row.compactTrailing,
+                        style = tnum(MaterialTheme.typography.titleSmall),
+                        color = if (row.isRealtime) scheme.onSurface else scheme.onSurfaceVariant,
+                        maxLines = 2,
+                        textAlign = TextAlign.End,
+                    )
+                }
+            }
+        }
+    }
+}

@@ -7,8 +7,7 @@
     <fragment
         android:id="@+id/shuttleRealtimeFragment"
         android:name="app.kobuggi.hyuabot.ui.shuttle.realtime.ShuttleRealtimeFragment"
-        android:label="셔틀버스 도착 정보"
-        tools:layout="@layout/fragment_shuttle_realtime">
+        android:label="셔틀버스 도착 정보">
         <argument
             android:name="stop"
             app:argType="string"
@@ -26,14 +25,8 @@
         <deepLink app:uri="https://hyuabot.app/shuttle?stop={stop}" />
         <deepLink app:uri="https://hyuabot.app/shuttle?stop={stop}&amp;to={to}" />
         <action
-            android:id="@+id/action_shuttleRealtimeFragment_to_shuttleStopDialogFragment"
-            app:destination="@id/shuttleStopDialogFragment" />
-        <action
             android:id="@+id/action_shuttleRealtimeFragment_to_shuttleTimetableFragment"
             app:destination="@id/shuttleTimetableFragment" />
-        <action
-            android:id="@+id/action_shuttleRealtimeFragment_to_shuttleHelpDialogFragment"
-            app:destination="@id/shuttleHelpDialogFragment" />
         <action
             android:id="@+id/action_shuttleRealtimeFragment_to_noticeWebViewFragment"
             app:destination="@id/noticeWebViewFragment" />
@@ -53,19 +46,19 @@
     <fragment
         android:id="@+id/shuttleTimetableFragment"
         android:name="app.kobuggi.hyuabot.ui.shuttle.timetable.ShuttleTimetableFragment"
-        android:label="셔틀버스 시간표"
-        tools:layout="@layout/fragment_shuttle_timetable">
+        android:label="셔틀버스 시간표">
         <argument
-            android:name="stopID"
-            app:argType="integer"
-            android:defaultValue="1" />
+            android:name="from"
+            app:argType="string"
+            android:defaultValue="dormitory_o" />
         <argument
-            android:name="destinationID"
-            app:argType="integer"
-            android:defaultValue="1" />
-        <action
-            android:id="@+id/action_shuttleTimetableFragment_to_shuttleTimetableFilterDialogFragment"
-            app:destination="@id/shuttleTimetableFilterDialogFragment" />
+            android:name="to"
+            app:argType="string"
+            android:defaultValue="STATION" />
+        <argument
+            android:name="shuttleFixture"
+            app:argType="string"
+            android:defaultValue="" />
     </fragment>
     <fragment
         android:id="@+id/busRealtimeFragment"
@@ -242,34 +235,4 @@
             android:id="@+id/action_menuFragment_to_inquiryChatFragment"
             app:destination="@id/inquiryChatFragment" />
     </fragment>
-    <dialog
-        android:id="@+id/shuttleStopDialogFragment"
-        android:name="app.kobuggi.hyuabot.ui.shuttle.realtime.ShuttleStopDialog"
-        android:label="셔틀 정류장 정보"
-        tools:layout="@layout/dialog_shuttle_stop">
-        <argument
-            android:name="stopID"
-            app:argType="integer"
-            android:defaultValue="1" />
-    </dialog>
-    <dialog
-        android:id="@+id/shuttleHelpDialogFragment"
-        android:name="app.kobuggi.hyuabot.ui.shuttle.realtime.ShuttleHelpDialog"
-        android:label="셔틀 도움말"
-        tools:layout="@layout/dialog_shuttle_help" />
-    <dialog
-        android:id="@+id/shuttleTimetableDialogFragment"
-        android:name="app.kobuggi.hyuabot.ui.shuttle.realtime.ShuttleTimetableDialog"
-        android:label="셔틀 운행 정보"
-        tools:layout="@layout/dialog_shuttle_timetable">
-        <argument
-            android:name="seq"
-            app:argType="integer"
-            android:defaultValue="-1" />
-    </dialog>
-    <dialog
-        android:id="@+id/shuttleTimetableFilterDialogFragment"
-        android:name="app.kobuggi.hyuabot.ui.shuttle.timetable.ShuttleTimetableFilterDialog"
-        android:label="셔틀 시간표 필터"
-        tools:layout="@layout/dialog_shuttle_timetable_filter" />
 </navigation>

@@ -9,10 +9,6 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.ui.notice.NoticeWebviewFragment
-import app.kobuggi.hyuabot.ui.shuttle.realtime.ShuttleHelpDialog
-import app.kobuggi.hyuabot.ui.shuttle.realtime.ShuttleStopDialog
-import app.kobuggi.hyuabot.ui.shuttle.realtime.ShuttleTimetableDialog
-import app.kobuggi.hyuabot.ui.shuttle.timetable.ShuttleTimetableFilterDialog
 import app.kobuggi.hyuabot.util.AnalyticsScreen
 import kotlin.reflect.KClass
 
@@ -131,8 +127,12 @@ object AppNavigator {
     private fun Any.isTabRoot() = TopLevelTab.entries.any { it.root == this::class }
 
     private fun routeFor(destinationId: Int, args: Bundle): Any? = when (destinationId) {
-        R.id.shuttleRealtimeFragment -> ShuttleRoute(args.getString("stop").orEmpty(), args.getString("to").orEmpty())
-        R.id.shuttleTimetableFragment -> ShuttleTimetableRoute(args.getInt("stopID", 1), args.getInt("destinationID", 1))
+        R.id.shuttleRealtimeFragment -> ShuttleRoute(
+            args.getString("stop").orEmpty(), args.getString("to").orEmpty(), args.getString("shuttleFixture").orEmpty(),
+        )
+        R.id.shuttleTimetableFragment -> ShuttleTimetableRoute(
+            args.getString("from") ?: "dormitory_o", args.getString("to") ?: "STATION", args.getString("shuttleFixture").orEmpty(),
+        )
         R.id.busRealtimeFragment -> BusRoute(args.getString("busFixture").orEmpty())
         R.id.busTimetableFragment -> BusTimetableRoute(
             args.getInt("stopID", 0), args.getInt("firstRouteID", 0),
@@ -166,12 +166,9 @@ object AppNavigator {
     }
 
     private val ACTION_DESTINATIONS = mapOf(
-        R.id.action_shuttleRealtimeFragment_to_shuttleStopDialogFragment to R.id.shuttleStopDialogFragment,
         R.id.action_shuttleRealtimeFragment_to_shuttleTimetableFragment to R.id.shuttleTimetableFragment,
-        R.id.action_shuttleRealtimeFragment_to_shuttleHelpDialogFragment to R.id.shuttleHelpDialogFragment,
         R.id.action_shuttleRealtimeFragment_to_noticeWebViewFragment to R.id.noticeWebViewFragment,
         R.id.action_shuttleRealtimeFragment_to_inquiryChatFragment to R.id.inquiryChatFragment,
-        R.id.action_shuttleTimetableFragment_to_shuttleTimetableFilterDialogFragment to R.id.shuttleTimetableFilterDialogFragment,
         R.id.action_subwayRealtimeFragment_to_subwayTimetableFragment to R.id.subwayTimetableFragment,
         R.id.action_settingFragment_to_noticeWebViewFragment to R.id.noticeWebViewFragment,
         R.id.action_menuFragment_to_commuterFragment to R.id.commuterFragment,
@@ -185,18 +182,10 @@ object AppNavigator {
     )
 
     private val DIALOGS: Map<Int, () -> DialogFragment> = mapOf(
-        R.id.shuttleStopDialogFragment to { ShuttleStopDialog() },
-        R.id.shuttleHelpDialogFragment to { ShuttleHelpDialog() },
-        R.id.shuttleTimetableDialogFragment to { ShuttleTimetableDialog() },
-        R.id.shuttleTimetableFilterDialogFragment to { ShuttleTimetableFilterDialog() },
         R.id.noticeWebViewFragment to { NoticeWebviewFragment() },
     )
 
     private val ANALYTICS_SCREENS = mapOf(
-        R.id.shuttleStopDialogFragment to AnalyticsScreen.SHUTTLE_STOP_INFO,
-        R.id.shuttleHelpDialogFragment to AnalyticsScreen.SHUTTLE_HELP,
-        R.id.shuttleTimetableDialogFragment to AnalyticsScreen.SHUTTLE_STOP_TIMETABLE,
-        R.id.shuttleTimetableFilterDialogFragment to AnalyticsScreen.SHUTTLE_TIMETABLE_FILTER,
         R.id.noticeWebViewFragment to AnalyticsScreen.WEB_VIEW,
     )
 }

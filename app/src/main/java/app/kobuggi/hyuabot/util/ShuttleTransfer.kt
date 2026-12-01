@@ -26,6 +26,12 @@ data class TransitRow(
     val compactTrailing: String = detail,
     val connectorTitle: String? = null,
     val connectorTravelMinutes: Int? = null,
+    /** 갈아타기 배지에 넣는 짧은 이름(4 · 수인 · 50). */
+    val shortName: String? = null,
+    /** 환승 대기 분(걸어가는 시간 제외). 계산할 수 없으면 null. */
+    val waitMinutes: Int? = null,
+    /** 실시간 도착 기반이면 true, 시간표 · 로그 기반이면 false. */
+    val isRealtime: Boolean = true,
 )
 
 enum class TransitVehicleType {
@@ -101,7 +107,15 @@ private data class SubwayCandidate(
     val stops: Int?,
     val direction: Int,
     val isRealtime: Boolean,
+    val shortName: String,
 )
+
+private fun subwayShortName(context: Context, @StringRes lineNameRes: Int): String = when (lineNameRes) {
+    R.string.subway_line4 -> context.getString(R.string.shuttle_c_badge_line4)
+    R.string.home_transfer_subway_suin_bundang_badge -> context.getString(R.string.shuttle_c_badge_suin)
+    R.string.home_transfer_subway_seohae_badge -> context.getString(R.string.shuttle_c_badge_seohae)
+    else -> context.getString(lineNameRes)
+}
 
 fun localizedContext(context: Context): Context {
     val locale = AppCompatDelegate.getApplicationLocales().get(0) ?: return context
@@ -507,6 +521,9 @@ private fun terminalBusConnectionRows(
                 R.string.shuttle_connection_transfer_format,
                 context.getString(R.string.home_transfer_bus50_connector),
             ),
+            shortName = context.getString(R.string.shuttle_c_badge_bus50),
+            waitMinutes = transferWaitMinutes(transferStart, arrivalDate),
+            isRealtime = realtime != null,
         ),
     )
 }
@@ -550,6 +567,9 @@ private fun candidateRow(
         compactTrailing = transferWaitingText(context, transferStart, candidate.arrivalDate, travelMinutes) ?: detail,
         connectorTitle = connectorTitle,
         connectorTravelMinutes = connectorTravelMinutes,
+        shortName = candidate.shortName,
+        waitMinutes = transferWaitMinutes(transferStart, candidate.arrivalDate),
+        isRealtime = candidate.isRealtime,
     )
 }
 
@@ -578,6 +598,7 @@ private fun subwayCandidates(
             stops = it.stops,
             direction = subwayDirection(direction),
             isRealtime = it.isRealtime,
+            shortName = subwayShortName(context, lineNameRes),
         )
     }
 }
@@ -606,6 +627,7 @@ private fun subwayTimetableCandidates(
                 stops = null,
                 direction = subwayDirection(direction),
                 isRealtime = false,
+                shortName = subwayShortName(context, lineNameRes),
             )
         }
         .orEmpty()
@@ -633,6 +655,15 @@ private fun shuttleTransferDate(
     stopName: String,
 ): ZonedDateTime? =
     shuttle.stops.firstOrNull { it.stop == stopName }?.time?.let(::upcomingDateTime)
+
+private fun transferWaitMinutes(
+    transferStart: ZonedDateTime?,
+    arrivalDate: ZonedDateTime,
+): Int? {
+    if (transferStart == null) return null
+    // 이동 시간을 빼지 않는다: 셔틀이 닿고 나서 열차 · 버스가 오기까지의 총 분('+N분')이다.
+    return Duration.between(transferStart, arrivalDate).toMinutes().coerceAtLeast(0).toInt()
+}
 
 private fun transferWaitingText(
     context: Context,

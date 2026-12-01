@@ -256,6 +256,8 @@ internal fun BusNoticeRow(
     onNext: () -> Unit,
     onOpen: (String) -> Unit,
     modifier: Modifier = Modifier,
+    /** 접근성 설명 문자열(n/N · 제목). 셔틀 탭도 이 행을 쓴다. */
+    @androidx.annotation.StringRes descriptionRes: Int = R.string.bus_notice_a11y,
 ) {
     if (notices.isEmpty()) return
     val scheme = MaterialTheme.colorScheme
@@ -266,7 +268,7 @@ internal fun BusNoticeRow(
         initialValue = DynamicTextTranslator.cachedOrOriginal(resources, rawTitle),
         rawTitle,
     ) { value = DynamicTextTranslator.translateForResources(resources, rawTitle) }
-    val description = stringResource(R.string.bus_notice_a11y, current + 1, notices.size, title)
+    val description = stringResource(descriptionRes, current + 1, notices.size, title)
     Row(
         modifier = modifier
             .padding(start = BusGutter, end = BusGutter, top = 12.dp)

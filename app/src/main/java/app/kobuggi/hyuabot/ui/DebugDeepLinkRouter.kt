@@ -31,8 +31,10 @@ internal object DebugDeepLinkRouter {
             putString("tab", uri.getQueryParameter("tab").orEmpty())
             putString("stop", uri.getQueryParameter("stop").orEmpty())
             putString("to", uri.getQueryParameter("to").orEmpty())
+            putString("from", uri.getQueryParameter("from").orEmpty())
             putString("entryScreen", uri.getQueryParameter("entryScreen") ?: "debug")
             putString("entryScreenName", uri.getQueryParameter("entryScreenName") ?: "Debug")
+            if (route == "shuttle" || route == "shuttle-realtime" || route == "shuttle-timetable" || route == "home") putString("shuttleFixture", uri.getQueryParameter("fixture").orEmpty())
             if (route == "commuter" || route == "commuter-bus") putString("commuterFixture", uri.encodedQuery.orEmpty())
             if (route == "campus") putString("campusFixture", uri.encodedQuery.orEmpty())
             if (route == "map") putString("mapFixture", uri.encodedQuery.orEmpty())
@@ -50,10 +52,6 @@ internal object DebugDeepLinkRouter {
             "home" -> R.id.shuttleRealtimeFragment
             "shuttle", "shuttle-realtime" -> R.id.shuttleRealtimeFragment
             "shuttle-timetable" -> R.id.shuttleTimetableFragment
-            "shuttle-stop-dialog" -> R.id.shuttleStopDialogFragment
-            "shuttle-help-dialog" -> R.id.shuttleHelpDialogFragment
-            "shuttle-timetable-dialog" -> R.id.shuttleTimetableDialogFragment
-            "shuttle-timetable-filter-dialog" -> R.id.shuttleTimetableFilterDialogFragment
             "bus", "bus-realtime" -> R.id.busRealtimeFragment
             "bus-timetable" -> R.id.busTimetableFragment
             "subway", "subway-realtime" -> R.id.subwayRealtimeFragment

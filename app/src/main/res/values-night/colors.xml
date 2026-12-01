@@ -18,17 +18,12 @@
     <color name="bottom_navigation_background">#1C1C1E</color>
     <color name="bottom_navigation_selected">#0A84FF</color>
     <color name="bottom_navigation_unselected">#FFFFFF</color>
-    <color name="plain_button_text">#FFFFFF</color>
-    <color name="app_separator">#99545458</color>
-    <color name="app_selection_background">#48484A</color>
     <color name="switch_track_on">#30D158</color>
     <color name="switch_track_off">#39393D</color>
     <color name="switch_thumb">#FFFFFF</color>
     <color name="calendar_grid_line">#99545458</color>
     <color name="calendar_sunday">#FF453A</color>
     <color name="cafeteria_date_background">#3A3A3C</color>
-    <color name="skeleton_placeholder">#2C2C2E</color>
-    <color name="skeleton_placeholder_highlight">#3A3A3C</color>
     <color name="widget_background">#1C1C1E</color>
     <color name="widget_surface">#1C1C1E</color>
     <color name="widget_surface_secondary">#1C1C1E</color>

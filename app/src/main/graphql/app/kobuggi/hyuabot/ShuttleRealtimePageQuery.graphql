@@ -2,6 +2,7 @@ query ShuttleRealtimePageQuery(
     $language: String!
     $subwayLanguage: String!
     $after: LocalTime
+    $date: Date
     $shuttleStops: [ShuttleStopInput!]!
     $subwayKeys: [SubwayStationInput!]!
     $subwayTimetableKeys: [SubwayStationInput!]!
@@ -17,8 +18,12 @@ query ShuttleRealtimePageQuery(
     },
     shuttle(input: {
         stops: $shuttleStops,
+        date: $date,
         after: $after
     }) {
+        holiday {
+            type
+        }
         stops {
             latitude
             longitude
