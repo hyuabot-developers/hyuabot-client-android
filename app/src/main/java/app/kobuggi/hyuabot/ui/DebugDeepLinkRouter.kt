@@ -1,78 +1,89 @@
 package app.kobuggi.hyuabot.ui
 
 import android.content.Intent
-import android.os.Bundle
-import app.kobuggi.hyuabot.ui.navigation.AppNavigator
+import android.net.Uri
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
 import app.kobuggi.hyuabot.BuildConfig
-import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.navigation.BusRoute
+import app.kobuggi.hyuabot.ui.navigation.BusTimetableRoute
+import app.kobuggi.hyuabot.ui.navigation.CafeteriaRoute
+import app.kobuggi.hyuabot.ui.navigation.CalendarRoute
+import app.kobuggi.hyuabot.ui.navigation.CampusRoute
+import app.kobuggi.hyuabot.ui.navigation.CommuterRoute
+import app.kobuggi.hyuabot.ui.navigation.ContactRoute
+import app.kobuggi.hyuabot.ui.navigation.InquiryRoute
+import app.kobuggi.hyuabot.ui.navigation.LicensesRoute
+import app.kobuggi.hyuabot.ui.navigation.MapRoute
+import app.kobuggi.hyuabot.ui.navigation.ReadingRoomRoute
+import app.kobuggi.hyuabot.ui.navigation.SettingRoute
+import app.kobuggi.hyuabot.ui.navigation.ShuttleRoute
+import app.kobuggi.hyuabot.ui.navigation.ShuttleTimetableRoute
+import app.kobuggi.hyuabot.ui.navigation.SubwayRoute
+import app.kobuggi.hyuabot.ui.navigation.SubwayTimetableRoute
+import app.kobuggi.hyuabot.ui.navigation.TopLevelTab
 
+/** Debug-only `hyuabot://debug/<screen>?...` links that open a screen directly (optionally with a fixture state). */
 internal object DebugDeepLinkRouter {
     private const val DEBUG_HOST = "debug"
 
-    fun uriFrom(intent: Intent?): android.net.Uri? {
+    fun uriFrom(intent: Intent?): Uri? {
         val uri = intent?.data ?: return null
         if (!BuildConfig.DEBUG || intent.action != Intent.ACTION_VIEW) return null
         if (uri.scheme != "hyuabot" || uri.host != DEBUG_HOST) return null
         return uri
     }
 
-    fun navigate(uri: android.net.Uri): Boolean {
-        val route = uri.pathSegments.firstOrNull()?.lowercase() ?: return false
-        val arguments = Bundle().apply {
-            putInt("stopID", uri.intParameter("stopID", 1))
-            putInt("destinationID", uri.intParameter("destinationID", 1))
-            putInt("firstRouteID", uri.intParameter("firstRouteID", 0))
-            putInt("secondRouteID", uri.intParameter("secondRouteID", 0))
-            putInt("thirdRouteID", uri.intParameter("thirdRouteID", 0))
-            putInt("routeID", uri.intParameter("routeID", 0))
-            putInt("seq", uri.intParameter("seq", -1))
-            putString("stationID", uri.getQueryParameter("stationID") ?: "K449")
-            putString("heading", uri.getQueryParameter("heading") ?: "up")
-            putString("tab", uri.getQueryParameter("tab").orEmpty())
-            putString("stop", uri.getQueryParameter("stop").orEmpty())
-            putString("to", uri.getQueryParameter("to").orEmpty())
-            putString("from", uri.getQueryParameter("from").orEmpty())
-            putString("entryScreen", uri.getQueryParameter("entryScreen") ?: "debug")
-            putString("entryScreenName", uri.getQueryParameter("entryScreenName") ?: "Debug")
-            if (route == "shuttle" || route == "shuttle-realtime" || route == "shuttle-timetable" || route == "home") putString("shuttleFixture", uri.getQueryParameter("fixture").orEmpty())
-            if (route == "commuter" || route == "commuter-bus") putString("commuterFixture", uri.encodedQuery.orEmpty())
-            if (route == "campus") putString("campusFixture", uri.encodedQuery.orEmpty())
-            if (route == "map") putString("mapFixture", uri.encodedQuery.orEmpty())
-            if (route == "cafeteria") putString("cafeteriaFixture", uri.encodedQuery.orEmpty())
-            if (route == "subway" || route == "subway-realtime" || route == "subway-timetable") putString("subwayFixture", uri.encodedQuery.orEmpty())
-            if (route == "bus" || route == "bus-realtime" || route == "bus-timetable") putString("busFixture", uri.encodedQuery.orEmpty())
-            if (route == "calendar") putString("calendarFixture", uri.encodedQuery.orEmpty())
-            if (route == "inquiry") putString("inquiryFixture", uri.encodedQuery.orEmpty())
-            if (route == "reading-room") putString("readingRoomFixture", uri.encodedQuery.orEmpty())
-            uri.getQueryParameter("url")?.let { putString("url", it) }
-            uri.getQueryParameter("title")?.let { putString("title", it) }
+    /** Navigates to the screen named by the first path segment. False when it is not a screen route. */
+    fun navigate(uri: Uri, controller: NavHostController): Boolean {
+        val route = routeFor(uri) ?: return false
+        if (TopLevelTab.entries.any { it.root == route::class }) {
+            // Switch tabs like the bottom bar does, so a debug link doesn't stack a second copy of the tab graph.
+            controller.navigate(route) {
+                popUpTo(controller.graph.findStartDestination().id) { saveState = true }
+                launchSingleTop = true
+            }
+        } else {
+            controller.navigate(route) { launchSingleTop = true }
         }
-
-        val destination = when (route) {
-            "home" -> R.id.shuttleRealtimeFragment
-            "shuttle", "shuttle-realtime" -> R.id.shuttleRealtimeFragment
-            "shuttle-timetable" -> R.id.shuttleTimetableFragment
-            "bus", "bus-realtime" -> R.id.busRealtimeFragment
-            "bus-timetable" -> R.id.busTimetableFragment
-            "subway", "subway-realtime" -> R.id.subwayRealtimeFragment
-            "subway-timetable" -> R.id.subwayTimetableFragment
-            "cafeteria" -> R.id.cafeteriaFragment
-            "reading-room" -> R.id.readingRoomFragment
-            "map" -> R.id.mapFragment
-            "setting" -> R.id.settingFragment
-            "contact" -> R.id.contactFragment
-            "commuter", "commuter-bus" -> R.id.commuterFragment
-            "calendar" -> R.id.calendarFragment
-            "inquiry" -> R.id.inquiryChatFragment
-            "campus" -> R.id.menuFragment
-            "notice" -> R.id.noticeWebViewFragment
-            "licenses" -> R.id.licensesFragment
-            else -> return false
-        }
-
-        return AppNavigator.navigate(destination, arguments)
+        return true
     }
 
-    private fun android.net.Uri.intParameter(name: String, default: Int): Int =
-        getQueryParameter(name)?.toIntOrNull() ?: default
+    private fun routeFor(uri: Uri): Any? {
+        val fixture = uri.encodedQuery.orEmpty()
+        return when (uri.pathSegments.firstOrNull()?.lowercase()) {
+            "home", "shuttle", "shuttle-realtime" -> ShuttleRoute(
+                uri.getQueryParameter("stop").orEmpty(), uri.getQueryParameter("to").orEmpty(), uri.getQueryParameter("fixture").orEmpty(),
+            )
+            "shuttle-timetable" -> ShuttleTimetableRoute(
+                uri.getQueryParameter("from")?.ifEmpty { null } ?: "dormitory_o",
+                uri.getQueryParameter("to")?.ifEmpty { null } ?: "STATION",
+                uri.getQueryParameter("fixture").orEmpty(),
+            )
+            "bus", "bus-realtime" -> BusRoute(fixture)
+            "bus-timetable" -> BusTimetableRoute(
+                uri.intParameter("stopID", 1), uri.intParameter("firstRouteID", 0),
+                uri.intParameter("secondRouteID", 0), uri.intParameter("thirdRouteID", 0), fixture,
+            )
+            "subway", "subway-realtime" -> SubwayRoute(fixture)
+            "subway-timetable" -> SubwayTimetableRoute(
+                uri.getQueryParameter("stationID") ?: "K449", uri.getQueryParameter("heading") ?: "up", fixture,
+            )
+            "cafeteria" -> CafeteriaRoute(uri.getQueryParameter("tab").orEmpty(), fixture)
+            "campus" -> CampusRoute(fixture)
+            "commuter", "commuter-bus" -> CommuterRoute(fixture)
+            "reading-room" -> ReadingRoomRoute(fixture)
+            "map" -> MapRoute(fixture)
+            "calendar" -> CalendarRoute(fixture)
+            "contact" -> ContactRoute
+            "setting" -> SettingRoute
+            "licenses" -> LicensesRoute
+            "inquiry" -> InquiryRoute(
+                uri.getQueryParameter("entryScreen") ?: "debug", uri.getQueryParameter("entryScreenName") ?: "Debug", fixture,
+            )
+            else -> null
+        }
+    }
+
+    private fun Uri.intParameter(name: String, default: Int): Int = getQueryParameter(name)?.toIntOrNull() ?: default
 }

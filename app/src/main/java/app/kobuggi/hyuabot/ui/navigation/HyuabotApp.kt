@@ -1,6 +1,5 @@
 package app.kobuggi.hyuabot.ui.navigation
 
-import android.os.Bundle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,14 +19,29 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
-import androidx.core.os.bundleOf
-import androidx.fragment.app.Fragment
-import androidx.fragment.compose.AndroidFragment
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
+import androidx.lifecycle.Lifecycle
+import androidx.navigation.NavBackStackEntry
+import app.kobuggi.hyuabot.ui.bus.realtime.BusRealtimeDestination
+import app.kobuggi.hyuabot.ui.bus.timetable.BusTimetableDestination
+import app.kobuggi.hyuabot.ui.cafeteria.CafeteriaDestination
+import app.kobuggi.hyuabot.ui.calendar.CalendarDestination
+import app.kobuggi.hyuabot.ui.commuter.CommuterDestination
+import app.kobuggi.hyuabot.ui.contact.ContactDestination
+import app.kobuggi.hyuabot.ui.inquiry.InquiryDestination
+import app.kobuggi.hyuabot.ui.map.MapDestination
+import app.kobuggi.hyuabot.ui.menu.MenuDestination
+import app.kobuggi.hyuabot.ui.readingRoom.ReadingRoomDestination
+import app.kobuggi.hyuabot.ui.setting.LicensesDestination
+import app.kobuggi.hyuabot.ui.setting.SettingDestination
+import app.kobuggi.hyuabot.ui.shuttle.realtime.ShuttleRealtimeDestination
+import app.kobuggi.hyuabot.ui.shuttle.timetable.ShuttleTimetableDestination
+import app.kobuggi.hyuabot.ui.subway.realtime.SubwayRealtimeDestination
+import app.kobuggi.hyuabot.ui.subway.timetable.SubwayTimetableDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -35,23 +49,7 @@ import androidx.navigation.compose.navigation
 import androidx.navigation.navDeepLink
 import androidx.navigation.toRoute
 import app.kobuggi.hyuabot.R
-import app.kobuggi.hyuabot.ui.bus.realtime.BusRealtimeFragment
-import app.kobuggi.hyuabot.ui.bus.timetable.BusTimetableFragment
-import app.kobuggi.hyuabot.ui.cafeteria.CafeteriaFragment
-import app.kobuggi.hyuabot.ui.calendar.CalendarFragment
 import app.kobuggi.hyuabot.ui.common.compose.StatusBarTint
-import app.kobuggi.hyuabot.ui.commuter.CommuterFragment
-import app.kobuggi.hyuabot.ui.contact.ContactFragment
-import app.kobuggi.hyuabot.ui.inquiry.InquiryChatFragment
-import app.kobuggi.hyuabot.ui.map.MapFragment
-import app.kobuggi.hyuabot.ui.menu.MenuFragment
-import app.kobuggi.hyuabot.ui.readingRoom.ReadingRoomFragment
-import app.kobuggi.hyuabot.ui.setting.LicensesFragment
-import app.kobuggi.hyuabot.ui.setting.SettingFragment
-import app.kobuggi.hyuabot.ui.shuttle.realtime.ShuttleRealtimeFragment
-import app.kobuggi.hyuabot.ui.shuttle.timetable.ShuttleTimetableFragment
-import app.kobuggi.hyuabot.ui.subway.realtime.SubwayRealtimeFragment
-import app.kobuggi.hyuabot.ui.subway.timetable.SubwayTimetableFragment
 import app.kobuggi.hyuabot.util.AnalyticsContentType
 import app.kobuggi.hyuabot.util.AnalyticsItem
 import app.kobuggi.hyuabot.util.AnalyticsManager
@@ -114,9 +112,14 @@ fun NavHostController.navigateToTab(tab: TopLevelTab) {
 private const val HTTPS = "https://hyuabot.app"
 private const val APP = "hyuabot://"
 
-@Composable
-private inline fun <reified F : Fragment> LegacyFragment(arguments: Bundle = Bundle()) {
-    AndroidFragment<F>(arguments = arguments, modifier = Modifier.fillMaxSize())
+/** Push [route] only while [entry] is the resumed top screen, so a double tap or a tap during a transition navigates once. */
+private fun NavHostController.go(entry: NavBackStackEntry, route: Any) {
+    if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) navigate(route) { launchSingleTop = true }
+}
+
+/** Pop only while [entry] is the resumed top screen, so quick repeated back taps cannot pop past it. */
+private fun NavHostController.back(entry: NavBackStackEntry) {
+    if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) popBackStack()
 }
 
 /**
@@ -196,14 +199,22 @@ private fun HyuabotNavHost(navController: NavHostController, startGraph: Any) {
                 },
             ) { entry ->
                 val route = entry.toRoute<ShuttleRoute>()
-                LegacyFragment<ShuttleRealtimeFragment>(
-                    bundleOf("stop" to route.stop, "to" to route.to, "shuttleFixture" to route.fixture),
+                ShuttleRealtimeDestination(
+                    stop = route.stop,
+                    to = route.to,
+                    fixture = route.fixture,
+                    onOpenTimetable = { navController.go(entry, it) },
+                    onOpenInquiry = { navController.go(entry, it) },
+                    onOpenBus = { navController.go(entry, it) },
                 )
             }
             composable<ShuttleTimetableRoute> { entry ->
                 val route = entry.toRoute<ShuttleTimetableRoute>()
-                LegacyFragment<ShuttleTimetableFragment>(
-                    bundleOf("from" to route.from, "to" to route.to, "shuttleFixture" to route.fixture),
+                ShuttleTimetableDestination(
+                    from = route.from,
+                    to = route.to,
+                    fixture = route.fixture,
+                    onBack = { navController.back(entry) },
                 )
             }
         }
@@ -211,18 +222,21 @@ private fun HyuabotNavHost(navController: NavHostController, startGraph: Any) {
             composable<BusRoute>(
                 deepLinks = listOf("${APP}bus", "$HTTPS/bus").map { navDeepLink<BusRoute>(basePath = it) },
             ) { entry ->
-                LegacyFragment<BusRealtimeFragment>(bundleOf("busFixture" to entry.toRoute<BusRoute>().fixture))
+                BusRealtimeDestination(
+                    fixtureName = entry.toRoute<BusRoute>().fixture,
+                    onOpenTimetable = { navController.go(entry, it) },
+                    onOpenInquiry = { navController.go(entry, it) },
+                )
             }
             composable<BusTimetableRoute> { entry ->
                 val route = entry.toRoute<BusTimetableRoute>()
-                LegacyFragment<BusTimetableFragment>(
-                    bundleOf(
-                        "stopID" to route.stopID,
-                        "firstRouteID" to route.firstRouteID,
-                        "secondRouteID" to route.secondRouteID,
-                        "thirdRouteID" to route.thirdRouteID,
-                        "busFixture" to route.fixture,
-                    ),
+                BusTimetableDestination(
+                    stopId = route.stopID,
+                    firstRouteId = route.firstRouteID,
+                    secondRouteId = route.secondRouteID,
+                    thirdRouteId = route.thirdRouteID,
+                    fixtureName = route.fixture,
+                    onBack = { navController.back(entry) },
                 )
             }
         }
@@ -230,12 +244,18 @@ private fun HyuabotNavHost(navController: NavHostController, startGraph: Any) {
             composable<SubwayRoute>(
                 deepLinks = listOf("${APP}subway", "$HTTPS/subway").map { navDeepLink<SubwayRoute>(basePath = it) },
             ) { entry ->
-                LegacyFragment<SubwayRealtimeFragment>(bundleOf("subwayFixture" to entry.toRoute<SubwayRoute>().fixture))
+                SubwayRealtimeDestination(
+                    fixtureName = entry.toRoute<SubwayRoute>().fixture,
+                    onOpenTimetable = { navController.go(entry, it) },
+                )
             }
             composable<SubwayTimetableRoute> { entry ->
                 val route = entry.toRoute<SubwayTimetableRoute>()
-                LegacyFragment<SubwayTimetableFragment>(
-                    bundleOf("stationID" to route.stationID, "heading" to route.heading, "subwayFixture" to route.fixture),
+                SubwayTimetableDestination(
+                    stationId = route.stationID,
+                    heading = route.heading,
+                    fixtureName = route.fixture,
+                    onBack = { navController.back(entry) },
                 )
             }
         }
@@ -244,62 +264,80 @@ private fun HyuabotNavHost(navController: NavHostController, startGraph: Any) {
                 deepLinks = listOf("${APP}cafeteria", "$HTTPS/cafeteria").map { navDeepLink<CafeteriaRoute>(basePath = it) },
             ) { entry ->
                 val route = entry.toRoute<CafeteriaRoute>()
-                LegacyFragment<CafeteriaFragment>(bundleOf("tab" to route.tab, "cafeteriaFixture" to route.fixture))
+                CafeteriaDestination(
+                    tab = route.tab,
+                    fixture = route.fixture,
+                    onOpenMap = { navController.go(entry, it) },
+                )
             }
         }
         navigation<CampusGraph>(startDestination = CampusRoute()) {
             composable<CampusRoute>(
                 deepLinks = listOf("${APP}campus", "$HTTPS/campus").map { navDeepLink<CampusRoute>(basePath = it) },
             ) { entry ->
-                LegacyFragment<MenuFragment>(bundleOf("campusFixture" to entry.toRoute<CampusRoute>().fixture))
+                MenuDestination(
+                    fixture = entry.toRoute<CampusRoute>().fixture,
+                    onOpenCommuter = { navController.go(entry, CommuterRoute()) },
+                    onOpenMap = { navController.go(entry, it) },
+                    onOpenReadingRoom = { navController.go(entry, ReadingRoomRoute()) },
+                    onOpenCalendar = { navController.go(entry, CalendarRoute()) },
+                    onOpenContact = { navController.go(entry, ContactRoute) },
+                    onOpenSetting = { navController.go(entry, SettingRoute) },
+                    onOpenInquiry = { navController.go(entry, it) },
+                )
             }
             composable<CommuterRoute>(
                 deepLinks = listOf("${APP}commuter", "$HTTPS/commuter").map { navDeepLink<CommuterRoute>(basePath = it) },
             ) { entry ->
-                LegacyFragment<CommuterFragment>(bundleOf("commuterFixture" to entry.toRoute<CommuterRoute>().fixture))
+                CommuterDestination(onBack = { navController.back(entry) }, fixture = entry.toRoute<CommuterRoute>().fixture)
             }
             composable<ReadingRoomRoute>(
                 deepLinks = listOf("${APP}reading-room", "$HTTPS/reading-room").map { navDeepLink<ReadingRoomRoute>(basePath = it) },
             ) { entry ->
-                LegacyFragment<ReadingRoomFragment>(bundleOf("readingRoomFixture" to entry.toRoute<ReadingRoomRoute>().fixture))
+                ReadingRoomDestination(onBack = { navController.back(entry) }, fixture = entry.toRoute<ReadingRoomRoute>().fixture)
             }
             composable<MapRoute>(
                 deepLinks = listOf("${APP}map", "$HTTPS/map").map { navDeepLink<MapRoute>(basePath = it) },
             ) { entry ->
                 val route = entry.toRoute<MapRoute>()
-                LegacyFragment<MapFragment>(
-                    bundleOf(
-                        "mapFixture" to route.fixture,
-                        "mapFocusOffice" to route.focusOffice,
-                        "mapFocusName" to route.focusName,
-                        "mapFocusLat" to route.focusLat,
-                        "mapFocusLng" to route.focusLng,
-                    ),
+                MapDestination(
+                    onBack = { navController.back(entry) },
+                    fixture = route.fixture,
+                    focusOffice = route.focusOffice,
+                    focusName = route.focusName,
+                    focusLat = route.focusLat,
+                    focusLng = route.focusLng,
                 )
             }
             composable<CalendarRoute>(
                 deepLinks = listOf("${APP}calendar", "$HTTPS/calendar").map { navDeepLink<CalendarRoute>(basePath = it) },
             ) { entry ->
-                LegacyFragment<CalendarFragment>(bundleOf("calendarFixture" to entry.toRoute<CalendarRoute>().fixture))
+                CalendarDestination(fixture = entry.toRoute<CalendarRoute>().fixture, onBack = { navController.back(entry) })
             }
             composable<ContactRoute>(
                 deepLinks = listOf("${APP}contact", "$HTTPS/contact").map { navDeepLink<ContactRoute>(basePath = it) },
-            ) { LegacyFragment<ContactFragment>() }
+            ) { entry -> ContactDestination(onBack = { navController.back(entry) }) }
             composable<SettingRoute>(
                 deepLinks = listOf("${APP}setting", "$HTTPS/setting").map { navDeepLink<SettingRoute>(basePath = it) },
-            ) { LegacyFragment<SettingFragment>() }
-            composable<LicensesRoute> { LegacyFragment<LicensesFragment>() }
+            ) { entry ->
+                SettingDestination(
+                    onBack = { navController.back(entry) },
+                    onOpenLicenses = { navController.go(entry, LicensesRoute) },
+                )
+            }
+            composable<LicensesRoute> { entry -> LicensesDestination(onBack = { navController.back(entry) }) }
         }
         composable<InquiryRoute>(
             deepLinks = listOf("${APP}inquiry", "$HTTPS/inquiry").map { navDeepLink<InquiryRoute>(basePath = it) },
         ) { entry ->
             val route = entry.toRoute<InquiryRoute>()
-            LegacyFragment<InquiryChatFragment>(
-                bundleOf(
-                    "entryScreen" to route.entryScreen,
-                    "entryScreenName" to route.entryScreenName,
-                    "inquiryFixture" to route.fixture,
-                ),
+            InquiryDestination(
+                onBack = { navController.back(entry) },
+                onOpenMap = { navController.go(entry, it) },
+                onOpenTimetable = { navController.go(entry, it) },
+                entryScreen = route.entryScreen,
+                entryScreenName = route.entryScreenName,
+                fixture = route.fixture,
             )
         }
     }

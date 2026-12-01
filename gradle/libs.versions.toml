@@ -13,7 +13,6 @@ material = "1.14.0"
 ksp = "2.3.8"
 ktlint = "14.2.0"
 kover = "0.9.8"
-navigation = "2.9.8"
 robolectric = "4.16.1"
 rxJava = "3.1.12"
 rxAndroid = "3.0.2"
@@ -60,7 +59,6 @@ browser = "1.9.0"
 lifecycleRuntimeCompose = "2.11.0"
 
 [libraries]
-androidx-fragment-compose = { group = "androidx.fragment", name = "fragment-compose", version = "1.8.9" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version = "1.9.0" }
 androidx-browser = { group = "androidx.browser", name = "browser", version.ref = "browser" }
 androidx-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycleRuntimeCompose" }
@@ -77,8 +75,6 @@ robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "
 androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
 material = { group = "com.google.android.material", name = "material", version.ref = "material" }
 materialCompose = { group = "androidx.compose.material3", name = "material3", version.ref = "materialCompose" }
-navigation-fragment-ktx = { group = "androidx.navigation", name = "navigation-fragment-ktx", version.ref = "navigation" }
-navigation-ui-ktx = { group = "androidx.navigation", name = "navigation-ui-ktx", version.ref = "navigation" }
 rxJava = { group = "io.reactivex.rxjava3", name = "rxjava", version.ref = "rxJava" }
 rxAndroid = { group = "io.reactivex.rxjava3", name = "rxandroid", version.ref = "rxAndroid" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutinesTest" }
@@ -138,7 +134,6 @@ hiltPlugin = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlint" }
 kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
 apollo = { id = "com.apollographql.apollo", version.ref = "apollo" }
-safeArgs = { id = "androidx.navigation.safeargs.kotlin", version.ref = "navigation" }
 secretsGradlePlugin = { id = "com.google.android.libraries.mapsplatform.secrets-gradle-plugin", version.ref = "secretsGradlePlugin" }
 googleServicesPlugin = { id = "com.google.gms.google-services", version.ref = "googleServices" }
 crashlyticsPlugin = { id = "com.google.firebase.crashlytics", version.ref = "crashlytics" }

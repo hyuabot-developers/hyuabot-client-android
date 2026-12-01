@@ -45,15 +45,13 @@ import app.kobuggi.hyuabot.ui.bus.realtime.BusSeoulTargetStop
 import app.kobuggi.hyuabot.ui.common.applyGodoTypography
 import app.kobuggi.hyuabot.ui.common.applyPermissionDialogButtonColors
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotTheme
-import app.kobuggi.hyuabot.ui.home.HomeQuickSettingsDialog
 import app.kobuggi.hyuabot.ui.home.HomeSubwayTransferDestination
-import app.kobuggi.hyuabot.ui.map.BuildingWebViewSheet
-import app.kobuggi.hyuabot.ui.navigation.AppNavigator
 import app.kobuggi.hyuabot.ui.navigation.HyuabotApp
 import app.kobuggi.hyuabot.ui.navigation.InquiryRoute
 import app.kobuggi.hyuabot.ui.navigation.StatusBarStyle
 import app.kobuggi.hyuabot.ui.navigation.TopLevelTab
 import app.kobuggi.hyuabot.ui.navigation.analyticsScreen
+import app.kobuggi.hyuabot.ui.common.compose.NoticeSheet
 import app.kobuggi.hyuabot.ui.setting.BirthdaySheet
 import app.kobuggi.hyuabot.ui.shuttle.realtime.ShuttleAlternativeDisplayMode
 import app.kobuggi.hyuabot.util.AnalyticsItem
@@ -125,7 +123,7 @@ class MainActivity : AppCompatActivity(), DialogInterface.OnDismissListener {
     lateinit var inquiryService: InquiryService
 
     private var startTab: TopLevelTab = TopLevelTab.Shuttle
-    private var lastDestinationRoute: String? = null
+    private var debugWebSheet by mutableStateOf<Pair<String, String>?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -136,34 +134,24 @@ class MainActivity : AppCompatActivity(), DialogInterface.OnDismissListener {
         // 설정의 '첫 화면'을 NavHost 시작 목적지로 쓴다. 시작한 뒤에 옮기면 셔틀 화면이 먼저 그려졌다가 바뀐다.
         // 화면을 다시 만들 때(회전 · 테마 · 언어 · 프로세스 복원)는 처음 정한 탭을 그대로 쓴다: 복원되는 백스택의
         // 시작 그래프와 NavHost의 시작 목적지가 달라지면 하단 탭의 popUpTo가 듣지 않아 탭이 쌓이기 때문이다.
-        lastDestinationRoute = savedInstanceState?.getString(LAST_DESTINATION_STATE)
         startTab = savedInstanceState?.getString(START_TAB_STATE)
             ?.let { name -> TopLevelTab.entries.firstOrNull { it.name == name } }
             ?: if (savedInstanceState == null) configuredStartTab() else TopLevelTab.Shuttle
         setContent {
             HyuabotTheme {
                 val controller = rememberNavController()
-                // Hosted legacy Fragments are committed during this first composition and look the controller up
-                // in onCreate/onViewCreated, so it has to be reachable before HyuabotApp composes them.
-                remember(controller) {
-                    Navigation.setViewNavController(window.decorView, controller)
-                    attachNavigator(controller)
-                    controller
-                }
                 HyuabotApp(
                     navController = controller,
                     startGraph = startTab.graph,
                     onDestinationChanged = { destination, style ->
                         applyStatusBarStyle(style)
-                        // Sheets restored after a recreation belong to the same screen: close them only when the
-                        // destination really changed, not on the first emission after the restore.
-                        val route = destination.route
-                        if (route != lastDestinationRoute) AppNavigator.dismissDialogs(this@MainActivity)
-                        lastDestinationRoute = route
                         destination.analyticsScreen()?.let(analyticsScreenDispatcher::onDestinationChanged)
                     },
                 )
                 LaunchedEffect(controller) { onNavControllerReady(controller, savedInstanceState == null) }
+                debugWebSheet?.let { (title, url) ->
+                    NoticeSheet(title = title, url = url, onDismiss = { debugWebSheet = null })
+                }
                 birthdayYear?.let { year ->
                     BirthdaySheet(
                         year = year,
@@ -192,7 +180,6 @@ class MainActivity : AppCompatActivity(), DialogInterface.OnDismissListener {
     }
 
     override fun onDestroy() {
-        AppNavigator.detach(this)
         navController = null
         super.onDestroy()
     }
@@ -205,28 +192,12 @@ class MainActivity : AppCompatActivity(), DialogInterface.OnDismissListener {
     private fun onNavControllerReady(controller: NavHostController, coldStart: Boolean) {
         if (navController === controller) return
         navController = controller
-        // Hosted legacy Fragments resolve findNavController() by walking up to this view.
-        Navigation.setViewNavController(window.decorView, controller)
-        attachNavigator(controller)
         pendingIntent?.let { pending ->
             pendingIntent = null
             if (!handleInquiryNotificationIntent(pending) && !handleDebugDeepLinkOnce(pending)) controller.handleDeepLink(pending)
         }
         // Debug links are consumed once per intent (an Activity recreation, e.g. a night-mode switch, keeps the intent).
         (coldStart && handleInquiryNotificationIntent(intent)) || handleDebugDeepLinkOnce(intent)
-    }
-
-    private fun attachNavigator(controller: NavHostController) {
-        AppNavigator.attach(
-            activity = this,
-            controller = controller,
-            onDialogShown = { analyticsScreenDispatcher.onDestinationChanged(it) },
-            onDialogGone = {
-                // Back on the screen under the sheet: log it again, as the old dialog destination pop did.
-                controller.currentBackStackEntry?.destination?.analyticsScreen()
-                    ?.let(analyticsScreenDispatcher::onDestinationChanged)
-            },
-        )
     }
 
     /** 설정의 '첫 화면'에 해당하는 탭. 읽지 못하면(느리거나 실패) 셔틀. DataStore 한 번 읽는 짧은 시간만 막는다. */
@@ -263,7 +234,6 @@ class MainActivity : AppCompatActivity(), DialogInterface.OnDismissListener {
 
     override fun onResume() {
         super.onResume()
-        navController?.let(::attachNavigator)
         logLocationFlow("onResume; settingsOpened=$backgroundLocationSettingsOpened pending=$pendingBackgroundLocationRequest foreground=${hasLocationPermission()} background=${hasBackgroundLocationPermission()} deferred=$backgroundLocationDisclosureDeferredThisSession")
         if (backgroundLocationSettingsOpened) {
             backgroundLocationDisclosureDialog?.dismiss()
@@ -281,7 +251,6 @@ class MainActivity : AppCompatActivity(), DialogInterface.OnDismissListener {
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean(BACKGROUND_LOCATION_SETTINGS_OPENED_STATE, backgroundLocationSettingsOpened)
         outState.putString(START_TAB_STATE, startTab.name)
-        outState.putString(LAST_DESTINATION_STATE, lastDestinationRoute)
         super.onSaveInstanceState(outState)
     }
 
@@ -515,23 +484,12 @@ class MainActivity : AppCompatActivity(), DialogInterface.OnDismissListener {
 
     private fun handleDebugDeepLink(intent: Intent): Boolean {
         val uri = DebugDeepLinkRouter.uriFrom(intent) ?: return false
-        if (DebugDeepLinkRouter.navigate(uri)) return true
+        navController?.let { if (DebugDeepLinkRouter.navigate(uri, it)) return true }
 
         val route = uri.pathSegments.firstOrNull()?.lowercase() ?: return true
         when (route) {
-            "home-quick-settings" -> HomeQuickSettingsDialog.newInstance(
-                showPresenceStatus = true,
-                showBus50Transfer = true,
-                showSubwayTransfer = true,
-                subwayTransferDestination = HomeSubwayTransferDestination.SEOUL,
-                showSeoulBusStop = true,
-                seoulBusStop = BusSeoulTargetStop.GANGNAM,
-            ).show(supportFragmentManager, "debug-home-quick-settings")
-
-            "building-webview" -> BuildingWebViewSheet.newInstance(
-                title = uri.getQueryParameter("title") ?: "Debug WebView",
-                url = uri.getQueryParameter("url") ?: "https://hyuabot.app",
-            ).show(supportFragmentManager, "debug-building-webview")
+            "notice", "building-webview" -> debugWebSheet =
+                (uri.getQueryParameter("title") ?: "Debug WebView") to (uri.getQueryParameter("url") ?: "https://hyuabot.app")
 
             else -> Unit
         }
