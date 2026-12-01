@@ -1,5 +1,6 @@
 package app.kobuggi.hyuabot.ui.subway
 
+import app.kobuggi.hyuabot.ui.common.compose.isLargeFont
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues

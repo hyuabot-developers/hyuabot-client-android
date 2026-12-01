@@ -1,5 +1,6 @@
 package app.kobuggi.hyuabot.ui.bus
 
+import app.kobuggi.hyuabot.ui.common.compose.isLargeFont
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable

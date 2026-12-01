@@ -1,5 +1,7 @@
 package app.kobuggi.hyuabot.ui.shuttle
 
+import app.kobuggi.hyuabot.ui.common.compose.TimetableDayLabel
+import app.kobuggi.hyuabot.ui.common.compose.isLargeFont
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.animation.animateColorAsState
@@ -70,7 +72,6 @@ import app.kobuggi.hyuabot.ui.bus.BusFoldButton
 import app.kobuggi.hyuabot.ui.bus.BusIcons
 import app.kobuggi.hyuabot.ui.bus.BusSegmentedRow
 import app.kobuggi.hyuabot.ui.bus.clock
-import app.kobuggi.hyuabot.ui.bus.isLargeFont
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentTone
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
@@ -195,7 +196,11 @@ internal fun ShuttleTimetableScreen(
                             else -> stringResource(R.string.shuttle_c_tt_day_a11y, stringResource(day.labelRes()), count)
                         }
                     },
-                    label = { day, text -> DayLabel(text, if (ready == null) null else counts[day] ?: 0, day == tab) },
+                    label = { day, text -> TimetableDayLabel(
+                        text,
+                        ready?.let { (counts[day] ?: 0).let { n -> if (n == 0) stringResource(R.string.shuttle_c_tt_count_none) else stringResource(R.string.shuttle_c_tt_count, n) } },
+                        day == tab,
+                    ) },
                     onBounds = actions.onTabBounds,
                     tone = HyuabotSegmentTone.Brand,
                 )
@@ -375,29 +380,6 @@ private fun RouteButton(route: String, caption: String, onBounds: (Rect) -> Unit
         )
         Box(Modifier.size(28.dp).clip(CircleShape).background(scheme.primaryContainer), contentAlignment = Alignment.Center) {
             Icon(HyuabotIcons.ExpandMore, contentDescription = null, tint = scheme.onPrimaryContainer, modifier = Modifier.size(16.dp))
-        }
-    }
-}
-
-/** 요일 칸 라벨: '평일' 14/20 B + 6 + '88회' 12/16. 0편은 '없음'. */
-@Composable
-private fun DayLabel(text: String, count: Int?, selected: Boolean) {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text,
-            style = tnum(MaterialTheme.typography.labelLarge),
-            maxLines = 1,
-            softWrap = false,
-        )
-        if (count != null) {
-            Text(
-                if (count == 0) stringResource(R.string.shuttle_c_tt_count_none) else stringResource(R.string.shuttle_c_tt_count, count),
-                style = tnum(MaterialTheme.typography.labelMedium),
-                color = LocalContentColor.current.copy(alpha = if (selected) 1f else 0.8f),
-                maxLines = 2,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f, fill = false),
-            )
         }
     }
 }

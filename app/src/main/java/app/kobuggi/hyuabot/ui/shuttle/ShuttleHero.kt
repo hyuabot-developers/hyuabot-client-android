@@ -1,5 +1,6 @@
 package app.kobuggi.hyuabot.ui.shuttle
 
+import app.kobuggi.hyuabot.ui.common.compose.isLargeFont
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,7 +38,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.ui.bus.clock
-import app.kobuggi.hyuabot.ui.bus.isLargeFont
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
 import app.kobuggi.hyuabot.ui.common.compose.rememberSkeletonPulse
 import app.kobuggi.hyuabot.ui.common.compose.skeletonPulse

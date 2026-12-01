@@ -1,5 +1,6 @@
 package app.kobuggi.hyuabot.ui.shuttle
 
+import app.kobuggi.hyuabot.ui.common.compose.isLargeFont
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
@@ -47,7 +48,6 @@ import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.service.time.CampusTime
 import app.kobuggi.hyuabot.ui.bus.BusSheet
 import app.kobuggi.hyuabot.ui.bus.BusSheetCard
-import app.kobuggi.hyuabot.ui.bus.isLargeFont
 import app.kobuggi.hyuabot.ui.common.compose.hyuabotFilterChipColors
 import java.time.Instant
 import java.time.ZoneOffset

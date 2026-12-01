@@ -1,5 +1,6 @@
 package app.kobuggi.hyuabot.ui.shuttle
 
+import app.kobuggi.hyuabot.ui.common.compose.isLargeFont
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -71,7 +72,6 @@ import androidx.compose.ui.unit.sp
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.ui.bus.BusIcons
 import app.kobuggi.hyuabot.ui.bus.BusRowDivider
-import app.kobuggi.hyuabot.ui.bus.isLargeFont
 import app.kobuggi.hyuabot.ui.cafeteria.CafeteriaIcons
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentTone

@@ -17,13 +17,6 @@ internal val BusSectionGap = 12.dp
 internal val BusCardRadius = 16.dp
 internal const val BUS_TNUM = "tnum"
 
-/** fontScale이 이 값 이상이면 큰 글자 배치로 바꾼다(DevRules). */
-internal const val BUS_LARGE_FONT_SCALE = 1.3f
-
-@Composable
-@ReadOnlyComposable
-internal fun isLargeFont(): Boolean = LocalConfiguration.current.fontScale >= BUS_LARGE_FONT_SCALE
-
 /** 탭 첫 카드 노선으로 정하는 색 묶음. green = 시내버스 · red = 광역/직행. */
 internal enum class BusTheme { Green, Red }
 
