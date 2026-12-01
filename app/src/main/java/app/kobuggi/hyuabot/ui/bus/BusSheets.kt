@@ -1,12 +1,7 @@
 package app.kobuggi.hyuabot.ui.bus
 
-import android.annotation.SuppressLint
 import android.content.Intent
 import android.view.View
-import android.webkit.WebChromeClient
-import android.webkit.WebResourceRequest
-import android.webkit.WebView
-import android.webkit.WebViewClient
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -63,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.NoticeSheet
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
 import app.kobuggi.hyuabot.ui.common.compose.rememberSkeletonPulse
 import app.kobuggi.hyuabot.ui.common.compose.sectionHeaderStyle
@@ -265,52 +261,10 @@ internal fun BusHelpSheet(onDismiss: () -> Unit) {
 
 // ───────────────────────── 공지 시트 ─────────────────────────
 
-/** 공지 시트: 버스 시트 틀 안에 웹뷰. 앱 밖으로 나가는 링크(intent · 전화 등)는 외부 앱으로 넘긴다. */
-@SuppressLint("SetJavaScriptEnabled")
+/** 공지 시트: 공용 [NoticeSheet]에 기본 제목('공지')을 붙인 것. */
 @Composable
 internal fun BusNoticeSheet(url: String, onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    var progress by remember { mutableIntStateOf(0) }
-    val webView = remember {
-        WebView(context).apply {
-            settings.javaScriptEnabled = true
-            settings.domStorageEnabled = true
-            webViewClient = object : WebViewClient() {
-                override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
-                    val uri = request?.url ?: return false
-                    if (uri.scheme == "http" || uri.scheme == "https") return false
-                    runCatching {
-                        val intent = if (uri.toString().startsWith("intent://")) {
-                            Intent.parseUri(uri.toString(), Intent.URI_INTENT_SCHEME)
-                        } else {
-                            Intent(Intent.ACTION_VIEW, uri)
-                        }
-                        context.startActivity(intent)
-                    }
-                    return true
-                }
-            }
-            webChromeClient = object : WebChromeClient() {
-                override fun onProgressChanged(view: WebView?, newProgress: Int) {
-                    progress = newProgress
-                }
-            }
-            loadUrl(url)
-        }
-    }
-    DisposableEffect(webView) {
-        onDispose {
-            webView.stopLoading()
-            webView.webChromeClient = null
-            webView.destroy()
-        }
-    }
-    BusSheet(stringResource(R.string.menu_notice), onDismiss, fullHeight = true, scrollable = false, bodyPadding = false) {
-        if (progress in 1..99) {
-            LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth())
-        }
-        AndroidView(factory = { webView }, modifier = Modifier.fillMaxSize())
-    }
+    NoticeSheet(stringResource(R.string.menu_notice), url, onDismiss)
 }
 
 // ───────────────────────── 정류장 정보 시트 ─────────────────────────

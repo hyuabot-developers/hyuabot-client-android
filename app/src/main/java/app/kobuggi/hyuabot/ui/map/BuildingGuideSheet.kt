@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.openExternalUrl
 
 /**
  * 건물 안내 시트: 위 64부터 펼쳐지는 모달 시트 안에 건물 안내 페이지(WebView)를 보여 준다.
@@ -184,21 +185,4 @@ private fun GuideWebView(url: String, onProgress: (Float) -> Unit, onError: () -
             webView.destroy()
         },
     )
-}
-
-/** http(s)가 아닌 주소(intent://, 앱 스킴 등)는 외부 앱으로 연다. 열 앱이 없으면 `browser_fallback_url`로 이어 간다. */
-private fun openExternalUrl(context: Context, url: String, view: WebView?): Boolean {
-    val intent = runCatching {
-        if (url.startsWith("intent://")) Intent.parseUri(url, Intent.URI_INTENT_SCHEME) else Intent(Intent.ACTION_VIEW, url.toUri())
-    }.getOrNull() ?: return true
-    // 웹 페이지가 앱 내부 화면을 열지 못하도록 명시적 대상과 selector를 지우고 BROWSABLE만 허용한다.
-    intent.addCategory(Intent.CATEGORY_BROWSABLE)
-    intent.component = null
-    intent.selector = null
-    runCatching { context.startActivity(intent) }.onFailure { error ->
-        if (error is ActivityNotFoundException) {
-            intent.getStringExtra("browser_fallback_url")?.let { fallbackUrl -> view?.loadUrl(fallbackUrl) }
-        }
-    }
-    return true
 }
