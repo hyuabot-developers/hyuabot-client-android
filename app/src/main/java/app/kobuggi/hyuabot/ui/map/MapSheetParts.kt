@@ -1,5 +1,6 @@
 package app.kobuggi.hyuabot.ui.map
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -279,9 +280,11 @@ internal fun MapMessageBlock(
     horizontalPadding: Dp = 32.dp,
     topPadding: Dp = 40.dp,
     bottomPadding: Dp = 0.dp,
+    @DrawableRes illustration: Int? = null,
 ) {
     MessageBlock(
         icon = icon,
+        illustration = illustration,
         title = title,
         body = body,
         actionLabel = actionLabel,

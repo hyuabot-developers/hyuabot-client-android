@@ -217,6 +217,8 @@ internal fun ShuttleScreen(
                             enabled = state !is ShuttleUiState.Loading,
                             onSelect = actions.onSelectStop,
                             onBounds = actions.onChipBounds,
+                            // 공지와 정류장 버튼 사이를 버튼 행 간격(8dp)과 같게 맞춘다(그리드 안쪽 여백 4dp 포함).
+                            topGap = if (showNotices) 4.dp else 16.dp,
                             favorites = if (favorites.isNotEmpty()) ShuttleFavoritesTab(inFavorites, actions.onSelectFavorites) else null,
                         )
                     }

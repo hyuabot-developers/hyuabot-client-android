@@ -72,10 +72,10 @@ import androidx.compose.ui.unit.sp
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.ui.bus.BusIcons
 import app.kobuggi.hyuabot.ui.bus.BusRowDivider
-import app.kobuggi.hyuabot.ui.cafeteria.CafeteriaIcons
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentTone
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
+import app.kobuggi.hyuabot.ui.common.compose.MascotImage
 import app.kobuggi.hyuabot.ui.common.compose.hyuabotSegmentPalette
 import app.kobuggi.hyuabot.ui.common.compose.rememberSkeletonPulse
 import app.kobuggi.hyuabot.ui.common.compose.skeletonPulse
@@ -125,12 +125,13 @@ internal fun ShuttleStopChipGrid(
     onBounds: (Rect) -> Unit,
     modifier: Modifier = Modifier,
     favorites: ShuttleFavoritesTab? = null,
+    topGap: Dp = 16.dp,
 ) {
     val large = isLargeFont()
     val palette = hyuabotSegmentPalette(HyuabotSegmentTone.Brand)
     Column(
         modifier = modifier
-            .padding(start = ShuttleGutter, end = ShuttleGutter, top = 16.dp)
+            .padding(start = ShuttleGutter, end = ShuttleGutter, top = topGap)
             .fillMaxWidth()
             .padding(4.dp)
             .alpha(if (enabled) 1f else 0.5f)
@@ -649,12 +650,12 @@ internal fun ShuttleErrorBlock(onRetry: () -> Unit, onTimetable: () -> Unit, mod
         modifier = modifier.padding(start = 32.dp, end = 32.dp, top = 64.dp).fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(CafeteriaIcons.WifiOff, contentDescription = null, tint = LocalHyuabotColors.current.iconTertiary, modifier = Modifier.size(48.dp))
+        MascotImage(R.drawable.mascot_error)
         Text(
             stringResource(R.string.shuttle_c_error_title),
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 16.dp).semantics { heading() },
+            modifier = Modifier.padding(top = 4.dp).semantics { heading() },
         )
         Text(
             stringResource(R.string.shuttle_c_error_body),

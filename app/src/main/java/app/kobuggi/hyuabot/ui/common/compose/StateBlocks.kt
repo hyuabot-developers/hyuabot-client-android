@@ -1,7 +1,9 @@
 package app.kobuggi.hyuabot.ui.common.compose
 
 import android.provider.Settings
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.StartOffset
 import androidx.compose.animation.core.animateFloat
@@ -29,8 +31,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -110,6 +114,7 @@ fun SectionHeading(title: String, modifier: Modifier = Modifier, gap: Dp = 16.dp
 
 /**
  * 가운데 안내 블록: 아이콘 48(iconTertiary) → [titleGap] → 제목 17/22 B → [bodyGap] → 설명 15/20 → [actionGap] → 외곽선 버튼 40.
+ * [illustration]을 주면 아이콘 대신 캐릭터 그림([MascotImage])을 그리고, 그림 아래 투명 여백만큼 [titleGap]을 줄인다.
  * 바깥 여백은 [modifier]로 준다. [actionLabel]이 없으면 버튼을 그리지 않는다.
  */
 @Composable
@@ -124,17 +129,22 @@ fun MessageBlock(
     bodyGap: Dp = 4.dp,
     actionGap: Dp = 20.dp,
     fullLine: Boolean = false,
+    @DrawableRes illustration: Int? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val titleStyle = MaterialTheme.typography.titleMedium
     val bodyStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 20.sp)
     Column(modifier = modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(icon, contentDescription = null, tint = LocalHyuabotColors.current.iconTertiary, modifier = Modifier.size(48.dp))
+        if (illustration != null) {
+            MascotImage(illustration)
+        } else {
+            Icon(icon, contentDescription = null, tint = LocalHyuabotColors.current.iconTertiary, modifier = Modifier.size(48.dp))
+        }
         Text(
             title,
             style = if (fullLine) titleStyle.fullLine() else titleStyle,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = titleGap).semantics { heading() },
+            modifier = Modifier.padding(top = if (illustration != null) (titleGap - MascotBottomTrim).coerceAtLeast(0.dp) else titleGap).semantics { heading() },
         )
         if (body != null) {
             Text(
@@ -158,4 +168,21 @@ fun MessageBlock(
             }
         }
     }
+}
+
+/** 캐릭터 그림 아래의 투명 여백. 레이아웃 높이에서 이만큼 잘라 다음 요소와의 간격을 맞춘다. */
+private val MascotBottomTrim = 12.dp
+
+/** 캐릭터 원본을 160 정사각형에 균일 스케일로 그린다. 그림 아래 투명 여백([MascotBottomTrim])만큼 레이아웃 높이를 줄인다. */
+@Composable
+internal fun MascotImage(@DrawableRes id: Int, modifier: Modifier = Modifier) {
+    Image(
+        painter = painterResource(id),
+        contentDescription = null,
+        modifier = modifier.size(160.dp).layout { measurable, constraints ->
+            val placeable = measurable.measure(constraints)
+            val trimmed = (placeable.height - MascotBottomTrim.roundToPx()).coerceAtLeast(0)
+            layout(placeable.width, trimmed) { placeable.place(0, 0) }
+        },
+    )
 }

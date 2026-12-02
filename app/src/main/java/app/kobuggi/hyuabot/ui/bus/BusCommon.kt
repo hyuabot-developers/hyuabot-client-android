@@ -235,6 +235,7 @@ internal fun BusSkeletonRow(index: Int) {
 internal fun BusErrorBlock(title: String, body: String?, retryLabel: String, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     MessageBlock(
         icon = CafeteriaIcons.WifiOff,
+        illustration = R.drawable.mascot_error,
         title = title,
         body = body,
         actionLabel = retryLabel,
