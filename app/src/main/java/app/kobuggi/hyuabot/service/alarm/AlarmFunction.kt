@@ -43,7 +43,13 @@ class AlarmFunction (private val context: Context){
         val calendar = Calendar.getInstance()
         calendar.time = datetime
 
-        alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,calendar.timeInMillis,pendingIntent)
+        // Exact alarm access can be revoked (or not yet granted when re-registering after a reboot); fall back to an
+        // inexact alarm instead of throwing a SecurityException.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()) {
+            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, calendar.timeInMillis, pendingIntent)
+        } else {
+            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, calendar.timeInMillis, pendingIntent)
+        }
     }
 
     fun cancelAlarm(alarmCode: Int) {

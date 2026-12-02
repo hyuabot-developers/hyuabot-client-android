@@ -42,6 +42,16 @@ class AlarmReceiver: BroadcastReceiver() {
         builder = NotificationCompat.Builder(context, ALARM_CHANNEL_ID)
 
         val title = intent?.extras?.getString("content") ?: return
+        // The alarm has fired: drop the stored time so it is not re-registered on the next boot, even when the
+        // notification itself cannot be shown.
+        val pendingResult = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                userPreferencesRepository.setReadingRoomExtend(null, null)
+            } finally {
+                pendingResult.finish()
+            }
+        }
         val libraryAppIntent = context.packageManager.getLaunchIntentForPackage("kr.ac.hanyang.library")
         val notification = builder.setContentTitle(title)
             .setGroup(NOTIFICATION_GROUP_ID)
@@ -58,13 +68,5 @@ class AlarmReceiver: BroadcastReceiver() {
             return
         }
         NotificationManagerCompat.from(context).notify(999, notification)
-        val pendingResult = goAsync()
-        CoroutineScope(Dispatchers.IO).launch {
-            try {
-                userPreferencesRepository.setReadingRoomExtendNotification(null)
-            } finally {
-                pendingResult.finish()
-            }
-        }
     }
 }

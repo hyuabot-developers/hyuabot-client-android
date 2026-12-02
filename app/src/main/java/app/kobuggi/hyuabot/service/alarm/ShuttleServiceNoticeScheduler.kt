@@ -68,7 +68,7 @@ class ShuttleServiceNoticeScheduler @Inject constructor(
         prefs.getStringSet(KEY_NOTICE_IDS, emptySet()).orEmpty().forEach(::cancel)
         val stored = notices.map { StoredNotice(it.id, it.date.toString(), it.bodyText()) }
         stored.forEach(::schedule)
-        // Alarms do not survive a reboot, so keep what was scheduled for ShuttleServiceNoticeBootReceiver.
+        // Alarms do not survive a reboot, so keep what was scheduled for AlarmBootReceiver.
         prefs.edit()
             .putStringSet(KEY_NOTICE_IDS, notices.map { it.id }.toSet())
             .putString(KEY_NOTICES, encode(stored))
