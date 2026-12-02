@@ -197,7 +197,6 @@ class CalendarViewModel @Inject constructor(
         local.update { it.copy(isLoading = false, error = error) }
     }
 
-    private fun localizedVersion(version: String?): String {
-        return "${version.orEmpty()}:${DynamicTextTranslator.currentAppLanguageTag()}"
-    }
+    private fun localizedVersion(version: String?): String =
+        calendarCacheVersion(version, DynamicTextTranslator.currentAppLanguageTag())
 }
