@@ -350,4 +350,87 @@ class ShuttleDisplayLogicTest {
         assertEquals(ShuttlePresenceLevel.Normal, ShuttlePresence(34).level)
         assertEquals(ShuttlePresenceLevel.Crowded, ShuttlePresence(35).level)
     }
+
+    // ───────────────────────── 즐겨찾기 ─────────────────────────
+
+    @Test
+    fun favoriteKeysParseOnlyDirectionsTheStopHas() {
+        assertEquals(ShuttleFavorite(ShuttleStop.DormitoryOut, ShuttleDirection.Station), ShuttleFavorite.from("dormitory_o|STATION"))
+        assertEquals("dormitory_o|STATION", ShuttleFavorite(ShuttleStop.DormitoryOut, ShuttleDirection.Station).key)
+        // 예술인 정류장에는 한대앞 방면 카드가 없다.
+        assertNull(ShuttleFavorite.from("terminal|STATION"))
+        assertNull(ShuttleFavorite.from("unknown|CAMPUS"))
+        assertNull(ShuttleFavorite.from("dormitory_o"))
+    }
+
+    @Test
+    fun favoriteListFollowsStopChipThenCardOrder() {
+        val list = ShuttleFavorite.list(setOf("station|JUNGANG", "dormitory_o|TERMINAL", "station|CAMPUS", "dormitory_o|STATION", "bad"))
+        assertEquals(
+            listOf(
+                ShuttleFavorite(ShuttleStop.DormitoryOut, ShuttleDirection.Station),
+                ShuttleFavorite(ShuttleStop.DormitoryOut, ShuttleDirection.Terminal),
+                ShuttleFavorite(ShuttleStop.Station, ShuttleDirection.Campus),
+                ShuttleFavorite(ShuttleStop.Station, ShuttleDirection.Jungang),
+            ),
+            list,
+        )
+    }
+
+    @Test
+    fun favoriteCardsMatchTheStopScreenCards() {
+        val dorm = feed(ShuttleStop.DormitoryOut, destinations = mapOf(ShuttleDirection.Station to runs(5)))
+        val station = feed(ShuttleStop.Station, destinations = mapOf(ShuttleDirection.Campus to runs(2, tag = "DH", name = "10DH")))
+        val favorites = listOf(
+            ShuttleFavorite(ShuttleStop.DormitoryOut, ShuttleDirection.Station),
+            ShuttleFavorite(ShuttleStop.Station, ShuttleDirection.Campus),
+        )
+        val result = ShuttleDisplayLogic.favoriteCards(
+            mapOf(ShuttleStop.DormitoryOut to dorm, ShuttleStop.Station to station), favorites, ShuttleSettings(), emptyMap(), wednesday,
+        )
+        assertEquals(favorites, result.map { it.favorite })
+        assertEquals(cards(build(dorm)).first { it.direction == ShuttleDirection.Station }, result[0].card)
+        assertEquals(ShuttleStop.Station, result[1].model.stop)
+        assertTrue(result[1].model.hero.isEmpty())
+    }
+
+    @Test
+    fun favoriteCardOfAFinishedStopIsEndedInsteadOfOtherTransit() {
+        // 14:02에 모든 편이 지난 정류장: 정류장 화면은 '다른 교통편'만, 즐겨찾기 카드는 '오늘 운행이 끝났어요'.
+        val dorm = feed(ShuttleStop.DormitoryOut, destinations = mapOf(ShuttleDirection.Station to runs(2, startHour = 9)))
+        assertTrue(build(dorm).content is ShuttleContent.OtherTransitOnly)
+        val card = ShuttleDisplayLogic.favoriteCards(
+            mapOf(ShuttleStop.DormitoryOut to dorm),
+            listOf(ShuttleFavorite(ShuttleStop.DormitoryOut, ShuttleDirection.Station)),
+            ShuttleSettings(), emptyMap(), wednesday,
+        ).single().card
+        assertEquals(ShuttleDirectionStatus.Ended, card.status)
+        assertTrue(card.rows.isEmpty())
+    }
+
+    @Test
+    fun favoriteCardOnAHaltDayHasNoRowsEvenWithTrips() {
+        val dorm = feed(ShuttleStop.DormitoryOut, destinations = mapOf(ShuttleDirection.Station to runs(3)))
+        val card = ShuttleDisplayLogic.favoriteCards(
+            mapOf(ShuttleStop.DormitoryOut to dorm),
+            listOf(ShuttleFavorite(ShuttleStop.DormitoryOut, ShuttleDirection.Station)),
+            ShuttleSettings(), emptyMap(), wednesday, halted = true,
+        ).single().card
+        assertEquals(ShuttleDirectionStatus.NoService, card.status)
+        assertTrue(card.rows.isEmpty())
+    }
+
+    @Test
+    fun favoriteCardsStayDirectionCardsInOrderModeAndSkipMissingStops() {
+        val dorm = feed(ShuttleStop.DormitoryOut, destinations = mapOf(ShuttleDirection.Station to runs(5)))
+        val result = ShuttleDisplayLogic.favoriteCards(
+            mapOf(ShuttleStop.DormitoryOut to dorm),
+            listOf(ShuttleFavorite(ShuttleStop.DormitoryOut, ShuttleDirection.Station), ShuttleFavorite(ShuttleStop.Terminal, ShuttleDirection.Campus)),
+            ShuttleSettings(orderMode = true), emptyMap(), wednesday,
+        )
+        assertEquals(1, result.size)
+        assertEquals(ShuttleDirection.Station, result.single().card.direction)
+        assertEquals(3, result.single().card.rows.size)
+        assertTrue(result.single().card.rows.all { it.direction == ShuttleDirection.Station })
+    }
 }

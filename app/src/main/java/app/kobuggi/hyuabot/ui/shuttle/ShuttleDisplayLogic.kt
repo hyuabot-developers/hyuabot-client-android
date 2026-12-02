@@ -189,6 +189,32 @@ internal object ShuttleDisplayLogic {
     }
 
     /**
+     * 방면 카드 하나. 정류장 화면과 즐겨찾기 탭이 같은 함수로 만들어 카드가 똑같다.
+     * [halted]면(운휴) 편이 있어도 출발 행 없이 '운행 없음'으로 둔다.
+     */
+    private fun directionCard(
+        feed: ShuttleStopFeed,
+        direction: ShuttleDirection,
+        settings: ShuttleSettings,
+        alts: Map<ShuttleAltSlot, List<ShuttleAltRow>>,
+        nowSeconds: Int,
+        halted: Boolean,
+        isAlarmOn: (ShuttleStop, ShuttleTrip) -> Boolean,
+    ): ShuttleDirectionCard {
+        val stop = feed.stop
+        val trips = boardable(stop, feed.destinations[direction].orEmpty())
+        val upcoming = upcoming(trips, nowSeconds)
+        val status = if (halted) ShuttleDirectionStatus.NoService else statusOf(trips, upcoming)
+        return ShuttleDirectionCard(
+            direction = direction,
+            status = status,
+            rows = if (halted) emptyList() else rows(stop, direction, upcoming, direction.rowLimit(stop), nowSeconds, isAlarmOn),
+            matrix = matrix(stop, direction, trips),
+            alts = altRows(stop, direction, alts, settings.showAlt),
+        )
+    }
+
+    /**
      * 선택한 정류장의 화면 모델.
      * 전체 끝(Late) = 도는 방면이 없고 끝난 방면이 있음, 운휴(Halt) = 서버의 `holiday.type == "halt"`(주말에도 적용).
      * 둘 다 공지 · 히어로 · 방면 카드를 숨기고 다른 교통편만 둔다.
@@ -204,11 +230,9 @@ internal object ShuttleDisplayLogic {
         val stop = feed.stop
         val nowSeconds = serviceSeconds(now.toLocalTime())
         val weekend = isWeekend(now)
-        val destinations = stop.directions.associateWith { boardable(stop, feed.destinations[it].orEmpty()) }
-        val upcomingByDirection = destinations.mapValues { (_, trips) -> upcoming(trips, nowSeconds) }
-        val statuses = destinations.mapValues { (direction, trips) -> statusOf(trips, upcomingByDirection.getValue(direction)) }
-        val late = statuses.values.none { it == ShuttleDirectionStatus.Running } &&
-            statuses.values.any { it == ShuttleDirectionStatus.Ended }
+        val cards = stop.directions.map { directionCard(feed, it, settings, alts, nowSeconds, halted = false, isAlarmOn) }
+        val late = cards.none { it.status == ShuttleDirectionStatus.Running } &&
+            cards.any { it.status == ShuttleDirectionStatus.Ended }
         val model = { hero: List<ShuttleHeroCell>, content: ShuttleContent ->
             ShuttleStopModel(stop, feed.latitude, feed.longitude, now, hero, content, weekend)
         }
@@ -223,20 +247,36 @@ internal object ShuttleDisplayLogic {
             val hero = orderRows.firstOrNull()?.let { listOf(ShuttleHeroCell(null, it)) }.orEmpty()
             return model(hero, ShuttleContent.Order(card))
         }
-        val cards = stop.directions.map { direction ->
-            val upcoming = upcomingByDirection.getValue(direction)
-            ShuttleDirectionCard(
-                direction = direction,
-                status = statuses.getValue(direction),
-                rows = rows(stop, direction, upcoming, direction.rowLimit(stop), nowSeconds, isAlarmOn),
-                matrix = matrix(stop, direction, destinations.getValue(direction)),
-                alts = altRows(stop, direction, alts, settings.showAlt),
-            )
-        }
         val hero = cards.filter { it.status == ShuttleDirectionStatus.Running }
             .take(HERO_MAX)
             .map { ShuttleHeroCell(it.direction, it.rows.first()) }
         return model(hero, ShuttleContent.Directions(cards))
+    }
+
+    /**
+     * 즐겨찾기 탭 카드. 정류장 화면과 같은 방면 카드를 쓰되 정류장 단위 규칙(Late · 출발 순서 · 히어로)은 쓰지 않는다:
+     * 끝난 방면은 카드마다 '오늘 운행이 끝났어요', 운휴는 '운행 없음'이고, 출발 순서 모드여도 방면 카드다.
+     * 응답에 없는 정류장의 즐겨찾기는 건너뛴다.
+     */
+    fun favoriteCards(
+        feeds: Map<ShuttleStop, ShuttleStopFeed>,
+        favorites: List<ShuttleFavorite>,
+        settings: ShuttleSettings,
+        alts: Map<ShuttleAltSlot, List<ShuttleAltRow>>,
+        now: LocalDateTime,
+        halted: Boolean = false,
+        isAlarmOn: (ShuttleStop, ShuttleTrip) -> Boolean = { _, _ -> false },
+    ): List<ShuttleFavoriteCard> {
+        val nowSeconds = serviceSeconds(now.toLocalTime())
+        val weekend = isWeekend(now)
+        return favorites.mapNotNull { favorite ->
+            val feed = feeds[favorite.stop] ?: return@mapNotNull null
+            val card = directionCard(feed, favorite.direction, settings, alts, nowSeconds, halted, isAlarmOn)
+            val model = ShuttleStopModel(
+                favorite.stop, feed.latitude, feed.longitude, now, emptyList(), ShuttleContent.Directions(listOf(card)), weekend,
+            )
+            ShuttleFavoriteCard(favorite, model, card)
+        }
     }
 
     /** 출발 순서 모드 바닥 링크: 방면별 시간표(한대앞 출발은 기숙사 방면부터). */

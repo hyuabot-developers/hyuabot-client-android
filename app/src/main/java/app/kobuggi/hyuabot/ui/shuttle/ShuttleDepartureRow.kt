@@ -86,7 +86,10 @@ internal class ShuttleRowEnv(
     val transfer: ShuttleTransferSource?,
     val locations: Map<String, ShuttleLatLng>,
     val actions: ShuttleActions,
-)
+) {
+    /** 즐겨찾기 카드처럼 다른 정류장의 카드를 그릴 때: 정류장 모델만 바꾼다. */
+    fun withModel(model: ShuttleStopModel) = ShuttleRowEnv(model, showDeparture, expandedKey, onToggle, transfer, locations, actions)
+}
 
 /** 출발 행 + 펼침 패널. 위에 x16부터 구분선. */
 @Composable

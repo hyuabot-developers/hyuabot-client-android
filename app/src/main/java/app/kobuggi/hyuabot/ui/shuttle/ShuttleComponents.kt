@@ -113,14 +113,18 @@ internal fun ShuttleFlag(text: String, fill: Color, ink: Color, icon: ImageVecto
 
 // ───────────────────────── 정류장 칩 · 위치 줄 · 공지 ─────────────────────────
 
-/** 정류장 6칸: 3열 × 2행(큰 글꼴은 2열 × 3행). 선택 면 = 페이지 팔레트. 불러오는 동안 흐리고 누를 수 없다. */
+/**
+ * 정류장 6칸: 3열 × 2행(큰 글꼴은 2열 × 3행). 선택 면 = 페이지 팔레트. 불러오는 동안 흐리고 누를 수 없다.
+ * 즐겨찾기가 있으면([favorites]가 null이 아니면) 맨 위에 전폭 '즐겨찾기' 칸 한 줄을 더 둔다. 그 칸을 고르면 [selected]는 null이다.
+ */
 @Composable
 internal fun ShuttleStopChipGrid(
-    selected: ShuttleStop,
+    selected: ShuttleStop?,
     enabled: Boolean,
     onSelect: (ShuttleStop) -> Unit,
     onBounds: (Rect) -> Unit,
     modifier: Modifier = Modifier,
+    favorites: ShuttleFavoritesTab? = null,
 ) {
     val large = isLargeFont()
     val palette = hyuabotSegmentPalette(HyuabotSegmentTone.Brand)
@@ -134,6 +138,35 @@ internal fun ShuttleStopChipGrid(
             .onGloballyPositioned { onBounds(it.boundsInRoot()) },
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        if (favorites != null) {
+            val ink = if (favorites.selected) palette.onSelected else palette.inactiveInk
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .minimumInteractiveComponentSize()
+                    .heightIn(min = if (large) 52.dp else 44.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(if (favorites.selected) palette.selected else palette.track)
+                    .selectable(selected = favorites.selected, enabled = enabled, role = Role.RadioButton, onClick = favorites.onSelect)
+                    .padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+            ) {
+                Icon(
+                    if (favorites.selected) HyuabotIcons.Star else HyuabotIcons.StarBorder,
+                    contentDescription = null,
+                    tint = ink,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    stringResource(R.string.shuttle_c_favorites),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
         ShuttleStop.entries.chunked(if (large) 2 else 3).forEach { line ->
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 line.forEach { stop ->
@@ -182,12 +215,20 @@ internal fun ShuttleLocationRow(
     onNearest: () -> Unit,
     onInfo: () -> Unit,
     modifier: Modifier = Modifier,
+    favoritesMode: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val nearest = mode == ShuttleLocationMode.Nearest
+    // 즐겨찾기 탭은 정류장을 고른 게 아니므로 '가장 가까운 정류장'으로 돌아가는 버튼만 두고 ⓘ는 숨긴다.
+    val nearest = mode == ShuttleLocationMode.Nearest && !favoritesMode
     val tint = if (nearest) scheme.primary else scheme.onSurfaceVariant
-    val label = stringResource(if (nearest) R.string.shuttle_c_location_nearest else R.string.shuttle_c_location_manual)
-    val description = stringResource(if (nearest) R.string.shuttle_c_location_nearest_a11y else R.string.shuttle_c_location_manual_a11y)
+    val label = stringResource(if (nearest || favoritesMode) R.string.shuttle_c_location_nearest else R.string.shuttle_c_location_manual)
+    val description = stringResource(
+        when {
+            favoritesMode -> R.string.shuttle_c_location_favorites_a11y
+            nearest -> R.string.shuttle_c_location_nearest_a11y
+            else -> R.string.shuttle_c_location_manual_a11y
+        },
+    )
     FlowRow(
         modifier = modifier.padding(start = ShuttleGutter, end = ShuttleGutter).fillMaxWidth().heightIn(min = 44.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -210,7 +251,7 @@ internal fun ShuttleLocationRow(
         Spacer(Modifier.weight(1f))
         Row(modifier = Modifier.offset(x = 13.dp), verticalAlignment = Alignment.CenterVertically) {
             if (presence != null) Box(Modifier.offset(x = 5.dp)) { ShuttlePresencePill(presence) }
-            IconButton(
+            if (!favoritesMode) IconButton(
                 onClick = onInfo,
                 enabled = infoEnabled,
                 modifier = Modifier.alpha(if (infoEnabled) 1f else 0.5f),
@@ -295,12 +336,12 @@ internal fun ShuttleStaleBanner(onRetry: () -> Unit, modifier: Modifier = Modifi
 
 // ───────────────────────── 카드 ─────────────────────────
 
-/** 카드 바깥: 위 16 · r16 · surface(카드색) · clip. */
+/** 카드 바깥: 위 16(위치 줄 바로 아래 첫 카드는 히어로처럼 [top] 4) · r16 · surface(카드색) · clip. */
 @Composable
-internal fun ShuttleCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+internal fun ShuttleCard(modifier: Modifier = Modifier, top: Dp = 16.dp, content: @Composable () -> Unit) {
     Column(
         modifier = modifier
-            .padding(start = ShuttleGutter, end = ShuttleGutter, top = 16.dp)
+            .padding(start = ShuttleGutter, end = ShuttleGutter, top = top)
             .fillMaxWidth()
             .clip(RoundedCornerShape(ShuttleCardRadius))
             .background(MaterialTheme.colorScheme.surfaceContainerLow),
@@ -313,6 +354,8 @@ internal fun ShuttleCardHeader(
     title: String,
     subtitle: String?,
     diagram: ShuttleDiagramToggle?,
+    favorite: ShuttleFavoriteToggle? = null,
+    titleDescription: String? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val large = isLargeFont()
@@ -322,14 +365,21 @@ internal fun ShuttleCardHeader(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleSmall,
-                color = scheme.onSurface,
-                maxLines = if (large) 2 else 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { heading() },
-            )
+            // 별은 제목 바로 뒤: 제목이 길면 제목이 줄고(fill = false) 별은 늘 보인다.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = scheme.onSurface,
+                    maxLines = if (large) 2 else 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false).semantics {
+                        heading()
+                        if (titleDescription != null) contentDescription = titleDescription
+                    },
+                )
+                if (favorite != null) ShuttleFavoriteStar(favorite)
+            }
             if (subtitle != null) {
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = if (large) 2 else 1, overflow = TextOverflow.Ellipsis)
             }
@@ -354,7 +404,31 @@ internal fun ShuttleCardHeader(
     }
 }
 
+/** 제목 옆 별(20dp). 터치 영역은 48dp로 두고 아이콘이 제목에 붙어 보이도록 왼쪽으로 당긴다. */
+@Composable
+private fun ShuttleFavoriteStar(favorite: ShuttleFavoriteToggle) {
+    val scheme = MaterialTheme.colorScheme
+    val description = stringResource(
+        if (favorite.on) R.string.shuttle_c_favorite_remove_a11y else R.string.shuttle_c_favorite_add_a11y,
+        favorite.directionName,
+    )
+    IconButton(onClick = favorite.onToggle, modifier = Modifier.offset(x = (-6).dp)) {
+        Icon(
+            if (favorite.on) HyuabotIcons.Star else HyuabotIcons.StarBorder,
+            contentDescription = description,
+            tint = if (favorite.on) scheme.primary else scheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
 internal class ShuttleDiagramToggle(val open: Boolean, val directionName: String, val onToggle: () -> Unit)
+
+/** 카드 머리 별: [on]이면 즐겨찾기에 들어 있다. */
+internal class ShuttleFavoriteToggle(val on: Boolean, val directionName: String, val onToggle: () -> Unit)
+
+/** 정류장 칩 위 즐겨찾기 탭. */
+internal class ShuttleFavoritesTab(val selected: Boolean, val onSelect: () -> Unit)
 
 /** 카드 바닥 링크: 위 전폭 선 + 시계 16 + '전체 시간표' 14/20 B brand. 보이는 44 · 터치 48. */
 @Composable

@@ -1081,6 +1081,12 @@
     <string name="shuttle_c_state_collapsed">접힘</string>
     <string name="shuttle_c_diagram_open_a11y">%1$s 방면 노선도 펼치기</string>
     <string name="shuttle_c_diagram_close_a11y">%1$s 방면 노선도 접기</string>
+    <string name="shuttle_c_favorites">즐겨찾기</string>
+    <string name="shuttle_c_favorite_header">%1$s → %2$s</string>
+    <string name="shuttle_c_favorite_a11y_name">%1$s 출발 %2$s</string>
+    <string name="shuttle_c_favorite_add_a11y">%1$s 방면 즐겨찾기에 추가</string>
+    <string name="shuttle_c_favorite_remove_a11y">%1$s 방면 즐겨찾기에서 빼기</string>
+    <string name="shuttle_c_location_favorites_a11y">즐겨찾기를 보는 중이에요, 눌러서 가장 가까운 정류장으로 돌아가요</string>
     <string name="shuttle_c_diagram_a11y">%1$s 방면 노선도: %2$s</string>
     <string name="shuttle_c_via_item_a11y">%1$s %2$s</string>
     <string name="shuttle_c_alarm">알림 받기</string>

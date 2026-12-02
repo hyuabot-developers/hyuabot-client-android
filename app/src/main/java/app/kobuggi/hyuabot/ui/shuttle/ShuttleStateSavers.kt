@@ -22,6 +22,12 @@ internal object ShuttleStateSavers {
         restore = { keys -> keys.mapNotNull(ShuttleDirection::from).toSet() },
     )
 
+    /** 즐겨찾기 카드의 노선도 펼침(정류장|방면 키). 같은 방면이 여러 정류장에 있을 수 있어 방면만으로는 가를 수 없다. */
+    val KeySetSaver: Saver<Set<String>, ArrayList<String>> = Saver(
+        save = { keys -> ArrayList(keys) },
+        restore = { keys -> keys.toSet() },
+    )
+
     internal fun encode(sheet: OpenSheet): ByteArray? = try {
         ByteArrayOutputStream().also { bytes -> ObjectOutputStream(bytes).use { it.writeObject(sheet) } }.toByteArray()
     } catch (_: Exception) {

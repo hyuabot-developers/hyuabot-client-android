@@ -43,6 +43,11 @@ class ShuttleViewModelTest {
 
     private lateinit var repositoryFactory: UserPreferencesRepositoryTestFactory
 
+    @org.junit.Before
+    fun resetProcessMemory() {
+        ShuttleViewModel.resetProcessMemory()
+    }
+
     @After
     fun tearDown() {
         if (this::repositoryFactory.isInitialized) repositoryFactory.cleanUp()
@@ -165,6 +170,121 @@ class ShuttleViewModelTest {
 
         val content = (viewModel.state.value as ShuttleUiState.Ready).model.content
         assertFalse(content is ShuttleContent.OtherTransitOnly && content.halted)
+    }
+
+    // ───────────────────────── 즐겨찾기 ─────────────────────────
+
+    @Test
+    fun savedFavoritesOpenTheFavoritesTabByDefault() = runTest {
+        val repository = FakeShuttleRepository()
+        repository.responses.add(CompletableDeferred(Result.success(realtimeData("a"))))
+        val (viewModel, _) = createViewModelWithPreferences(this, repository, "dormitory_o|STATION")
+        backgroundScope.launch { viewModel.state.collect {} }
+        runCurrent()
+
+        viewModel.fetch()
+        runCurrent()
+
+        assertTrue(viewModel.favoritesMode.value)
+        val favorites = (viewModel.state.value as ShuttleUiState.Ready).favorites
+        assertEquals(listOf(ShuttleFavorite(ShuttleStop.DormitoryOut, ShuttleDirection.Station)), favorites?.map { it.favorite })
+    }
+
+    @Test
+    fun withoutFavoritesTheStopScreenStaysAndAddingOneDoesNotSwitch() = runTest {
+        val repository = FakeShuttleRepository()
+        repository.responses.add(CompletableDeferred(Result.success(realtimeData("a"))))
+        val (viewModel, _) = createViewModelWithPreferences(this, repository)
+        backgroundScope.launch { viewModel.state.collect {} }
+        runCurrent()
+        viewModel.fetch()
+        runCurrent()
+        assertFalse(viewModel.favoritesMode.value)
+
+        viewModel.toggleFavorite(ShuttleStop.DormitoryOut, ShuttleDirection.Station)
+        runCurrent()
+
+        assertEquals(1, viewModel.favorites.value.size)
+        assertFalse(viewModel.favoritesMode.value)
+        assertEquals(null, (viewModel.state.value as ShuttleUiState.Ready).favorites)
+    }
+
+    @Test
+    fun choosingAStopOrNearestLeavesFavoritesAndTheTabCanBeReselected() = runTest {
+        val repository = FakeShuttleRepository()
+        val (viewModel, _) = createViewModelWithPreferences(this, repository, "dormitory_o|STATION")
+        runCurrent()
+        assertTrue(viewModel.favoritesMode.value)
+
+        viewModel.selectStop(ShuttleStop.Station)
+        assertFalse(viewModel.favoritesMode.value)
+        viewModel.selectFavorites()
+        assertTrue(viewModel.favoritesMode.value)
+        viewModel.returnToNearest()
+        assertFalse(viewModel.favoritesMode.value)
+    }
+
+    @Test
+    fun removingTheLastFavoriteFallsBackToTheStopScreen() = runTest {
+        val repository = FakeShuttleRepository()
+        repository.responses.add(CompletableDeferred(Result.success(realtimeData("a"))))
+        val (viewModel, _) = createViewModelWithPreferences(this, repository, "dormitory_o|STATION")
+        backgroundScope.launch { viewModel.state.collect {} }
+        runCurrent()
+        viewModel.fetch()
+        runCurrent()
+        assertTrue(viewModel.favoritesMode.value)
+
+        viewModel.toggleFavorite(ShuttleStop.DormitoryOut, ShuttleDirection.Station)
+        runCurrent()
+
+        assertFalse(viewModel.favoritesMode.value)
+        val ready = viewModel.state.value as ShuttleUiState.Ready
+        assertEquals(null, ready.favorites)
+        assertEquals(ShuttleStop.DormitoryOut, ready.model.stop)
+    }
+
+    @Test
+    fun favoritesTabSurvivesANewViewModelInTheSameProcess() = runTest {
+        val repository = FakeShuttleRepository()
+        val (first, preferences) = createViewModelWithPreferences(this, repository, "dormitory_o|STATION")
+        runCurrent()
+        assertTrue(first.favoritesMode.value)
+        first.selectStop(ShuttleStop.Station)
+
+        val second = ShuttleViewModel(preferences, repository, ShuttlePresenceService(ApplicationProvider.getApplicationContext()))
+        runCurrent()
+
+        // 직접 고른 정류장이 남고, 즐겨찾기 탭으로 다시 바뀌지 않는다.
+        assertFalse(second.favoritesMode.value)
+        assertEquals(ShuttleStop.Station, second.selectedStop.value)
+    }
+
+    @Test
+    fun stateStaysLoadingUntilFavoritesAreRead() = runTest {
+        val repository = FakeShuttleRepository()
+        repository.responses.add(CompletableDeferred(Result.success(realtimeData("a"))))
+        val (viewModel, _) = createViewModelWithPreferences(this, repository, "station|CAMPUS")
+        backgroundScope.launch { viewModel.state.collect {} }
+        runCurrent()
+        viewModel.fetch()
+        runCurrent()
+
+        // 응답에는 기숙사만 있어 즐겨찾기(한대앞) 카드를 만들 수 없다: 빈 본문 대신 실패.
+        assertTrue(viewModel.favoritesMode.value)
+        assertEquals(ShuttleUiState.Failed, viewModel.state.value)
+    }
+
+    private suspend fun createViewModelWithPreferences(
+        scope: TestScope,
+        repository: FakeShuttleRepository,
+        vararg favorites: String,
+    ): Pair<ShuttleViewModel, app.kobuggi.hyuabot.service.preferences.UserPreferencesRepository> {
+        repositoryFactory = UserPreferencesRepositoryTestFactory(scope)
+        val preferences = repositoryFactory.create()
+        favorites.forEach { preferences.toggleShuttleFavorite(it) }
+        val viewModel = ShuttleViewModel(preferences, repository, ShuttlePresenceService(ApplicationProvider.getApplicationContext()))
+        return viewModel to preferences
     }
 
     private fun createViewModel(scope: TestScope, repository: FakeShuttleRepository): ShuttleViewModel {

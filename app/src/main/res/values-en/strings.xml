@@ -1071,6 +1071,12 @@
     <string name="shuttle_c_state_collapsed">Collapsed</string>
     <string name="shuttle_c_diagram_open_a11y">Show route map to %1$s</string>
     <string name="shuttle_c_diagram_close_a11y">Hide route map to %1$s</string>
+    <string name="shuttle_c_favorites">Favorites</string>
+    <string name="shuttle_c_favorite_header">%1$s → %2$s</string>
+    <string name="shuttle_c_favorite_a11y_name">%2$s from %1$s</string>
+    <string name="shuttle_c_favorite_add_a11y">Add direction to %1$s to favorites</string>
+    <string name="shuttle_c_favorite_remove_a11y">Remove direction to %1$s from favorites</string>
+    <string name="shuttle_c_location_favorites_a11y">Showing favorites. Tap to go back to the nearest stop</string>
     <string name="shuttle_c_diagram_a11y">Route map to %1$s: %2$s</string>
     <string name="shuttle_c_via_item_a11y">%1$s %2$s</string>
     <string name="shuttle_c_alarm">Get alert</string>

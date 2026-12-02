@@ -34,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.kobuggi.hyuabot.R
@@ -65,6 +66,8 @@ internal data class ShuttleActions(
     val onNotice: (String) -> Unit = {},
     val onFocusConsumed: () -> Unit = {},
     val onChipBounds: (Rect) -> Unit = {},
+    val onSelectFavorites: () -> Unit = {},
+    val onToggleFavorite: (ShuttleStop, ShuttleDirection) -> Unit = { _, _ -> },
 )
 
 private enum class ShuttleItem { Notice, Chips, Location, Stale, Hero, Card, Error }
@@ -75,6 +78,8 @@ private const val NOTICE_INTERVAL_MILLIS = 5_000L
  * 셔틀 탭 화면: 큰 제목 + 설정 · 공지 · 정류장 칩 · 위치 줄 · 히어로 · 방면 카드.
  * 표시 규칙은 [ShuttleDisplayLogic]이 계산한 [state]를 그대로 그리고, 동작은 [ShuttleActions]로 호스트에 맡긴다.
  *
+ * @param favorites 저장된 즐겨찾기. 비어 있지 않으면 정류장 칩 위에 즐겨찾기 탭이 보이고 방면 카드 별이 켜진다.
+ * @param favoritesMode 즐겨찾기 탭을 보고 있는가([ShuttleUiState.Ready.favorites]로 카드를 그린다).
  * @param focusDirection 딥링크로 받은 방면. 그 카드로 스크롤한 뒤 [ShuttleActions.onFocusConsumed]를 부른다.
  * @param initialExpandedKey 처음에 펼쳐 둘 행의 [ShuttleRow.key](디버그 픽스처용).
  * @param initialDiagram 처음에 노선도를 펼쳐 둘 방면(디버그 픽스처용).
@@ -93,7 +98,12 @@ internal fun ShuttleScreen(
     focusDirection: ShuttleDirection? = null,
     initialExpandedKey: String? = null,
     initialDiagram: Set<ShuttleDirection> = emptySet(),
+    favorites: List<ShuttleFavorite> = emptyList(),
+    favoritesMode: Boolean = false,
 ) {
+    val ready = state as? ShuttleUiState.Ready
+    // 칩과 본문이 같은 값을 보도록 Ready면 본문 상태(favorites)를, 불러오는 중이면 뷰모델 값을 쓴다.
+    val inFavorites = if (ready != null) ready.favorites != null else favoritesMode && favorites.isNotEmpty()
     val scheme = MaterialTheme.colorScheme
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val collapsed by remember(scrollBehavior) { derivedStateOf { scrollBehavior.state.collapsedFraction > 0.5f } }
@@ -107,7 +117,6 @@ internal fun ShuttleScreen(
             }
         }
     }
-    val ready = state as? ShuttleUiState.Ready
     val notices = remember(ready?.notices) { ready?.notices.orEmpty().map { BusNotice(it.title, it.url) } }
     var noticeIndex by rememberSaveable { mutableIntStateOf(0) }
     val animated = animationsEnabled()
@@ -118,26 +127,30 @@ internal fun ShuttleScreen(
             noticeIndex = (noticeIndex + 1) % notices.size
         }
     }
-    // 정류장 · 정렬을 바꾸면 펼침과 노선도를 닫는다.
-    val resetToken = selectedStop.id + settings.orderMode
+    // 정류장 · 즐겨찾기 탭 · 정렬을 바꾸면 펼침과 노선도를 닫는다.
+    val resetToken = (if (inFavorites) "favorites" else selectedStop.id) + settings.orderMode
     var expandedKey by rememberSaveable { mutableStateOf(initialExpandedKey) }
     var diagrams by rememberSaveable(stateSaver = ShuttleStateSavers.DirectionSetSaver) { mutableStateOf(initialDiagram) }
+    var favoriteDiagrams by rememberSaveable(stateSaver = ShuttleStateSavers.KeySetSaver) { mutableStateOf(emptySet<String>()) }
     var token by rememberSaveable { mutableStateOf(resetToken) }
     LaunchedEffect(resetToken) {
         if (token != resetToken) {
             token = resetToken
             expandedKey = null
             diagrams = emptySet()
+            favoriteDiagrams = emptySet()
         }
     }
 
     val content = ready?.model?.content
-    val showNotices = notices.isNotEmpty() && content !is ShuttleContent.OtherTransitOnly
-    val showHero = ready != null && ready.model.hero.isNotEmpty()
+    // 즐겨찾기 탭은 선택 정류장의 '다른 교통편만' 상태와 상관없이 공지를 보인다.
+    val showNotices = notices.isNotEmpty() && (inFavorites || content !is ShuttleContent.OtherTransitOnly)
+    val showHero = ready != null && !inFavorites && ready.model.hero.isNotEmpty()
     val leadingCount = (if (showNotices) 1 else 0) + 2 + (if (ready?.isStale == true) 1 else 0) + (if (showHero) 1 else 0)
-    LaunchedEffect(focusDirection, content) {
+    LaunchedEffect(focusDirection, content, inFavorites) {
         val direction = focusDirection ?: return@LaunchedEffect
-        if (content == null) return@LaunchedEffect
+        // 딥링크는 정류장을 고르므로 즐겨찾기 탭 상태가 사라진 뒤에 스크롤한다.
+        if (content == null || inFavorites) return@LaunchedEffect
         val cards = (content as? ShuttleContent.Directions)?.cards.orEmpty()
         val index = cards.indexOfFirst { it.direction == direction }
         if (index >= 0) listState.animateScrollToItem(leadingCount + index)
@@ -200,24 +213,26 @@ internal fun ShuttleScreen(
                     }
                     item(key = "chips", contentType = ShuttleItem.Chips) {
                         ShuttleStopChipGrid(
-                            selected = selectedStop,
+                            selected = selectedStop.takeUnless { inFavorites },
                             enabled = state !is ShuttleUiState.Loading,
                             onSelect = actions.onSelectStop,
                             onBounds = actions.onChipBounds,
+                            favorites = if (favorites.isNotEmpty()) ShuttleFavoritesTab(inFavorites, actions.onSelectFavorites) else null,
                         )
                     }
                     item(key = "location", contentType = ShuttleItem.Location) {
                         ShuttleLocationRow(
                             mode = locationMode,
-                            presence = presence.takeIf { settings.showPresence && state is ShuttleUiState.Ready },
+                            presence = presence.takeIf { settings.showPresence && state is ShuttleUiState.Ready && !inFavorites },
                             stop = selectedStop,
                             infoEnabled = ready != null,
                             onNearest = actions.onNearest,
                             onInfo = { ready?.model?.let { actions.onStopInfo(ShuttleStopSpec(it.stop, it.latitude, it.longitude)) } },
+                            favoritesMode = inFavorites,
                         )
                     }
                     when (state) {
-                        ShuttleUiState.Loading -> shuttleLoadingItems(selectedStop)
+                        ShuttleUiState.Loading -> if (inFavorites) shuttleFavoriteLoadingItems(favorites) else shuttleLoadingItems(selectedStop)
                         ShuttleUiState.Failed -> item(key = "error", contentType = ShuttleItem.Error) {
                             ShuttleErrorBlock(
                                 onRetry = actions.onRetry,
@@ -237,9 +252,10 @@ internal fun ShuttleScreen(
                                 actions = actions,
                             ),
                             diagrams = diagrams,
-                            onToggleDiagram = { direction ->
-                                diagrams = if (direction in diagrams) diagrams - direction else diagrams + direction
-                            },
+                            onToggleDiagram = { direction -> diagrams = diagrams.toggled(direction) },
+                            favorites = favorites,
+                            favoriteDiagrams = favoriteDiagrams,
+                            onToggleFavoriteDiagram = { key -> favoriteDiagrams = favoriteDiagrams.toggled(key) },
                         )
                     }
                 }
@@ -254,6 +270,9 @@ private fun LazyListScope.shuttleReadyItems(
     env: ShuttleRowEnv,
     diagrams: Set<ShuttleDirection>,
     onToggleDiagram: (ShuttleDirection) -> Unit,
+    favorites: List<ShuttleFavorite>,
+    favoriteDiagrams: Set<String>,
+    onToggleFavoriteDiagram: (String) -> Unit,
 ) {
     val model = ready.model
     val actions = env.actions
@@ -261,6 +280,11 @@ private fun LazyListScope.shuttleReadyItems(
     val dim = if (ready.isStale) Modifier.alpha(0.5f) else Modifier
     if (ready.isStale) {
         item(key = "stale", contentType = ShuttleItem.Stale) { ShuttleStaleBanner(onRetry = actions.onRetry) }
+    }
+    // 즐겨찾기 탭은 여러 정류장을 섞어 보여 주므로 한 정류장 기준인 히어로를 두지 않는다.
+    if (ready.favorites != null) {
+        shuttleFavoriteItems(ready.favorites, env, dim, ready.isStale, favoriteDiagrams, onToggleFavoriteDiagram)
+        return
     }
     if (model.hero.isNotEmpty()) {
         item(key = "hero", contentType = ShuttleItem.Hero) { ShuttleHero(model.hero, env.showDeparture, dim) }
@@ -275,6 +299,7 @@ private fun LazyListScope.shuttleReadyItems(
                     diagramOpen = open,
                     onToggleDiagram = { onToggleDiagram(card.direction) },
                     modifier = dim,
+                    favoriteOn = ShuttleFavorite(model.stop, card.direction) in favorites,
                 )
             }
         }
@@ -287,6 +312,41 @@ private fun LazyListScope.shuttleReadyItems(
     }
 }
 
+/**
+ * 즐겨찾기 탭: 카드마다 그 정류장의 모델로 행 · 시트 · 시간표 링크를 연다. 배지 너비는 탭 전체 행 기준.
+ * 히어로가 없으니 첫 카드가 히어로 자리(위치 줄 아래 4)에 온다. 갱신 실패 배너가 있으면 보통 간격.
+ */
+private fun LazyListScope.shuttleFavoriteItems(
+    cards: List<ShuttleFavoriteCard>,
+    env: ShuttleRowEnv,
+    dim: Modifier,
+    isStale: Boolean,
+    diagrams: Set<String>,
+    onToggleDiagram: (String) -> Unit,
+) {
+    val badgeAlts = cards.flatMap { it.card.alts }
+    cards.forEachIndexed { index, favoriteCard ->
+        val key = favoriteCard.favorite.key
+        item(key = "favorite-$key", contentType = ShuttleItem.Card) {
+            ShuttleDirectionCardView(
+                card = favoriteCard.card,
+                env = env.withModel(favoriteCard.model),
+                diagramOpen = key in diagrams,
+                onToggleDiagram = { onToggleDiagram(key) },
+                modifier = dim,
+                withStopName = true,
+                favoriteOn = true,
+                badgeAlts = badgeAlts,
+                top = if (index == 0 && !isStale) 4.dp else 16.dp,
+            )
+        }
+    }
+}
+
+/**
+ * 방면 카드. 정류장 화면은 '… 방면', 즐겨찾기 탭([withStopName])은 '정류장 → 방면'을 머리에 쓰고 나머지는 같다.
+ * [badgeAlts]는 배지 너비를 맞출 다른 교통편 행 전체(기본은 그 정류장 화면 전체).
+ */
 @Composable
 private fun ShuttleDirectionCardView(
     card: ShuttleDirectionCard,
@@ -294,21 +354,35 @@ private fun ShuttleDirectionCardView(
     diagramOpen: Boolean,
     onToggleDiagram: () -> Unit,
     modifier: Modifier = Modifier,
+    withStopName: Boolean = false,
+    favoriteOn: Boolean = false,
+    badgeAlts: List<ShuttleAltRow> = env.model.allAlts(),
+    top: Dp = 16.dp,
 ) {
     val model = env.model
     val directionName = card.direction.displayName()
-    ShuttleCard(modifier) {
+    // 즐겨찾기 탭은 같은 방면이 여러 정류장에 있을 수 있어 낭독 이름에 정류장을 붙인다.
+    val stopName = if (withStopName) model.stop.displayName() else null
+    val a11yName = stopName?.let { stringResource(R.string.shuttle_c_favorite_a11y_name, it, directionName) }
+    val spokenName = a11yName ?: directionName
+    ShuttleCard(modifier, top = top) {
         ShuttleCardHeader(
-            title = stringResource(R.string.shuttle_c_direction_header, directionName),
+            title = if (stopName != null) {
+                stringResource(R.string.shuttle_c_favorite_header, stopName, directionName)
+            } else {
+                stringResource(R.string.shuttle_c_direction_header, directionName)
+            },
             subtitle = null,
-            diagram = card.matrix?.let { ShuttleDiagramToggle(diagramOpen, directionName, onToggleDiagram) },
+            diagram = card.matrix?.let { ShuttleDiagramToggle(diagramOpen, spokenName, onToggleDiagram) },
+            titleDescription = a11yName?.let { stringResource(R.string.shuttle_c_direction_header, it) },
+            favorite = ShuttleFavoriteToggle(favoriteOn, spokenName) { env.actions.onToggleFavorite(model.stop, card.direction) },
         )
-        if (diagramOpen && card.matrix != null) ShuttleRouteMatrix(card.matrix, directionName)
+        if (diagramOpen && card.matrix != null) ShuttleRouteMatrix(card.matrix, spokenName)
         ShuttleStatusRows(card.status, card.rows, env)
-        ShuttleAltRows(card.alts, env)
+        ShuttleAltRows(card.alts, env, badgeAlts)
         ShuttleCardLink(
             text = stringResource(R.string.shuttle_c_timetable),
-            description = stringResource(R.string.shuttle_c_timetable_a11y, directionName),
+            description = stringResource(R.string.shuttle_c_timetable_a11y, spokenName),
             onClick = { env.actions.onTimetable(model.stop, card.direction) },
         )
     }
@@ -326,9 +400,9 @@ private fun ShuttleStatusRows(status: ShuttleDirectionStatus, rows: List<Shuttle
 
 /** 다른 교통편 행들. 배지 너비는 화면 전체 행 기준이라 카드가 달라도 글자가 같은 x에서 시작한다. ⓘ는 정류장 위치 시트를 연다. */
 @Composable
-private fun ShuttleAltRows(alts: List<ShuttleAltRow>, env: ShuttleRowEnv) {
+private fun ShuttleAltRows(alts: List<ShuttleAltRow>, env: ShuttleRowEnv, badgeAlts: List<ShuttleAltRow> = env.model.allAlts()) {
     val model = env.model
-    val badgeWidth = rememberAltBadgeWidth(model.allAlts())
+    val badgeWidth = rememberAltBadgeWidth(badgeAlts)
     alts.forEach { alt ->
         ShuttleAltRowView(alt, badgeWidth) {
             env.actions.onAltStop(ShuttleAltStopSpec(model.stop, model.latitude, model.longitude, alt))
@@ -381,6 +455,27 @@ private fun ShuttleOtherTransitCard(
         ShuttleAltRows(content.alts, env)
         val text = stringResource(R.string.shuttle_c_other_link)
         ShuttleCardLink(text = text, description = text, onClick = { env.actions.onTimetable(model.stop, model.stop.directions.first()) })
+    }
+}
+
+private fun <T> Set<T>.toggled(item: T): Set<T> = if (item in this) this - item else this + item
+
+/** 즐겨찾기 탭 첫 로딩: 히어로 없이 즐겨찾기 카드 머리(실제 글자) 아래 스켈레톤 행 두 줄. */
+private fun LazyListScope.shuttleFavoriteLoadingItems(favorites: List<ShuttleFavorite>) {
+    favorites.forEachIndexed { index, favorite ->
+        item(key = "skeleton-favorite-${favorite.key}", contentType = ShuttleItem.Card) {
+            ShuttleCard(top = if (index == 0) 4.dp else 16.dp) {
+                ShuttleCardHeader(
+                    title = stringResource(R.string.shuttle_c_favorite_header, favorite.stop.displayName(), favorite.direction.displayName()),
+                    subtitle = null,
+                    diagram = null,
+                )
+                repeat(2) {
+                    BusRowDivider()
+                    ShuttleSkeletonRow(it)
+                }
+            }
+        }
     }
 }
 

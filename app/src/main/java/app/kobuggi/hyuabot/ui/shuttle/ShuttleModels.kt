@@ -64,6 +64,29 @@ internal enum class ShuttleDirection(val key: String, val endStopId: String?) {
     }
 }
 
+/**
+ * 즐겨찾기 한 칸: 정류장의 한 방면. 저장 키는 `정류장ID|방면키`(예: `dormitory_o|STATION`)이고,
+ * 그 정류장에 없는 방면이나 모르는 키는 버린다.
+ */
+internal data class ShuttleFavorite(val stop: ShuttleStop, val direction: ShuttleDirection) : Serializable {
+    val key: String get() = "${stop.id}|${direction.key}"
+
+    companion object {
+        fun from(key: String): ShuttleFavorite? {
+            val parts = key.split('|')
+            if (parts.size != 2) return null
+            val stop = ShuttleStop.from(parts[0]) ?: return null
+            val direction = ShuttleDirection.from(parts[1])?.takeIf { it in stop.directions } ?: return null
+            return ShuttleFavorite(stop, direction)
+        }
+
+        /** 저장된 키 → 정류장 칩 순서, 같은 정류장은 카드 순서로 정렬한 목록. */
+        fun list(keys: Set<String>): List<ShuttleFavorite> = keys.mapNotNull(::from)
+            .distinct()
+            .sortedWith(compareBy({ it.stop.ordinal }, { it.stop.directions.indexOf(it.direction) }))
+    }
+}
+
 /** 칩 색(방면별 모드: 직행 · 순환 · 중앙역, 그 밖 terminal · fallback). */
 internal enum class ShuttleChipKind { Direct, Circular, Jungang, Terminal, Fallback }
 
@@ -186,6 +209,13 @@ internal data class ShuttleOrderCard(
     val links: List<ShuttleDirection>,
 )
 
+/** 즐겨찾기 카드: 카드와 그 정류장의 모델(행 · 시트 · 시간표 링크가 정류장 값을 읽는다). */
+internal data class ShuttleFavoriteCard(
+    val favorite: ShuttleFavorite,
+    val model: ShuttleStopModel,
+    val card: ShuttleDirectionCard,
+)
+
 /** 히어로 칸 하나. 출발 순서 모드는 [direction]이 null('다음 셔틀'). */
 internal data class ShuttleHeroCell(val direction: ShuttleDirection?, val row: ShuttleRow)
 
@@ -234,6 +264,8 @@ internal sealed interface ShuttleUiState {
         val transfer: ShuttleTransferSource?,
         /** 마지막 갱신이 실패해 이전 데이터를 흐리게 보여 주는 중(갱신 실패 배너). */
         val isStale: Boolean = false,
+        /** 즐겨찾기 탭을 보고 있으면 즐겨찾기 카드(정류장 칩 순서). null이면 [model]의 정류장 화면. */
+        val favorites: List<ShuttleFavoriteCard>? = null,
     ) : ShuttleUiState
 }
 
