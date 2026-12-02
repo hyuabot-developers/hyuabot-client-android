@@ -699,6 +699,7 @@ private fun Badge(text: String) {
 private fun EmptyBlock(selectedDay: Boolean, hiddenHint: Boolean) {
     MessageBlock(
         icon = CalendarIcons.CalendarEmpty,
+        illustration = R.drawable.mascot_empty,
         title = stringResource(if (selectedDay) R.string.calendar_empty_day_title else R.string.calendar_empty_upcoming_title),
         body = stringResource(
             when {
@@ -716,6 +717,7 @@ private fun EmptyBlock(selectedDay: Boolean, hiddenHint: Boolean) {
 private fun ErrorBlock(onRetry: () -> Unit) {
     MessageBlock(
         icon = CalendarIcons.WifiOff,
+        illustration = R.drawable.mascot_error,
         title = stringResource(R.string.calendar_error_title),
         body = stringResource(R.string.calendar_error_desc),
         actionLabel = stringResource(R.string.calendar_retry),

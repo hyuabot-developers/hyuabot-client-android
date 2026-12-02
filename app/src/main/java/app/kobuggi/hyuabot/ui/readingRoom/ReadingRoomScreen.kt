@@ -705,6 +705,7 @@ private fun RoomSkeleton() {
 private fun RoomError(onRetry: () -> Unit) {
     MessageBlock(
         icon = RoomIcons.WifiOff,
+        illustration = R.drawable.mascot_error,
         title = stringResource(R.string.reading_room_error_title),
         body = stringResource(R.string.reading_room_error_body),
         actionLabel = stringResource(R.string.reading_room_retry),

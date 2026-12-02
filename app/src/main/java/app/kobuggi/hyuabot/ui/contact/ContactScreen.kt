@@ -649,6 +649,7 @@ private fun ContactEmpty(state: ContactUiState, onReset: () -> Unit) {
     }
     MessageBlock(
         icon = ContactIcons.SearchLarge,
+        illustration = R.drawable.mascot_empty,
         title = stringResource(R.string.contact_empty_title, subject),
         body = stringResource(R.string.contact_empty_description),
         actionLabel = stringResource(R.string.contact_search_clear),

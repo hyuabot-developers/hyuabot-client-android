@@ -650,6 +650,7 @@ internal fun SubwayHeroSkeleton() {
 internal fun SubwayErrorBlock(title: String, onRetry: () -> Unit) {
     MessageBlock(
         icon = CafeteriaIcons.WifiOff,
+        illustration = R.drawable.mascot_error,
         title = title,
         body = stringResource(R.string.subway_error_body),
         actionLabel = stringResource(R.string.subway_retry),
