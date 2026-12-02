@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -30,7 +29,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -113,13 +111,13 @@ fun SectionHeading(title: String, modifier: Modifier = Modifier, gap: Dp = 16.dp
 // ───────────────────────── 빈 상태 · 오류 ─────────────────────────
 
 /**
- * 가운데 안내 블록: 아이콘 48(iconTertiary) → [titleGap] → 제목 17/22 B → [bodyGap] → 설명 15/20 → [actionGap] → 외곽선 버튼 40.
- * [illustration]을 주면 아이콘 대신 캐릭터 그림([MascotImage])을 그리고, 그림 아래 투명 여백만큼 [titleGap]을 줄인다.
+ * 가운데 안내 블록: 캐릭터 그림([illustration], [MascotImage]) → [titleGap] → 제목 17/22 B → [bodyGap] → 설명 15/20 → [actionGap] → 외곽선 버튼 40.
+ * 그림 아래 투명 여백만큼 [titleGap]을 줄여 제목에 붙인다.
  * 바깥 여백은 [modifier]로 준다. [actionLabel]이 없으면 버튼을 그리지 않는다.
  */
 @Composable
 fun MessageBlock(
-    icon: ImageVector,
+    @DrawableRes illustration: Int,
     title: String,
     body: String?,
     modifier: Modifier = Modifier,
@@ -129,22 +127,17 @@ fun MessageBlock(
     bodyGap: Dp = 4.dp,
     actionGap: Dp = 20.dp,
     fullLine: Boolean = false,
-    @DrawableRes illustration: Int? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val titleStyle = MaterialTheme.typography.titleMedium
     val bodyStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 20.sp)
     Column(modifier = modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (illustration != null) {
-            MascotImage(illustration)
-        } else {
-            Icon(icon, contentDescription = null, tint = LocalHyuabotColors.current.iconTertiary, modifier = Modifier.size(48.dp))
-        }
+        MascotImage(illustration)
         Text(
             title,
             style = if (fullLine) titleStyle.fullLine() else titleStyle,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = if (illustration != null) (titleGap - MascotBottomTrim).coerceAtLeast(0.dp) else titleGap).semantics { heading() },
+            modifier = Modifier.padding(top = (titleGap - MascotBottomTrim).coerceAtLeast(0.dp)).semantics { heading() },
         )
         if (body != null) {
             Text(

@@ -374,7 +374,6 @@ private fun WelcomeBlock() {
 @Composable
 private fun LoadErrorBlock(onRetry: () -> Unit) {
     MessageBlock(
-        icon = InquiryIcons.WifiOff,
         illustration = R.drawable.mascot_error,
         title = stringResource(R.string.inquiry_load_failed_title),
         body = stringResource(R.string.inquiry_load_failed_desc),

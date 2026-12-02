@@ -745,7 +745,6 @@ private fun TimelineSkeleton() {
 @Composable
 private fun CommuterError(onRetry: () -> Unit) {
     MessageBlock(
-        icon = CommuterIcons.WifiOff,
         illustration = R.drawable.mascot_error,
         title = stringResource(R.string.commuter_error),
         body = stringResource(R.string.commuter_error_message),

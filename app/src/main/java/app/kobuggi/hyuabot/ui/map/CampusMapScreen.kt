@@ -438,7 +438,6 @@ private fun SearchBody(state: MapUiState, actions: MapActions, modifier: Modifie
             MapSearchState.Loading -> item(key = "skeleton") { MapSearchSkeleton() }
             MapSearchState.Failed -> item(key = "failed") {
                 MapMessageBlock(
-                    icon = MapIcons.WifiOff,
                     illustration = R.drawable.mascot_error,
                     title = stringResource(R.string.map_search_failed_title),
                     body = stringResource(R.string.map_search_failed_body),
@@ -451,7 +450,6 @@ private fun SearchBody(state: MapUiState, actions: MapActions, modifier: Modifie
                 if (results.isEmpty) {
                     item(key = "empty") {
                         MapMessageBlock(
-                            icon = MapIcons.SearchLarge,
                             illustration = R.drawable.mascot_empty,
                             title = stringResource(R.string.map_empty_title),
                             body = stringResource(R.string.map_empty_body, state.query.trim()),
