@@ -21,12 +21,15 @@ internal fun CalendarPageQuery.Calendar.toEvents(): List<Event> = categories.fla
     }
 }
 
-/** 제목 · 설명을 앱 언어로 옮긴 사본. */
+/** 제목 · 설명 · 분류 이름을 앱 언어로 옮긴 사본 (iOS Calendar.transformTranslated와 같음). */
 internal suspend fun List<Event>.translatedForAppLocale(): List<Event> = withContext(Dispatchers.Default) {
+    // 분류 이름은 일정마다 반복되므로 한 번씩만 옮긴다.
+    val categories = map { it.category }.distinct().associateWith { DynamicTextTranslator.translateForCurrentAppLocale(it) }
     map {
         it.copy(
             title = DynamicTextTranslator.translateForCurrentAppLocale(it.title),
             description = DynamicTextTranslator.translateForCurrentAppLocale(it.description),
+            category = categories[it.category] ?: it.category,
         )
     }
 }

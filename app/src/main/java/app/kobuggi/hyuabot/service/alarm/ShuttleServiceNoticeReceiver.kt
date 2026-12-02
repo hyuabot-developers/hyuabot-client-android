@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.net.toUri
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.ui.MainActivity
 
@@ -20,7 +21,8 @@ class ShuttleServiceNoticeReceiver : BroadcastReceiver() {
         val noticeId = intent.getStringExtra(EXTRA_NOTICE_ID).orEmpty()
         val title = intent.getStringExtra(EXTRA_TITLE) ?: context.getString(R.string.shuttle_service_notice_title)
         val body = intent.getStringExtra(EXTRA_BODY).orEmpty()
-        val launchIntent = Intent(context, MainActivity::class.java).apply {
+        // Open the shuttle tab like the iOS notice (hyuabot://shuttle), through the app's deep link handling.
+        val launchIntent = Intent(Intent.ACTION_VIEW, "hyuabot://shuttle".toUri(), context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
         val notification = NotificationCompat.Builder(context, context.getString(R.string.shuttle_alarm_channel_id))

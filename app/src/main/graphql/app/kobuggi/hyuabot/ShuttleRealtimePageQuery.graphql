@@ -88,6 +88,7 @@ query ShuttleRealtimePageQuery(
         log { time }
     }
     busAlternative: bus(input: $alternativeInput) {
+        minutes
         route { seq }
         stop { seq name latitude longitude }
         arrival { stops seats minutes lowFloor isRealtime time }

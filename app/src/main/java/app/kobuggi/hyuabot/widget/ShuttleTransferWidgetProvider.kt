@@ -43,6 +43,11 @@ class ShuttleTransferWidgetProvider : AppWidgetProvider() {
         }
     }
 
+    override fun onDisabled(context: Context) {
+        super.onDisabled(context)
+        WidgetRefreshAlarm.cancel(context, javaClass, ACTION_REFRESH)
+    }
+
     private fun updateWidgets(
         context: Context,
         appWidgetManager: AppWidgetManager,
@@ -55,6 +60,11 @@ class ShuttleTransferWidgetProvider : AppWidgetProvider() {
                 val data = loadData(appContext)
                 appWidgetIds.forEach {
                     appWidgetManager.updateAppWidget(it, buildWidget(appContext, data))
+                }
+                // updatePeriodMillis cannot go below 30 minutes: redraw right after the next shown departure.
+                val now = CampusTime.now()
+                ShuttleWidgetSupport.nextRefreshAt(data.groups, now.toLocalDateTime())?.let { next ->
+                    WidgetRefreshAlarm.schedule(appContext, this@ShuttleTransferWidgetProvider.javaClass, ACTION_REFRESH, next.atZone(now.zone).toInstant().toEpochMilli())
                 }
             } finally {
                 pendingResult.finish()
@@ -83,12 +93,12 @@ class ShuttleTransferWidgetProvider : AppWidgetProvider() {
             val nearest = stops.minByOrNull { ShuttleWidgetSupport.distanceTo(it, location) }
                 ?: return TransferWidgetData(ShuttleError.NO_DATA, null, null, emptyList(), emptyList())
 
-            var groups = ShuttleWidgetSupport.makeGroups(ctx, nearest.timetable)
+            var groups = ShuttleWidgetSupport.makeGroups(ctx, nearest.name, nearest.timetable, now)
             var stopName = ShuttleWidgetSupport.stopDisplayName(ctx, nearest.name)
             if (nearest.name == "shuttlecock_o" || nearest.name == "shuttlecock_i") {
                 val companion = if (nearest.name == "shuttlecock_o") "shuttlecock_i" else "shuttlecock_o"
                 stops.firstOrNull { it.name == companion }?.let {
-                    groups = groups + ShuttleWidgetSupport.makeGroups(ctx, it.timetable)
+                    groups = groups + ShuttleWidgetSupport.makeGroups(ctx, it.name, it.timetable, now)
                 }
                 stopName = ctx.getString(R.string.shuttle_tab_shuttlecock_out)
             }
@@ -180,13 +190,9 @@ class ShuttleTransferWidgetProvider : AppWidgetProvider() {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             )
         )
-        val refreshIntent = Intent(context, javaClass).apply { action = ACTION_REFRESH }
         views.setOnClickPendingIntent(
             R.id.widget_transfer_refresh,
-            PendingIntent.getBroadcast(
-                context, 0, refreshIntent,
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            )
+            WidgetRefreshAlarm.pendingIntent(context, javaClass, ACTION_REFRESH),
         )
         return views
     }

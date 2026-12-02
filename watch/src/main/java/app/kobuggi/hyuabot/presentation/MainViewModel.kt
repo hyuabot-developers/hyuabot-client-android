@@ -16,6 +16,7 @@ import io.reactivex.rxjava3.core.Observable
 import io.reactivex.rxjava3.disposables.CompositeDisposable
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 
 
@@ -36,7 +37,7 @@ class MainViewModel(private val apolloClient: ApolloClient, private val stopID: 
     val isLoading: LiveData<Boolean> get() = _isLoading
 
     private fun fetchData() {
-        val now = LocalDateTime.now()
+        val now = LocalDateTime.now(ZoneId.of("Asia/Seoul"))
         viewModelScope.launch {
             try {
                 val response = apolloClient.query(ShuttleRealtimePageQuery(
@@ -50,61 +51,31 @@ class MainViewModel(private val apolloClient: ApolloClient, private val stopID: 
                     },
                     after = Optional.present(now.toLocalTime())
                 )).fetchPolicy(FetchPolicy.NetworkOnly).execute()
-                response.data?.shuttle?.stops.let { stops ->
-                    if (stops == null) return@let
+                response.data?.shuttle?.stops?.let { stops ->
+                    // The server can omit a stop or a destination bucket (e.g. after the last bus), so look
+                    // them up leniently and clear the slot instead of throwing and skipping the whole update.
+                    fun next(stopName: String, destination: String) = entries(stops, stopName, destination).firstOrNull()
                     when (stopID) {
-                    "dormitory" -> {
-                        val stop = stops.first { it.name == "dormitory_o" }
-                        stop.timetable.destination.let { timetableByDestination ->
-                            _firstItem.value =
-                                timetableByDestination.first { it.destination == "STATION" }.entries.firstOrNull()
-                            _secondItem.value =
-                                timetableByDestination.first { it.destination == "TERMINAL" }.entries.firstOrNull()
-                            _thirdItem.value =
-                                timetableByDestination.first { it.destination == "JUNGANG" }.entries.firstOrNull()
+                        "dormitory" -> {
+                            _firstItem.value = next("dormitory_o", "STATION")
+                            _secondItem.value = next("dormitory_o", "TERMINAL")
+                            _thirdItem.value = next("dormitory_o", "JUNGANG")
+                            _fourthItem.value = null
                         }
-                        _fourthItem.value = null
-                    }
-                    "shuttlecock" -> {
-                        val stop1 = stops.first { it.name == "shuttlecock_o" }
-                        val stop2 = stops.first { it.name == "shuttlecock_i" }
-                        stop1.timetable.destination.let { timetableByDestination ->
-                            _firstItem.value =
-                                timetableByDestination.first { it.destination == "STATION" }.entries.firstOrNull()
-                            _secondItem.value =
-                                timetableByDestination.first { it.destination == "TERMINAL" }.entries.firstOrNull()
-                            _thirdItem.value =
-                                timetableByDestination.first { it.destination == "JUNGANG" }.entries.firstOrNull()
+                        "shuttlecock" -> {
+                            _firstItem.value = next("shuttlecock_o", "STATION")
+                            _secondItem.value = next("shuttlecock_o", "TERMINAL")
+                            _thirdItem.value = next("shuttlecock_o", "JUNGANG")
+                            _fourthItem.value = next("shuttlecock_i", "CAMPUS")
                         }
-                        stop2.timetable.destination.let { timetableByDestination ->
-                            _fourthItem.value =
-                                timetableByDestination.first { it.destination == "CAMPUS" }.entries.firstOrNull()
+                        "station" -> {
+                            _firstItem.value = next("station", "CAMPUS")
+                            _secondItem.value = next("station", "TERMINAL")
+                            _thirdItem.value = next("station", "JUNGANG")
+                            _fourthItem.value = null
                         }
-                    }
-                    "station" -> {
-                        val stop = stops.first { it.name == "station" }
-                        stop.timetable.destination.let { timetableByDestination ->
-                            _firstItem.value =
-                                timetableByDestination.first { it.destination == "CAMPUS" }.entries.firstOrNull()
-                            _secondItem.value =
-                                timetableByDestination.first { it.destination == "TERMINAL" }.entries.firstOrNull()
-                            _thirdItem.value =
-                                timetableByDestination.first { it.destination == "JUNGANG" }.entries.firstOrNull()
-                        }
-                        _fourthItem.value = null
-                    }
-                    "terminal" -> {
-                        val stop = stops.first { it.name == "terminal" }
-                        stop.timetable.destination.let { timetableByDestination ->
-                            _result.value = timetableByDestination.first { it.destination == "CAMPUS" }.entries
-                        }
-                    }
-                    "jungang" -> {
-                        val stop = stops.first { it.name == "jungang_stn" }
-                        stop.timetable.destination.let { timetableByDestination ->
-                            _result.value = timetableByDestination.first { it.destination == "CAMPUS" }.entries
-                        }
-                    }
+                        "terminal" -> _result.value = entries(stops, "terminal", "CAMPUS")
+                        "jungang" -> _result.value = entries(stops, "jungang_stn", "CAMPUS")
                     }
                 }
             } catch (error: Exception) {
@@ -114,6 +85,17 @@ class MainViewModel(private val apolloClient: ApolloClient, private val stopID: 
             }
         }
     }
+
+    private fun entries(
+        stops: List<ShuttleRealtimePageQuery.Stop>,
+        stopName: String,
+        destination: String,
+    ): List<ShuttleRealtimePageQuery.Entry> =
+        stops.firstOrNull { it.name == stopName }
+            ?.timetable?.destination
+            ?.firstOrNull { it.destination == destination }
+            ?.entries
+            .orEmpty()
 
     fun start() {
         _disposable.add(

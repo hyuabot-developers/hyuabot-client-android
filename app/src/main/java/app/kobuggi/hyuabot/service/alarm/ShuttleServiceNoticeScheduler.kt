@@ -15,6 +15,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -64,19 +66,34 @@ class ShuttleServiceNoticeScheduler @Inject constructor(
 
         val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
         prefs.getStringSet(KEY_NOTICE_IDS, emptySet()).orEmpty().forEach(::cancel)
-        notices.forEach(::schedule)
-        prefs.edit().putStringSet(KEY_NOTICE_IDS, notices.map { it.id }.toSet()).apply()
+        val stored = notices.map { StoredNotice(it.id, it.date.toString(), it.bodyText()) }
+        stored.forEach(::schedule)
+        // Alarms do not survive a reboot, so keep what was scheduled for ShuttleServiceNoticeBootReceiver.
+        prefs.edit()
+            .putStringSet(KEY_NOTICE_IDS, notices.map { it.id }.toSet())
+            .putString(KEY_NOTICES, encode(stored))
+            .apply()
         lastSyncedDate = today
         lastSyncedAtMillis = System.currentTimeMillis()
     }
 
-    private fun schedule(notice: ShuttleServiceNoticeQuery.ServiceNotice) {
-        val triggerAt = triggerTime(notice.date) ?: return
+    /**
+     * Re-registers the alarms of the last successful sync, without the network. Alarms are cleared on reboot and,
+     * on some devices, on app update; notices whose reminder time already passed are skipped.
+     */
+    suspend fun rescheduleStored() = syncMutex.withLock {
+        val prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+        decode(prefs.getString(KEY_NOTICES, null)).forEach(::schedule)
+    }
+
+    private fun schedule(notice: StoredNotice) {
+        val date = runCatching { LocalDate.parse(notice.date) }.getOrNull() ?: return
+        val triggerAt = triggerTime(date, ZonedDateTime.now(SERVICE_ZONE)) ?: return
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val intent = Intent(context, ShuttleServiceNoticeReceiver::class.java).apply {
             putExtra(ShuttleServiceNoticeReceiver.EXTRA_NOTICE_ID, notice.id)
             putExtra(ShuttleServiceNoticeReceiver.EXTRA_TITLE, context.getString(R.string.shuttle_service_notice_title))
-            putExtra(ShuttleServiceNoticeReceiver.EXTRA_BODY, notice.bodyText())
+            putExtra(ShuttleServiceNoticeReceiver.EXTRA_BODY, notice.body)
         }
         val pendingIntent = pendingIntent(notice.id, intent)
         val triggerAtMillis = triggerAt.toInstant().toEpochMilli()
@@ -101,17 +118,6 @@ class ShuttleServiceNoticeScheduler @Inject constructor(
         intent,
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
-
-    private fun triggerTime(date: LocalDate): ZonedDateTime? {
-        val now = ZonedDateTime.now(SERVICE_ZONE)
-        val preferred = date.minusDays(1).atTime(LocalTime.of(9, 0)).atZone(SERVICE_ZONE)
-        val fallback = date.atTime(LocalTime.of(8, 0)).atZone(SERVICE_ZONE)
-        return when {
-            preferred.isAfter(now) -> preferred
-            fallback.isAfter(now) -> fallback
-            else -> null
-        }
-    }
 
     private fun ShuttleServiceNoticeQuery.ServiceNotice.bodyText(): String {
         val dateText = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(date)
@@ -140,8 +146,29 @@ class ShuttleServiceNoticeScheduler @Inject constructor(
         else -> type
     }
 
+    /** What is needed to schedule one notice alarm again after a reboot. */
+    @Serializable
+    internal data class StoredNotice(val id: String, val date: String, val body: String)
+
     companion object {
         private val SERVICE_ZONE: ZoneId = ZoneId.of("Asia/Seoul")
+        private const val KEY_NOTICES = "notices"
+
+        /** 09:00 the day before the notice date, or 08:00 on the day when that already passed; null when both passed. */
+        internal fun triggerTime(date: LocalDate, now: ZonedDateTime): ZonedDateTime? {
+            val preferred = date.minusDays(1).atTime(LocalTime.of(9, 0)).atZone(SERVICE_ZONE)
+            val fallback = date.atTime(LocalTime.of(8, 0)).atZone(SERVICE_ZONE)
+            return when {
+                preferred.isAfter(now) -> preferred
+                fallback.isAfter(now) -> fallback
+                else -> null
+            }
+        }
+
+        internal fun encode(notices: List<StoredNotice>): String = Json.encodeToString(notices)
+
+        internal fun decode(json: String?): List<StoredNotice> =
+            json?.let { runCatching { Json.decodeFromString<List<StoredNotice>>(it) }.getOrNull() }.orEmpty()
         private const val LOOKAHEAD_DAYS = 30L
         private const val SYNC_MIN_INTERVAL_MILLIS = 30 * 60 * 1000L
         private const val PREF_NAME = "shuttle_service_notice"

@@ -159,8 +159,8 @@ internal data class ShuttleAltRow(
     val busLongitude: Double,
     val arrivals: List<ShuttleAltArrival>,
 ) : Serializable {
-    /** 행에 'n분'으로 보이는 가장 빠른 도착. 없으면 '도착 정보 없음'. */
-    val next: ShuttleAltArrival? get() = arrivals.firstOrNull { it.minutes != null }
+    /** 행에 'n분'으로 보이는 가장 빠른 도착(실시간 · 시간표 중 먼저 오는 쪽). 없으면 '도착 정보 없음'. */
+    val next: ShuttleAltArrival? get() = arrivals.filter { it.minutes != null }.minByOrNull { it.minutes!! }
 }
 
 // ───────────────────────── 화면 모델 ─────────────────────────

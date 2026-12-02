@@ -55,6 +55,11 @@ class CafeteriaWidgetProvider : AppWidgetProvider() {
         }
     }
 
+    override fun onDisabled(context: Context) {
+        super.onDisabled(context)
+        WidgetRefreshAlarm.cancel(context, CafeteriaWidgetProvider::class.java, ACTION_REFRESH_CAFETERIA)
+    }
+
     private fun updateWidgets(
         context: Context,
         appWidgetManager: AppWidgetManager,
@@ -67,10 +72,17 @@ class CafeteriaWidgetProvider : AppWidgetProvider() {
                     val appContext = context.applicationContext
                     val textContext = localizedContext(appContext)
                     val now = CampusTime.now()
-                    val meal = WidgetMeal.current(now.toLocalTime())
-                    val items = loadItems(appContext, textContext, meal, now.toLocalDate())
+                    val selection = WidgetMeal.selection(now)
+                    // Redraw when the shown meal changes (10:00, 15:00, 20:00, 00:00) instead of up to 30 minutes later.
+                    WidgetRefreshAlarm.schedule(
+                        appContext,
+                        CafeteriaWidgetProvider::class.java,
+                        ACTION_REFRESH_CAFETERIA,
+                        WidgetMeal.nextBoundary(now).toInstant().toEpochMilli(),
+                    )
+                    val items = loadItems(appContext, textContext, selection.meal, selection.date)
                     appWidgetIds.forEach {
-                        appWidgetManager.updateAppWidget(it, buildWidget(appContext, meal, now, items))
+                        appWidgetManager.updateAppWidget(it, buildWidget(appContext, selection, now, items))
                     }
                 }
             } catch (_: TimeoutCancellationException) {
@@ -82,14 +94,20 @@ class CafeteriaWidgetProvider : AppWidgetProvider() {
 
     private fun buildWidget(
         context: Context,
-        meal: WidgetMeal,
+        selection: WidgetMealSelection,
         now: ZonedDateTime,
         items: List<CafeteriaWidgetItem>,
     ): RemoteViews {
+        val meal = selection.meal
         val textContext = localizedContext(context)
         val views = RemoteViews(context.packageName, R.layout.widget_cafeteria)
         views.setImageViewResource(R.id.widget_meal_icon, meal.iconRes)
-        views.setTextViewText(R.id.widget_meal_title, textContext.getString(meal.titleRes))
+        val title = if (selection.isNextDay) {
+            textContext.getString(R.string.home_meal_tomorrow_format, textContext.getString(R.string.cafeteria_tab_breakfast))
+        } else {
+            textContext.getString(meal.titleRes)
+        }
+        views.setTextViewText(R.id.widget_meal_title, title)
         views.setTextViewText(
             R.id.widget_date,
             now.format(DateTimeFormatter.ofPattern("M/d HH:mm"))
@@ -130,17 +148,9 @@ class CafeteriaWidgetProvider : AppWidgetProvider() {
             openAppIntent
         )
 
-        val refreshIntent = Intent(context, CafeteriaWidgetProvider::class.java).apply {
-            action = ACTION_REFRESH_CAFETERIA
-        }
         views.setOnClickPendingIntent(
             R.id.widget_refresh,
-            PendingIntent.getBroadcast(
-                context,
-                0,
-                refreshIntent,
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            )
+            WidgetRefreshAlarm.pendingIntent(context, CafeteriaWidgetProvider::class.java, ACTION_REFRESH_CAFETERIA),
         )
         return views
     }

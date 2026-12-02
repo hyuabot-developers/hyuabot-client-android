@@ -44,6 +44,11 @@ abstract class ShuttleWidgetProvider : AppWidgetProvider() {
         }
     }
 
+    override fun onDisabled(context: Context) {
+        super.onDisabled(context)
+        WidgetRefreshAlarm.cancel(context, javaClass, ACTION_REFRESH)
+    }
+
     private fun updateWidgets(
         context: Context,
         appWidgetManager: AppWidgetManager,
@@ -59,6 +64,10 @@ abstract class ShuttleWidgetProvider : AppWidgetProvider() {
                     val now = ZonedDateTime.now(ZoneId.of("Asia/Seoul"))
                     appWidgetIds.forEach {
                         appWidgetManager.updateAppWidget(it, buildWidget(appContext, now, data))
+                    }
+                    // updatePeriodMillis cannot go below 30 minutes: redraw right after the next shown departure.
+                    ShuttleWidgetSupport.nextRefreshAt(data.groups, now.toLocalDateTime())?.let { next ->
+                        WidgetRefreshAlarm.schedule(appContext, this@ShuttleWidgetProvider.javaClass, ACTION_REFRESH, next.atZone(now.zone).toInstant().toEpochMilli())
                     }
                 }
             } catch (_: TimeoutCancellationException) {
@@ -196,15 +205,7 @@ abstract class ShuttleWidgetProvider : AppWidgetProvider() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-    private fun refreshIntent(context: Context): PendingIntent {
-        val intent = Intent(context, javaClass).apply { action = ACTION_REFRESH }
-        return PendingIntent.getBroadcast(
-            context,
-            0,
-            intent,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
-    }
+    private fun refreshIntent(context: Context): PendingIntent = WidgetRefreshAlarm.pendingIntent(context, javaClass, ACTION_REFRESH)
 
     private suspend fun loadData(context: Context, textContext: Context): ShuttleWidgetData {
         if (!ShuttleWidgetSupport.hasLocationPermission(context)) {
@@ -226,12 +227,12 @@ abstract class ShuttleWidgetProvider : AppWidgetProvider() {
             val nearest = stops.minByOrNull { ShuttleWidgetSupport.distanceTo(it, location) }
                 ?: return ShuttleWidgetData(ShuttleError.NO_DATA, null, null, emptyList())
 
-            var groups = ShuttleWidgetSupport.makeGroups(textContext, nearest.timetable)
+            var groups = ShuttleWidgetSupport.makeGroups(textContext, nearest.name, nearest.timetable, now)
             var stopName = ShuttleWidgetSupport.stopDisplayName(textContext, nearest.name)
             if (nearest.name == "shuttlecock_o" || nearest.name == "shuttlecock_i") {
                 val companion = if (nearest.name == "shuttlecock_o") "shuttlecock_i" else "shuttlecock_o"
                 stops.firstOrNull { it.name == companion }?.let {
-                    groups = groups + ShuttleWidgetSupport.makeGroups(textContext, it.timetable)
+                    groups = groups + ShuttleWidgetSupport.makeGroups(textContext, it.name, it.timetable, now)
                 }
                 stopName = textContext.getString(R.string.shuttle_tab_shuttlecock_out)
             }
