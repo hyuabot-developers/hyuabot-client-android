@@ -118,7 +118,11 @@ class GetNextShuttleUseCaseTest {
         __typename = "ShuttleDestination",
         destination = code,
         entries = hours.map {
-            ShuttleWidgetQuery.Entry(__typename = "ShuttleTimetableEntry", time = LocalTime.of(it, 0))
+            ShuttleWidgetQuery.Entry(
+                __typename = "ShuttleTimetableEntry",
+                route = ShuttleWidgetQuery.Route(__typename = "ShuttleRoute", tag = "DH", name = "DHD"),
+                time = LocalTime.of(it, 0),
+            )
         },
     )
 
