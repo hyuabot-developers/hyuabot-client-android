@@ -344,6 +344,48 @@ class ShuttleDisplayLogicTest {
     }
 
     @Test
+    fun altArrivalKeepsServerMinutesAndDrawsTheClockFromThem() {
+        val now = LocalDateTime.of(2026, 3, 3, 14, 0)
+        assertEquals(
+            ShuttleAltArrival(7, 4, true, null),
+            ShuttleDisplayLogic.altArrival(7, 4, true, LocalTime.of(13, 50), travelMinutes = 12, now = now),
+        )
+    }
+
+    @Test
+    fun altArrivalAddsTravelMinutesToTheOriginDepartureWhenThereAreNoMinutes() {
+        val now = LocalDateTime.of(2026, 3, 3, 14, 0)
+        // 13:55 from the origin + 12 minutes = 14:07 at this stop, 7 minutes from now.
+        assertEquals(
+            ShuttleAltArrival(7, null, false, LocalTime.of(14, 7)),
+            ShuttleDisplayLogic.altArrival(null, null, false, LocalTime.of(13, 55), travelMinutes = 12, now = now),
+        )
+        // Arriving exactly now is still shown.
+        assertEquals(
+            ShuttleAltArrival(0, null, false, LocalTime.of(14, 0)),
+            ShuttleDisplayLogic.altArrival(null, null, false, LocalTime.of(13, 48), travelMinutes = 12, now = now),
+        )
+    }
+
+    @Test
+    fun altArrivalDropsArrivalsThatAlreadyPassedOrHaveNoTime() {
+        val now = LocalDateTime.of(2026, 3, 3, 14, 0)
+        assertNull(ShuttleDisplayLogic.altArrival(null, null, false, LocalTime.of(13, 40), travelMinutes = 12, now = now))
+        assertNull(ShuttleDisplayLogic.altArrival(null, null, false, null, travelMinutes = 12, now = now))
+    }
+
+    @Test
+    fun altRowNextIsTheEarliestArrivalNotTheFirstRealtimeOne() {
+        val row = ShuttleAltRow(
+            ShuttleAltSlot.Dormitory80, "80A", ShuttleAltTone.Trunk, ShuttleAltLabel.TechnoPark,
+            "한양대컨벤션센터", 37.0, 126.0,
+            listOf(ShuttleAltArrival(18, 9, true, null), ShuttleAltArrival(5, null, false, LocalTime.of(14, 5))),
+        )
+        assertEquals(5, row.next?.minutes)
+        assertNull(row.copy(arrivals = listOf(ShuttleAltArrival(null, null, false, null))).next)
+    }
+
+    @Test
     fun presenceLevelFollowsRemainingSeatsAgainstFortyFive() {
         assertEquals(ShuttlePresenceLevel.Relaxed, ShuttlePresence(19).level)
         assertEquals(ShuttlePresenceLevel.Normal, ShuttlePresence(20).level)

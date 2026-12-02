@@ -47,6 +47,26 @@ internal object ShuttleDisplayLogic {
     /** 남은 분: 초 단위 차이를 분으로 내림, 0 미만이면 0(iOS rowTimes). */
     fun remainingMinutes(tripSeconds: Int, nowSeconds: Int): Int = ((tripSeconds - nowSeconds) / 60).coerceAtLeast(0)
 
+    /**
+     * 다른 교통편 도착 한 건(iOS ShuttleRealtimeVC.buildBusAlternatives). 서버가 남은 분을 주면 그대로 쓰고, 없으면
+     * 기점 출발 시각 [departure]에 기점 → 이 정류장 [travelMinutes]를 더한 도착 시각으로 남은 분을 구한다.
+     * 도착 시각이 이미 지났거나 시각 정보가 없으면 null(행에서 뺀다).
+     */
+    fun altArrival(
+        minutes: Int?,
+        stopsBefore: Int?,
+        isRealtime: Boolean,
+        departure: LocalTime?,
+        travelMinutes: Int,
+        now: LocalDateTime,
+    ): ShuttleAltArrival? {
+        // 남은 분이 있으면 도착 시각은 화면이 지금 + 남은 분으로 그린다(기점 출발 시각을 도착으로 보이지 않게).
+        if (minutes != null) return ShuttleAltArrival(minutes, stopsBefore, isRealtime, null)
+        val arrival = departure?.let { now.toLocalDate().atTime(it).plusMinutes(travelMinutes.toLong()) } ?: return null
+        if (arrival.isBefore(now)) return null
+        return ShuttleAltArrival(Duration.between(now, arrival).toMinutes().toInt(), stopsBefore, isRealtime, arrival.toLocalTime())
+    }
+
     /** 지난 편을 빼고 운행일 시각 순으로 정렬한다(iOS와 달리 04:00 규칙을 적용). */
     fun upcoming(trips: List<ShuttleTrip>, nowSeconds: Int): List<ShuttleTrip> =
         trips.filter { serviceSeconds(it.time) >= nowSeconds }.sortedBy { serviceSeconds(it.time) }

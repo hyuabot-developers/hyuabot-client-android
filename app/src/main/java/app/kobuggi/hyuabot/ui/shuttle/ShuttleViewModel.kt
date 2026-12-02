@@ -480,7 +480,7 @@ internal class ShuttleViewModel @Inject constructor(
         }.toMap()
         return ShuttleFeed(
             stops = stops,
-            alts = buildAlts(data.busAlternative),
+            alts = buildAlts(data.busAlternative, CampusTime.now().toLocalDateTime()),
             halted = data.shuttle.holiday?.type == ShuttleDisplayLogic.HOLIDAY_HALT,
             // 공지는 폴링마다 오지만 같은 내용이면 같은 값(data class)이라 화면이 다시 그려지지 않는다.
             notices = data.notices.flatMap { it.notices }.map { ShuttleNotice(it.title, it.url) },
@@ -490,7 +490,7 @@ internal class ShuttleViewModel @Inject constructor(
     }
 
     /** (노선 seq, 정류장 seq) 짝으로 다른 교통편 자리를 채운다. 한대앞 → 캠퍼스 자리는 4-1, 10-1 순으로 두 줄이다(iOS station_dormitory). */
-    private fun buildAlts(items: List<ShuttleRealtimePageQuery.BusAlternative>): Map<ShuttleAltSlot, List<ShuttleAltRow>> {
+    private fun buildAlts(items: List<ShuttleRealtimePageQuery.BusAlternative>, now: LocalDateTime): Map<ShuttleAltSlot, List<ShuttleAltRow>> {
         fun find(route: Int, stop: Int) = items.firstOrNull { it.route.seq == route && it.stop.seq == stop }
 
         fun row(
@@ -502,7 +502,11 @@ internal class ShuttleViewModel @Inject constructor(
         ) = item?.let {
             ShuttleAltRow(
                 slot, badge, tone, label, it.stop.name, it.stop.latitude, it.stop.longitude,
-                it.arrival.map { arrival -> ShuttleAltArrival(arrival.minutes, arrival.stops, arrival.isRealtime, arrival.time) },
+                it.arrival
+                    .mapNotNull { arrival ->
+                        ShuttleDisplayLogic.altArrival(arrival.minutes, arrival.stops, arrival.isRealtime, arrival.time, it.minutes, now)
+                    }
+                    .sortedBy { arrival -> arrival.minutes },
             )
         }
 
@@ -513,9 +517,9 @@ internal class ShuttleViewModel @Inject constructor(
             first: Pair<String, ShuttleRealtimePageQuery.BusAlternative?>,
             second: Pair<String, ShuttleRealtimePageQuery.BusAlternative?>,
         ): ShuttleAltRow? {
-            val candidates = listOf(first, second).filter { it.second != null }
-            val pick = candidates.minWithOrNull(compareBy({ c -> c.second!!.arrival.firstOrNull()?.minutes == null }, { c -> c.second!!.arrival.firstOrNull()?.minutes ?: Int.MAX_VALUE }))
-            return pick?.let { row(slot, it.first, ShuttleAltTone.Trunk, label, it.second) }
+            // 시간표 도착도 남은 분을 구한 뒤 비교한다(실시간 분만 보면 시간표뿐인 노선이 늘 밀린다).
+            val rows = listOf(first, second).mapNotNull { (badge, item) -> row(slot, badge, ShuttleAltTone.Trunk, label, item) }
+            return rows.minWithOrNull(compareBy({ it.next == null }, { it.next?.minutes ?: Int.MAX_VALUE }))
         }
 
         return listOfNotNull(
