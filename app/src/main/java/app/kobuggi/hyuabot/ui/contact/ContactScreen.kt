@@ -648,7 +648,6 @@ private fun ContactEmpty(state: ContactUiState, onReset: () -> Unit) {
         state.department?.takeIf { it != ContactDirectory.OTHER } ?: stringResource(R.string.contact_department_other)
     }
     MessageBlock(
-        icon = ContactIcons.SearchLarge,
         illustration = R.drawable.mascot_empty,
         title = stringResource(R.string.contact_empty_title, subject),
         body = stringResource(R.string.contact_empty_description),

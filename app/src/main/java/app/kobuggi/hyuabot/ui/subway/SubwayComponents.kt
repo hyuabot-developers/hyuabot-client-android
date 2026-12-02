@@ -45,7 +45,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kobuggi.hyuabot.R
-import app.kobuggi.hyuabot.ui.cafeteria.CafeteriaIcons
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
 import app.kobuggi.hyuabot.ui.common.compose.MessageBlock
 import app.kobuggi.hyuabot.ui.common.compose.rememberSkeletonPulse
@@ -649,7 +648,6 @@ internal fun SubwayHeroSkeleton() {
 @Composable
 internal fun SubwayErrorBlock(title: String, onRetry: () -> Unit) {
     MessageBlock(
-        icon = CafeteriaIcons.WifiOff,
         illustration = R.drawable.mascot_error,
         title = title,
         body = stringResource(R.string.subway_error_body),

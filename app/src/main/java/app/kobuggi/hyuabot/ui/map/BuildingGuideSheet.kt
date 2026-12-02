@@ -123,7 +123,6 @@ fun BuildingGuideSheet(title: String, url: String, onClose: () -> Unit) {
                 if (failed) {
                     Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         MapMessageBlock(
-                            icon = MapIcons.WifiOff,
                             illustration = R.drawable.mascot_error,
                             title = stringResource(R.string.map_guide_failed_title),
                             body = stringResource(R.string.map_guide_failed_body),

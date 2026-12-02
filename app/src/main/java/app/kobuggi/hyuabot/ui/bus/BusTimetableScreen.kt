@@ -374,7 +374,6 @@ private fun TimetableCell(row: BusTimetableRow, stopId: Int, modifier: Modifier 
 @Composable
 private fun TimetableMessage(title: String, body: String) {
     app.kobuggi.hyuabot.ui.common.compose.MessageBlock(
-        icon = BusIcons.CalendarX,
         illustration = R.drawable.mascot_empty,
         title = title,
         body = body,

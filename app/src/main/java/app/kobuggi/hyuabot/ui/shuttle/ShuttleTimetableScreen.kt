@@ -69,7 +69,6 @@ import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.service.time.CampusTime
 import app.kobuggi.hyuabot.ui.bus.BusErrorBlock
 import app.kobuggi.hyuabot.ui.bus.BusFoldButton
-import app.kobuggi.hyuabot.ui.bus.BusIcons
 import app.kobuggi.hyuabot.ui.bus.BusSegmentedRow
 import app.kobuggi.hyuabot.ui.bus.clock
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
@@ -491,7 +490,6 @@ private fun ShuttleTimetableCellView(cell: ShuttleTimetableCell, onClick: () -> 
 @Composable
 private fun TimetableMessage(title: String, body: String, action: String, onAction: () -> Unit) {
     MessageBlock(
-        icon = BusIcons.CalendarX,
         illustration = R.drawable.mascot_empty,
         title = title,
         body = body,

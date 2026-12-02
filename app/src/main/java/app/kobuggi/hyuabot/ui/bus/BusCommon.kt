@@ -64,7 +64,6 @@ import app.kobuggi.hyuabot.ui.common.compose.hyuabotSegmentTrack
 import app.kobuggi.hyuabot.ui.common.compose.hyuabotSegmentedButtonColors
 import app.kobuggi.hyuabot.ui.common.compose.rememberSkeletonPulse
 import app.kobuggi.hyuabot.ui.common.compose.skeletonPulse
-import app.kobuggi.hyuabot.ui.cafeteria.CafeteriaIcons
 
 // ───────────────────────── 노선 배지 ─────────────────────────
 
@@ -234,7 +233,6 @@ internal fun BusSkeletonRow(index: Int) {
 @Composable
 internal fun BusErrorBlock(title: String, body: String?, retryLabel: String, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     MessageBlock(
-        icon = CafeteriaIcons.WifiOff,
         illustration = R.drawable.mascot_error,
         title = title,
         body = body,

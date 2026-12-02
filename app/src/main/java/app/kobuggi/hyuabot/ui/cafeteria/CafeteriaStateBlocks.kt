@@ -55,7 +55,6 @@ internal fun CafeteriaEmptyBlock(
     }
     Box(modifier, contentAlignment = Alignment.Center) {
         MessageBlock(
-            icon = CafeteriaIcons.ForkKnife,
             illustration = R.drawable.mascot_empty,
             title = title,
             body = body,
@@ -76,7 +75,6 @@ internal fun CafeteriaEmptyBlock(
 @Composable
 internal fun CafeteriaFailedBlock(onRetry: () -> Unit) {
     MessageBlock(
-        icon = CafeteriaIcons.WifiOff,
         illustration = R.drawable.mascot_error,
         title = stringResource(R.string.cafeteria_error_title),
         body = stringResource(R.string.cafeteria_error_body),

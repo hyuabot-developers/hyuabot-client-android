@@ -271,7 +271,7 @@ internal fun MapSearchSkeleton() {
 /** 결과 없음 · 검색 실패 · 안내 실패: 아이콘 48 · 16 · 제목 17/22 B · 8 · 본문 15/20 · 24 · 외곽선 버튼 40. */
 @Composable
 internal fun MapMessageBlock(
-    icon: ImageVector,
+    @DrawableRes illustration: Int,
     title: String,
     body: String,
     actionLabel: String,
@@ -280,10 +280,8 @@ internal fun MapMessageBlock(
     horizontalPadding: Dp = 32.dp,
     topPadding: Dp = 40.dp,
     bottomPadding: Dp = 0.dp,
-    @DrawableRes illustration: Int? = null,
 ) {
     MessageBlock(
-        icon = icon,
         illustration = illustration,
         title = title,
         body = body,
