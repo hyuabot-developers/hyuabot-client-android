@@ -29,6 +29,8 @@ interface UserPreferencesRepositoryImpl {
     suspend fun getHomeSubwayTransferDestination(): Flow<String>
     suspend fun setShuttleAlternativeDisplayMode(mode: String)
     suspend fun getShuttleAlternativeDisplayMode(): Flow<String>
+    suspend fun toggleShuttleFavorite(key: String)
+    suspend fun getShuttleFavorites(): Flow<Set<String>>
     suspend fun setShowBusSecondaryEta(show: Boolean)
     suspend fun getShowBusSecondaryEta(): Flow<Boolean>
     suspend fun setBusSeoulTargetStop(destination: String)

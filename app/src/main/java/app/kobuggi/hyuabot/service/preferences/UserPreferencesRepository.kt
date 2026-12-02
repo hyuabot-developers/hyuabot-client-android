@@ -416,6 +416,28 @@ class UserPreferencesRepository @Inject constructor(private val userDataStorePre
         }
     }
 
+    /** 셔틀 실시간 즐겨찾기(정류장|방면 키)를 켜거나 끈다. 읽기와 쓰기를 한 번의 edit에서 해 연속 탭에도 값이 섞이지 않는다. */
+    override suspend fun toggleShuttleFavorite(key: String) {
+        Result.runCatching {
+            userDataStorePreferences.edit { preferences ->
+                val current: Set<String> = preferences[SHUTTLE_FAVORITES_KEY] ?: emptySet()
+                preferences[SHUTTLE_FAVORITES_KEY] = if (key in current) current - key else current + key
+            }
+        }
+    }
+
+    override suspend fun getShuttleFavorites(): Flow<Set<String>> {
+        return userDataStorePreferences.data
+            .catch {
+                if (it is IOException) {
+                    emit(emptyPreferences())
+                } else {
+                    throw it
+                }
+            }
+            .map { it[SHUTTLE_FAVORITES_KEY] ?: emptySet() }
+    }
+
     override suspend fun getShuttleAlternativeDisplayMode(): Flow<String> {
         return userDataStorePreferences.data
             .catch {
@@ -657,6 +679,7 @@ class UserPreferencesRepository @Inject constructor(private val userDataStorePre
         private val HOME_SHOW_SUBWAY_TRANSFER_KEY = booleanPreferencesKey("home_show_subway_transfer")
         private val HOME_SUBWAY_TRANSFER_DESTINATION_KEY = stringPreferencesKey("home_subway_transfer_destination")
         private val SHUTTLE_ALTERNATIVE_DISPLAY_MODE_KEY = stringPreferencesKey("shuttle_alternative_display_mode")
+        private val SHUTTLE_FAVORITES_KEY = stringSetPreferencesKey("shuttle_favorites")
         private val BUS_SHOW_SECONDARY_ETA_KEY = booleanPreferencesKey("bus_show_secondary_eta")
         private val BUS_SEOUL_TARGET_STOP_KEY = stringPreferencesKey("bus_seoul_target_stop")
         private val BUS_SEOUL_FIRST_STOP_KEY = intPreferencesKey("bus_seoul_first_stop")

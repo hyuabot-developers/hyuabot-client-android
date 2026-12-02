@@ -105,6 +105,8 @@ fun ShuttleRealtimeDestination(
     val liveSettings by viewModel.settings.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     val focusDirection by viewModel.focusDirection.collectAsStateWithLifecycle()
+    val favorites by viewModel.favorites.collectAsStateWithLifecycle()
+    val favoritesMode by viewModel.favoritesMode.collectAsStateWithLifecycle()
     var sheet by rememberSaveable(stateSaver = ShuttleStateSavers.OpenSheetSaver) { mutableStateOf<OpenSheet?>(fixtureData?.sheet) }
     val anchors = rememberCoachmarkAnchors(1)
     val toastText = stringResource(R.string.shuttle_realtime_toast)
@@ -181,6 +183,8 @@ fun ShuttleRealtimeDestination(
             },
             onFocusConsumed = viewModel::consumeFocus,
             onChipBounds = { anchors.place(0, it) },
+            onSelectFavorites = { if (fixtureName == null) viewModel.selectFavorites() },
+            onToggleFavorite = { shuttleStop, direction -> if (fixtureName == null) viewModel.toggleFavorite(shuttleStop, direction) },
         )
     }
     val settings = fixtureData?.settings ?: liveSettings
@@ -196,6 +200,8 @@ fun ShuttleRealtimeDestination(
             focusDirection = if (fixtureData == null) focusDirection else null,
             initialExpandedKey = fixtureData?.expandedKey,
             initialDiagram = fixtureData?.diagram.orEmpty(),
+            favorites = if (fixtureData == null) favorites else emptyList(),
+            favoritesMode = fixtureData == null && favoritesMode,
         )
         CoachmarkAnchorLayer(anchors)
     }

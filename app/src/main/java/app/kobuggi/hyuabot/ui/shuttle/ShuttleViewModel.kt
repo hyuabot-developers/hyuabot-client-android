@@ -1,6 +1,7 @@
 package app.kobuggi.hyuabot.ui.shuttle
 
 import android.content.Context
+import androidx.annotation.VisibleForTesting
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -46,6 +47,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+/** 화면이 보는 대상: 정류장, 또는 즐겨찾기 탭이면 [favorites](비어 있지 않음). */
+private data class ShuttleView(val stop: ShuttleStop, val favorites: List<ShuttleFavorite>?)
 
 /** 위치로 정류장을 고를 때 쓰는 정류장 좌표. */
 private data class ShuttleStopPoint(val stop: ShuttleStop, val latitude: Double, val longitude: Double)
@@ -121,6 +125,19 @@ internal class ShuttleViewModel @Inject constructor(
     /** 딥링크 `to`로 스크롤해야 할 방면. 화면이 스크롤한 뒤 [consumeFocus]로 지운다. */
     val focusDirection: StateFlow<ShuttleDirection?> = _focusDirection.asStateFlow()
 
+    private val _favorites = MutableStateFlow<List<ShuttleFavorite>>(emptyList())
+
+    /** 저장된 즐겨찾기(정류장 칩 순서). 비어 있지 않으면 정류장 칩 위에 즐겨찾기 탭이 보인다. */
+    val favorites: StateFlow<List<ShuttleFavorite>> = _favorites.asStateFlow()
+
+    private val _favoritesMode = MutableStateFlow(lastFavoritesMode == true)
+
+    /** 즐겨찾기 탭을 보고 있는가. 즐겨찾기가 하나라도 있을 때만 true다. */
+    val favoritesMode: StateFlow<Boolean> = _favoritesMode.asStateFlow()
+
+    /** 저장된 즐겨찾기를 한 번 읽었는가. 읽기 전에는 화면을 Loading으로 두고 presence도 보내지 않는다(정류장 화면이 잠깐 보였다가 바뀌지 않게). */
+    private val favoritesLoaded = MutableStateFlow(false)
+
     private val feedState = MutableStateFlow<FeedState>(FeedState.Loading)
     private val alarmRevision = MutableStateFlow(0)
     private val tick = flow {
@@ -130,11 +147,15 @@ internal class ShuttleViewModel @Inject constructor(
         }
     }
 
-    val state: StateFlow<ShuttleUiState> = combine(feedState, _selectedStop, _settings, tick, alarmRevision) { feed, stop, settings, now, _ ->
-        when (feed) {
-            FeedState.Loading -> ShuttleUiState.Loading
-            FeedState.Failed -> ShuttleUiState.Failed
-            is FeedState.Loaded -> feed.toReady(stop, settings, now)
+    private val view = combine(_selectedStop, _favoritesMode, _favorites, favoritesLoaded) { stop, favoritesMode, favorites, loaded ->
+        if (!loaded) null else ShuttleView(stop, favorites.takeIf { favoritesMode && it.isNotEmpty() })
+    }
+
+    val state: StateFlow<ShuttleUiState> = combine(feedState, view, _settings, tick, alarmRevision) { feed, view, settings, now, _ ->
+        when {
+            view == null || feed == FeedState.Loading -> ShuttleUiState.Loading
+            feed is FeedState.Loaded -> feed.toReady(view, settings, now)
+            else -> ShuttleUiState.Failed
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ShuttleUiState.Loading)
 
@@ -162,7 +183,41 @@ internal class ShuttleViewModel @Inject constructor(
                 update { copy(showAlt = ShuttleAlternativeDisplayMode.from(it) != ShuttleAlternativeDisplayMode.HIDDEN) }
             }
         }
+        viewModelScope.launch {
+            preferences.getShuttleFavorites().collect { keys -> onFavorites(ShuttleFavorite.list(keys)) }
+        }
         loadLocations()
+    }
+
+    /**
+     * 저장된 즐겨찾기가 바뀌었다. 이 프로세스에서 처음 읽을 때 즐겨찾기가 있으면 즐겨찾기 탭을 기본으로 연다
+     * (가장 가까운 정류장보다 먼저). 보고 있던 즐겨찾기를 모두 빼면 정류장 화면으로 돌아간다.
+     */
+    private fun onFavorites(list: List<ShuttleFavorite>) {
+        _favorites.value = list
+        if (lastFavoritesMode == null) setFavoritesMode(list.isNotEmpty())
+        if (list.isEmpty() && _favoritesMode.value) {
+            // 즐겨찾기 탭을 보는 동안 받아 둔 위치를 이제 적용한다(직접 고른 정류장이 없을 때).
+            setFavoritesMode(false)
+            applyFix()
+        }
+        favoritesLoaded.value = true
+    }
+
+    private fun setFavoritesMode(on: Boolean) {
+        _favoritesMode.value = on
+        lastFavoritesMode = on
+    }
+
+    /** 즐겨찾기 탭을 고른다. */
+    fun selectFavorites() {
+        if (_favorites.value.isNotEmpty()) setFavoritesMode(true)
+    }
+
+    /** 방면 카드 머리의 별: 그 정류장 · 방면을 즐겨찾기에 넣거나 뺀다. */
+    fun toggleFavorite(stop: ShuttleStop, direction: ShuttleDirection) {
+        val key = ShuttleFavorite(stop, direction).key
+        viewModelScope.launch { preferences.toggleShuttleFavorite(key) }
     }
 
     /** 설정을 바꾼다. 요청 모양이 바뀌면 이미 받은 적이 있을 때 다시 받는다(받기 전이면 첫 요청이 최신 값을 쓴다). */
@@ -217,6 +272,7 @@ internal class ShuttleViewModel @Inject constructor(
 
     /** 직접 고른다. 위치로 고르는 동작은 [returnToNearest]까지 멈춘다. */
     fun selectStop(stop: ShuttleStop) {
+        setFavoritesMode(false)
         manualSelection = true
         lastManual = true
         _locationMode.value = ShuttleLocationMode.Manual
@@ -236,19 +292,20 @@ internal class ShuttleViewModel @Inject constructor(
 
     /** 위치 줄 버튼: 가장 가까운 정류장으로 돌아간다. 마지막 위치가 있으면 바로 쓰고, 없으면 호스트가 위치를 받아 [onLocation]을 부른다. */
     fun returnToNearest() {
+        setFavoritesMode(false)
         manualSelection = false
         lastManual = false
         applyFix()
     }
 
-    /** 위치를 받았다. 직접 고른 정류장이 없을 때만 규칙 폴리곤 → 가장 가까운 정류장 순으로 고른다. */
+    /** 위치를 받았다. 직접 고른 정류장이 없고 즐겨찾기 탭을 보고 있지 않을 때만 규칙 폴리곤 → 가장 가까운 정류장 순으로 고른다. */
     fun onLocation(latitude: Double, longitude: Double) {
         lastFix = ShuttleGeoCoordinate(latitude, longitude)
         applyFix()
     }
 
     private fun applyFix() {
-        if (manualSelection) return
+        if (manualSelection || _favoritesMode.value) return
         val fix = lastFix ?: return
         val candidates = stopPoints.filter { it.stop != ShuttleStop.ShuttlecockIn }.ifEmpty { stopPoints }
         if (candidates.isEmpty()) return
@@ -376,18 +433,23 @@ internal class ShuttleViewModel @Inject constructor(
     private fun appLanguage(): String =
         AppCompatDelegate.getApplicationLocales().get(0)?.language ?: Locale.getDefault().language
 
-    private fun FeedState.Loaded.toReady(stop: ShuttleStop, settings: ShuttleSettings, now: LocalDateTime): ShuttleUiState {
-        val stopFeed = feed.stops[stop] ?: return ShuttleUiState.Failed
+    private fun FeedState.Loaded.toReady(view: ShuttleView, settings: ShuttleSettings, now: LocalDateTime): ShuttleUiState {
+        // 즐겨찾기 탭은 선택한 정류장이 응답에 없어도 그린다(모델은 첫 즐겨찾기 정류장으로 대신한다).
+        val stopFeed = feed.stops[view.stop] ?: view.favorites?.firstNotNullOfOrNull { feed.stops[it.stop] } ?: return ShuttleUiState.Failed
         val activeKey = ShuttleAlarmService.activeAlarmKey()
-        val model = ShuttleDisplayLogic.build(stopFeed, settings, feed.alts, now, feed.halted) { s, trip ->
-            activeKey != null && activeKey == ShuttleAlarmService.buildAlarmKey(s.id, trip.seq)
-        }
+        val isAlarmOn = { s: ShuttleStop, trip: ShuttleTrip -> activeKey != null && activeKey == ShuttleAlarmService.buildAlarmKey(s.id, trip.seq) }
+        val model = ShuttleDisplayLogic.build(stopFeed, settings, feed.alts, now, feed.halted, isAlarmOn)
+        val favoriteCards = view.favorites?.let { ShuttleDisplayLogic.favoriteCards(feed.stops, it, settings, feed.alts, now, feed.halted, isAlarmOn) }
+        // 즐겨찾기 정류장이 응답에 하나도 없으면 빈 본문 대신 실패로 보인다.
+        if (favoriteCards != null && favoriteCards.isEmpty()) return ShuttleUiState.Failed
         return ShuttleUiState.Ready(
             model = model,
             notices = feed.notices,
             locations = feed.locations,
+            // 출발 순서 모드는 갈아타기 데이터를 받지 않으므로 즐겨찾기 카드에도 갈아타기 행이 없다.
             transfer = if (settings.orderMode) null else ApolloTransferSource(feed.transfer, settings),
             isStale = stale,
+            favorites = favoriteCards,
         )
     }
 
@@ -472,9 +534,13 @@ internal class ShuttleViewModel @Inject constructor(
 
     // ───────────────────────── presence ─────────────────────────
 
-    /** 보이는 동안 30초마다 이 정류장을 보고 있다고 알리고 보는 사람 수를 받는다. 정류장이나 설정이 바뀌면 다시 시작한다. */
+    /** 보이는 동안 30초마다 이 정류장을 보고 있다고 알리고 보는 사람 수를 받는다. 정류장 · 설정 · 즐겨찾기 탭이 바뀌면 다시 시작한다. */
     suspend fun trackPresence() {
-        combine(_selectedStop, _settings.map { it.showPresence }.distinctUntilChanged()) { stop, show -> stop to show }
+        // 즐겨찾기 탭은 한 정류장을 보는 게 아니므로 알리지 않는다(보는 사람 수가 부풀지 않게).
+        combine(_selectedStop, _settings.map { it.showPresence }.distinctUntilChanged(), _favoritesMode, favoritesLoaded) { stop, show, favorites, loaded ->
+            stop to (show && loaded && !favorites)
+        }
+            .distinctUntilChanged()
             .collectLatest { (stop, show) ->
                 _presence.value = null
                 if (!show) return@collectLatest
@@ -485,16 +551,27 @@ internal class ShuttleViewModel @Inject constructor(
             }
     }
 
-    private companion object {
-        const val TICK_MILLIS = 10_000L
-        const val PRESENCE_MILLIS = 30_000L
+    internal companion object {
+        private const val TICK_MILLIS = 10_000L
+        private const val PRESENCE_MILLIS = 30_000L
 
         /** 하루 전체를 받아 '오늘 끝남'과 '운행 없음'을 가린다(iOS와 같음). */
-        const val DAY_LIMIT = 1000
-        const val ALT_ARRIVALS = 3
+        private const val DAY_LIMIT = 1000
+        private const val ALT_ARRIVALS = 3
 
         // 시간표 등으로 나갔다 돌아와도 정류장이 유지되도록 프로세스 동안만 기억한다.
-        var lastStop: ShuttleStop = ShuttleStop.DormitoryOut
-        var lastManual: Boolean = false
+        private var lastStop: ShuttleStop = ShuttleStop.DormitoryOut
+        private var lastManual: Boolean = false
+
+        /** 즐겨찾기 탭을 보고 있었는가. null이면 이 프로세스에서 아직 정하지 않았다(첫 즐겨찾기 읽기가 정한다). */
+        private var lastFavoritesMode: Boolean? = null
+
+        /** 테스트: 프로세스 기억을 앱을 처음 켠 상태로 되돌린다. */
+        @VisibleForTesting
+        internal fun resetProcessMemory() {
+            lastStop = ShuttleStop.DormitoryOut
+            lastManual = false
+            lastFavoritesMode = null
+        }
     }
 }
