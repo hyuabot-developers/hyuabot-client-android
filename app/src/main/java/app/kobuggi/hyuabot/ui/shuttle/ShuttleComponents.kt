@@ -125,12 +125,13 @@ internal fun ShuttleStopChipGrid(
     onBounds: (Rect) -> Unit,
     modifier: Modifier = Modifier,
     favorites: ShuttleFavoritesTab? = null,
+    topGap: Dp = 16.dp,
 ) {
     val large = isLargeFont()
     val palette = hyuabotSegmentPalette(HyuabotSegmentTone.Brand)
     Column(
         modifier = modifier
-            .padding(start = ShuttleGutter, end = ShuttleGutter, top = 16.dp)
+            .padding(start = ShuttleGutter, end = ShuttleGutter, top = topGap)
             .fillMaxWidth()
             .padding(4.dp)
             .alpha(if (enabled) 1f else 0.5f)
