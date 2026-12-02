@@ -51,7 +51,7 @@
             android:enabled="true"
             android:exported="false" />
         <receiver
-            android:name=".service.alarm.ShuttleServiceNoticeBootReceiver"
+            android:name=".service.alarm.AlarmBootReceiver"
             android:enabled="true"
             android:exported="false">
             <intent-filter>

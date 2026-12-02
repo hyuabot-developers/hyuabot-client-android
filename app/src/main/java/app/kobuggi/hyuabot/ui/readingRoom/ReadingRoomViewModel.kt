@@ -3,9 +3,9 @@ package app.kobuggi.hyuabot.ui.readingRoom
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.ReadingRoomPageQuery
 import app.kobuggi.hyuabot.service.alarm.AlarmFunction
+import app.kobuggi.hyuabot.service.alarm.ReadingRoomExtendAlarm
 import app.kobuggi.hyuabot.service.preferences.UserPreferencesRepository
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.cache.normalized.FetchPolicy
@@ -210,8 +210,8 @@ class ReadingRoomViewModel @Inject constructor(
         _state.update { it.copy(job = null, sheet = null, alarm = ReadingRoomAlarm(at, hours), message = ReadingRoomMessage.AlarmScheduled(at)) }
         if (fixture) return
         cancelScheduled()
-        val requestCode = if (hours == 3) R.string.reading_room_alarm_3_hour else R.string.reading_room_alarm_4_hour
-        alarmFunction.callAlarm(at.format(ReadingRoomLogic.STORED_TIME), requestCode, appContext.getString(R.string.reading_room_alarm_extend))
+        ReadingRoomExtendAlarm.schedule(appContext, at, ReadingRoomExtendAlarm.requestCode(hours))
+        // 재부팅하면 알람이 지워지므로, 부팅 리시버가 다시 걸 수 있게 시각과 시간 수를 남긴다.
         viewModelScope.launch {
             userPreferencesRepository.setReadingRoomExtend(at.format(ReadingRoomLogic.STORED_TIME), hours)
         }
@@ -225,8 +225,7 @@ class ReadingRoomViewModel @Inject constructor(
     }
 
     private fun cancelScheduled() {
-        alarmFunction.cancelAlarm(R.string.reading_room_alarm_3_hour)
-        alarmFunction.cancelAlarm(R.string.reading_room_alarm_4_hour)
+        ReadingRoomExtendAlarm.requestCodes.forEach(alarmFunction::cancelAlarm)
     }
 
     private fun clearAlarmStorage() {
