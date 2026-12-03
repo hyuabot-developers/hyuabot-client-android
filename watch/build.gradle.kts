@@ -26,7 +26,11 @@ apollo {
 
 android {
     namespace = "app.kobuggi.hyuabot"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     signingConfigs {
         create("config") {
