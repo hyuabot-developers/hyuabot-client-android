@@ -1011,7 +1011,6 @@
     <string name="shuttle_c_item_a11y">%1$s %2$s %3$s発、%4$s</string>
     <string name="shuttle_c_soon">まもなく出発</string>
     <string name="shuttle_c_minutes_unit">分</string>
-    <string name="shuttle_c_transfer_plus">+%1$d분</string>
     <string name="shuttle_c_transfer_middle">%1$sで乗り換え · %2$d分必要</string>
     <string name="shuttle_c_boarding_check_body">セットルコクから出る芸術人方面の直行は、停留所内の乗車位置が異なる場合があります。乗る前にもう一度ご確認ください。</string>
     <string name="shuttle_c_minutes_value">%1$d分</string>
@@ -1162,4 +1161,8 @@
     <string name="shuttle_c_badge_suin">水仁</string>
     <string name="shuttle_c_badge_seohae">西海</string>
     <string name="shuttle_c_badge_bus50">50</string>
+    <string name="shuttle_c_transfer_alight">%1$sで下車</string>
+    <string name="shuttle_c_transfer_walk">ホームまで徒歩%1$d分</string>
+    <string name="shuttle_c_transfer_wait_now">すぐ乗車</string>
+    <string name="shuttle_c_transfer_wait">待ち時間%1$d分</string>
 </resources>

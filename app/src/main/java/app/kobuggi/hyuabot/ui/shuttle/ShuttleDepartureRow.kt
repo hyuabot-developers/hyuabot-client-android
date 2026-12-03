@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -61,7 +62,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -209,9 +212,7 @@ private fun ShuttleExpandIndicator(expanded: Boolean) {
     val scheme = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
-            .size(28.dp)
-            .clip(CircleShape)
-            .background(if (expanded) LocalHyuabotColors.current.brandTint else scheme.background),
+            .size(28.dp),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -236,14 +237,11 @@ private fun ShuttleExpandedPanel(row: ShuttleRow, env: ShuttleRowEnv) {
     val clock = row.trip.time.clock()
     Column(
         modifier = Modifier
-            .padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.background)
-            .padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+            .fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        if (transferRows.isNotEmpty()) ShuttleTransferBox(transferRows, showConnector = row.direction == null)
+        if (transferRows.isNotEmpty()) ShuttleTransferBox(transferRows)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (alarm != null) {
                 ShuttleExpandButton(
@@ -284,83 +282,98 @@ private fun ShuttleExpandButton(label: String, description: String, icon: ImageV
 }
 
 /**
- * 갈아타기: 위 1dp 선 + 제목 줄('한대앞 하차 · 이동 5분') + 행(배지 40×24 · 행선 · 대기). 한대앞 방면은 전철, 예술인 방면은 50번이다.
- * 제목 · 대기 글자는 기존 갈아타기 계산([TransitRow])이 만든 값을 그대로 쓴다.
+ * 갈아타기(iOS와 같은 배치): 회색 패널 안에 제목 줄('한대앞 하차 · 이동 5분') → 1dp 선 → 48dp 행(배지 · 행선 · 대기).
+ * 행 사이에는 1dp 구분선. 제목 · 대기 글자는 기존 갈아타기 계산([TransitRow])이 만든 값을 그대로 쓴다.
  */
 @Composable
-private fun ShuttleTransferBox(rows: List<TransitRow>, showConnector: Boolean) {
+private fun ShuttleTransferBox(rows: List<TransitRow>) {
     val scheme = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth()) {
-        if (showConnector) HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
-        Column(Modifier.padding(top = if (showConnector) 10.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            rows.forEachIndexed { index, row ->
-                // 첫 줄의 제목은 방면 없이 보는 때만, 중간 환승(초지 · 오이도) 제목은 언제나 보인다.
-                if (index > 0 && row.connectorTitle != null && row.connectorTravelMinutes != null) {
-                    // 두 배지를 점선으로 잇고 옆에 작게 적는다.
-                    val lineColor = scheme.outline
-                    Row(Modifier.fillMaxWidth().height(22.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Spacer(Modifier.width(19.dp))
-                        Canvas(Modifier.width(2.dp).fillMaxHeight()) {
-                            drawLine(
-                                color = lineColor,
-                                start = Offset(size.width / 2, 0f),
-                                end = Offset(size.width / 2, size.height),
-                                strokeWidth = 1.5.dp.toPx(),
-                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx())),
-                            )
-                        }
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            stringResource(R.string.shuttle_c_transfer_middle, row.connectorTitle, row.connectorTravelMinutes),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = scheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(scheme.background),
+    ) {
+        rows.forEachIndexed { index, row ->
+            val connector = row.connectorTitle
+            if (index > 0 && connector != null && row.connectorTravelMinutes != null) {
+                // 중간 환승(초지 · 오이도): 두 배지를 점선으로 잇고 옆에 작게 적는다.
+                val lineColor = scheme.outline
+                Row(Modifier.fillMaxWidth().height(22.dp).padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(Modifier.width(19.dp))
+                    Canvas(Modifier.width(2.dp).fillMaxHeight()) {
+                        drawLine(
+                            color = lineColor,
+                            start = Offset(size.width / 2, 0f),
+                            end = Offset(size.width / 2, size.height),
+                            strokeWidth = 1.5.dp.toPx(),
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx())),
                         )
                     }
-                } else row.connectorTitle?.takeIf { showConnector || index > 0 }?.let { connector ->
-                    val title = when {
-                        index > 0 -> stringResource(R.string.shuttle_connection_transfer_format, connector)
-                        row.connectorTravelMinutes != null ->
-                            stringResource(R.string.home_transfer_connector_travel_time, connector, row.connectorTravelMinutes)
-                        else -> connector
-                    }
-                    Text(title, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold), color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).semantics(mergeDescendants = true) {},
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    // 배지색은 버스 · 전철 노선색, 글자는 그 바탕에서 읽히는 흑 · 백.
-                    val badge = colorResource(row.colorRes)
-                    Box(
-                        Modifier.size(width = 40.dp, height = 24.dp).clip(RoundedCornerShape(12.dp)).background(badge),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            row.shortName ?: row.name,
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                            color = if (badge.luminance() > 0.4f) Color(0xFF0B0F14) else Color.White,
-                            maxLines = 1,
-                        )
-                    }
+                    Spacer(Modifier.width(8.dp))
                     Text(
-                        row.compactTitle,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = scheme.onSurface,
+                        stringResource(R.string.shuttle_c_transfer_middle, connector, row.connectorTravelMinutes),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = scheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        row.waitMinutes?.let { stringResource(R.string.shuttle_c_transfer_plus, it) } ?: row.compactTrailing,
-                        style = tnum(MaterialTheme.typography.titleSmall),
-                        color = if (row.isRealtime) scheme.onSurface else scheme.onSurfaceVariant,
-                        maxLines = 2,
-                        textAlign = TextAlign.End,
                     )
                 }
+            } else if (connector != null) {
+                val walk = row.connectorTravelMinutes?.takeIf { index == 0 }?.let { stringResource(R.string.shuttle_c_transfer_walk, it) }
+                val title = if (index > 0) stringResource(R.string.shuttle_connection_transfer_format, connector) else connector
+                val bold = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold).toSpanStyle()
+                val sub = MaterialTheme.typography.labelMedium.copy(color = scheme.onSurfaceVariant).toSpanStyle()
+                Text(
+                    buildAnnotatedString {
+                        withStyle(bold.copy(color = scheme.onSurface)) { append(title) }
+                        if (walk != null) withStyle(sub) { append(" · $walk") }
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 34.dp).wrapContentHeight(Alignment.CenterVertically).padding(horizontal = 12.dp),
+                )
+                HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+            } else if (index > 0) {
+                HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                    .semantics(mergeDescendants = true) {},
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                // 배지색은 버스 · 전철 노선색, 글자는 그 바탕에서 읽히는 흑 · 백.
+                val badge = colorResource(row.colorRes)
+                Box(
+                    Modifier.size(width = 40.dp, height = 24.dp).clip(RoundedCornerShape(12.dp)).background(badge),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        row.shortName ?: row.name,
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                        color = if (badge.luminance() > 0.4f) Color(0xFF0B0F14) else Color.White,
+                        maxLines = 1,
+                    )
+                }
+                Text(
+                    row.compactTitle,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = scheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    row.waitMinutes?.let { stringResource(if (it > 0) R.string.shuttle_c_transfer_wait else R.string.shuttle_c_transfer_wait_now, it) } ?: row.compactTrailing,
+                    style = tnum(MaterialTheme.typography.titleSmall),
+                    color = if (row.isRealtime) scheme.onSurface else scheme.onSurfaceVariant,
+                    maxLines = 2,
+                    textAlign = TextAlign.End,
+                )
             }
         }
     }
