@@ -1056,7 +1056,6 @@
     <string name="shuttle_c_item_a11y">%1$s %2$s departing %3$s, %4$s</string>
     <string name="shuttle_c_soon">Departing</string>
     <string name="shuttle_c_minutes_unit">min</string>
-    <string name="shuttle_c_transfer_plus">+%1$d min</string>
     <string name="shuttle_c_transfer_middle">Transfer at %1$s · %2$d min needed</string>
     <string name="shuttle_c_boarding_check_body">The direct bus to Yesulin from Shuttlecock may board at a different spot within the stop. Please check the boarding spot before you get on.</string>
     <string name="shuttle_c_minutes_value">%1$d min</string>
@@ -1207,4 +1206,8 @@
     <string name="shuttle_c_badge_suin">Suin</string>
     <string name="shuttle_c_badge_seohae">Seohae</string>
     <string name="shuttle_c_badge_bus50">50</string>
+    <string name="shuttle_c_transfer_alight">Get off at %1$s</string>
+    <string name="shuttle_c_transfer_walk">%1$d min walk to platform</string>
+    <string name="shuttle_c_transfer_wait_now">Board now</string>
+    <string name="shuttle_c_transfer_wait">%1$d min wait</string>
 </resources>

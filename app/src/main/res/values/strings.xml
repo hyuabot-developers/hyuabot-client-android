@@ -1066,7 +1066,6 @@
     <string name="shuttle_c_item_a11y">%1$s %2$s %3$s 출발, %4$s</string>
     <string name="shuttle_c_soon">곧 출발</string>
     <string name="shuttle_c_minutes_unit">분</string>
-    <string name="shuttle_c_transfer_plus">+%1$d분</string>
     <string name="shuttle_c_transfer_middle">%1$s 환승 · %2$d분 필요</string>
     <string name="shuttle_c_boarding_check_body">셔틀콕에서 출발하는 예술인 방면 직행은 정류장 안에서 타는 위치가 다를 수 있어요. 탑승 전에 위치를 한 번 더 확인해 주세요.</string>
     <string name="shuttle_c_minutes_value">%1$d분</string>
@@ -1217,4 +1216,8 @@
     <string name="shuttle_c_badge_suin">수인</string>
     <string name="shuttle_c_badge_seohae">서해</string>
     <string name="shuttle_c_badge_bus50">50</string>
+    <string name="shuttle_c_transfer_alight">%1$s 하차</string>
+    <string name="shuttle_c_transfer_walk">승강장까지 도보 %1$d분</string>
+    <string name="shuttle_c_transfer_wait_now">바로 탑승</string>
+    <string name="shuttle_c_transfer_wait">%1$d분 대기</string>
 </resources>

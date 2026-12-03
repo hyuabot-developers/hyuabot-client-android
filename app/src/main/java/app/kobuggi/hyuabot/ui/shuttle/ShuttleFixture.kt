@@ -132,7 +132,7 @@ internal object ShuttleFixture {
                     shortName = context.getString(R.string.shuttle_c_badge_line4),
                     waitMinutes = 3,
                     connectorTitle = context.getString(
-                        R.string.shuttle_connection_transfer_format,
+                        R.string.shuttle_c_transfer_alight,
                         context.getString(R.string.home_transfer_subway_connector),
                     ),
                     connectorTravelMinutes = 5,
@@ -150,7 +150,7 @@ internal object ShuttleFixture {
                     waitMinutes = 6,
                     isRealtime = false,
                     connectorTitle = context.getString(
-                        R.string.shuttle_connection_transfer_format,
+                        R.string.shuttle_c_transfer_alight,
                         context.getString(R.string.home_transfer_bus50_connector),
                     ),
                 ),

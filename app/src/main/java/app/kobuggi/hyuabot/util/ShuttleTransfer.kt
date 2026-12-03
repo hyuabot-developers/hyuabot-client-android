@@ -326,7 +326,7 @@ private fun stationConnectionRows(
         if (index == 0) {
             row.copy(
                 connectorTitle = context.getString(
-                    R.string.shuttle_connection_transfer_format,
+                    R.string.shuttle_c_transfer_alight,
                     context.getString(R.string.home_transfer_subway_connector),
                 ),
                 connectorTravelMinutes = SUBWAY_TRANSFER_MINUTES,
@@ -474,7 +474,7 @@ private fun jungangConnectionRows(
     return listOf(
         candidateRow(context, candidate, transferStart, null).copy(
             connectorTitle = context.getString(
-                R.string.shuttle_connection_transfer_format,
+                R.string.shuttle_c_transfer_alight,
                 context.getString(R.string.shuttle_tab_jungang_station),
             ),
         ),
@@ -518,11 +518,11 @@ private fun terminalBusConnectionRows(
             compactTitle = badge,
             compactTrailing = trailing ?: detail,
             connectorTitle = context.getString(
-                R.string.shuttle_connection_transfer_format,
+                R.string.shuttle_c_transfer_alight,
                 context.getString(R.string.home_transfer_bus50_connector),
             ),
             shortName = context.getString(R.string.shuttle_c_badge_bus50),
-            waitMinutes = transferWaitMinutes(transferStart, arrivalDate),
+            waitMinutes = transferWaitMinutes(transferStart, arrivalDate, null),
             isRealtime = realtime != null,
         ),
     )
@@ -568,7 +568,7 @@ private fun candidateRow(
         connectorTitle = connectorTitle,
         connectorTravelMinutes = connectorTravelMinutes,
         shortName = candidate.shortName,
-        waitMinutes = transferWaitMinutes(transferStart, candidate.arrivalDate),
+        waitMinutes = transferWaitMinutes(transferStart, candidate.arrivalDate, travelMinutes),
         isRealtime = candidate.isRealtime,
     )
 }
@@ -659,10 +659,12 @@ private fun shuttleTransferDate(
 private fun transferWaitMinutes(
     transferStart: ZonedDateTime?,
     arrivalDate: ZonedDateTime,
+    travelMinutes: Int?,
 ): Int? {
     if (transferStart == null) return null
-    // 이동 시간을 빼지 않는다: 셔틀이 닿고 나서 열차 · 버스가 오기까지의 총 분('+N분')이다.
-    return Duration.between(transferStart, arrivalDate).toMinutes().coerceAtLeast(0).toInt()
+    // iOS와 같다: 셔틀이 닿고 나서 도착까지의 분에서 승강장까지 이동 시간을 뺀 대기 분.
+    val buffer = Duration.between(transferStart, arrivalDate).toMinutes().coerceAtLeast(0).toInt()
+    return (buffer - (travelMinutes ?: 0)).coerceAtLeast(0)
 }
 
 private fun transferWaitingText(
