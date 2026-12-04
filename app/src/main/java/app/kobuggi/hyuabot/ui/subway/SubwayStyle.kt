@@ -13,7 +13,6 @@ import app.kobuggi.hyuabot.R
 
 internal val SubwayGutter = 20.dp
 internal val SubwayCardRadius = 16.dp
-internal val SubwayTouch = 48.dp
 internal const val SUBWAY_TNUM = "tnum"
 
 internal object SubwayColors {

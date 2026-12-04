@@ -1,5 +1,6 @@
 package app.kobuggi.hyuabot.ui.subway
 
+import app.kobuggi.hyuabot.ui.common.compose.ServiceEndedCard
 import app.kobuggi.hyuabot.ui.common.compose.isLargeFont
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -189,7 +190,18 @@ private fun LazyListScope.subwayReadyItems(tab: SubwayTab, model: SubwayScreenMo
     }
     val up = if (line == SubwayLine.Line4) model.line4Up else model.suinUp
     val down = if (line == SubwayLine.Line4) model.line4Down else model.suinDown
-    item(key = "hero-$tab", contentType = SubwayItem.Hero) { SubwayHero(line, up, down) }
+    item(key = "hero-$tab", contentType = SubwayItem.Hero) {
+        if (up.isEmpty() && down.isEmpty()) {
+            // 양방향 모두 끝나면 반쪽짜리 '운행 종료' 둘 대신 셔틀 · 버스와 같은 가운데 정렬 안내.
+            ServiceEndedCard(
+                title = stringResource(R.string.subway_empty_ended),
+                body = stringResource(R.string.service_ended_body),
+                modifier = Modifier.padding(start = SubwayGutter, end = SubwayGutter, top = 16.dp),
+            )
+        } else {
+            SubwayHero(line, up, down)
+        }
+    }
     item(key = "card-$tab-up", contentType = SubwayItem.Card) {
         DirectionCard(line, SubwayHeading.Up, up, actions)
     }
@@ -215,26 +227,29 @@ private fun LazyListScope.subwayLoadingItems(tab: SubwayTab, actions: SubwayActi
     SubwayHeading.entries.forEach { heading ->
         item(key = "card-skeleton-${heading.api}", contentType = SubwayItem.Card) {
             SubwayCard {
-                SubwayDirectionHeader(line, heading) { actions.onTimetable(line, heading) }
+                SubwayDirectionHeader(line, heading)
                 repeat(3) { SubwaySkeletonRow(it) }
+                SubwayTimetableFooter(line, heading) { actions.onTimetable(line, heading) }
             }
         }
     }
 }
 
-/** 방면 카드: 첫 열차는 히어로가 보여 주므로 둘째부터 행으로 놓고, 남은 열차가 없으면 까닭을 한 줄로 적는다. */
+/**
+ * 방면 카드: 히어로는 요약일 뿐이라 첫 열차부터 모든 열차를 행으로 놓는다(셔틀 · 버스와 같은 규칙).
+ * 열차가 하나뿐이고 막차가 아니면 이후 정보가 없다는 한 줄을 덧붙인다(막차면 행의 막차 배지가 말해 준다).
+ */
 @Composable
 private fun DirectionCard(line: SubwayLine, heading: SubwayHeading, rows: List<SubwayArrivalRow>, actions: SubwayActions) {
     SubwayCard {
-        SubwayDirectionHeader(line, heading) { actions.onTimetable(line, heading) }
-        val rest = rows.drop(1)
-        when {
-            rows.isEmpty() -> SubwayEmptyRow(stringResource(R.string.subway_empty_ended))
-            rest.isEmpty() -> SubwayEmptyRow(
-                stringResource(if (rows.first().isLast) R.string.subway_empty_last else R.string.subway_empty_no_more),
-            )
-            else -> rest.forEach { SubwayTrainRow(it) }
+        SubwayDirectionHeader(line, heading)
+        if (rows.isEmpty()) {
+            SubwayEmptyRow(stringResource(R.string.subway_empty_ended))
+        } else {
+            rows.forEach { SubwayTrainRow(it) }
+            if (rows.size == 1 && !rows.first().isLast) SubwayEmptyRow(stringResource(R.string.subway_empty_no_more))
         }
+        SubwayTimetableFooter(line, heading) { actions.onTimetable(line, heading) }
     }
 }
 

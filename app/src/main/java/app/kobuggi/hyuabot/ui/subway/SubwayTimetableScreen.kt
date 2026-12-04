@@ -45,8 +45,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.timetableBottomPadding
 import app.kobuggi.hyuabot.ui.common.compose.SettingsScaffold
 import app.kobuggi.hyuabot.ui.common.compose.rememberSkeletonPulse
 import app.kobuggi.hyuabot.ui.common.compose.skeletonPulse
@@ -95,7 +95,7 @@ fun SubwayTimetableScreen(state: SubwayTimetableUiState, actions: SubwayTimetabl
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding).semantics { contentDescription = gridLabel },
-            contentPadding = PaddingValues(bottom = 40.dp),
+            contentPadding = PaddingValues(bottom = timetableBottomPadding()),
         ) {
             item(key = "segments", contentType = TimetableItem.Segments) {
                 SubwayDaySegmentedRow(
@@ -310,7 +310,6 @@ private fun TimetableCellBox(cell: SubwayTimetableCell, merged: Boolean, modifie
                 cell.destination,
                 style = MaterialTheme.typography.labelMedium.copy(
                     fontWeight = if (cell.isNext) FontWeight.Bold else FontWeight.Normal,
-                    lineHeight = 16.sp,
                 ),
                 color = if (cell.isNext) SubwayColors.White else scheme.onSurfaceVariant,
                 maxLines = 1,

@@ -22,13 +22,14 @@ fun SubwayTimetableDestination(
     onBack: () -> Unit,
 ) {
     val viewModel = hiltViewModel<SubwayTimetableViewModel>()
-    // state는 start()/startFixture() 뒤에만 읽을 수 있으므로 첫 구성에서 바로 시작한다(둘 다 한 번만 동작).
-    remember(viewModel) {
+    // state는 start()/startFixture() 뒤에만 읽을 수 있으므로 첫 구성에서 바로 시작하고 그 흐름을 돌려받는다(둘 다 한 번만 동작).
+    val stateFlow = remember(viewModel) {
         // Debug only: hyuabot://debug/subway-timetable?state=default|weekend|oido|last|loading|error.
         val fixture = SubwayFixture.stateName(bundleOf("subwayFixture" to fixtureName))?.let(SubwayFixture::timetable)
         if (fixture != null) viewModel.startFixture(fixture) else viewModel.start(stationId, heading)
+        viewModel.state
     }
-    val state by viewModel.state.collectAsStateWithLifecycle()
+    val state by stateFlow.collectAsStateWithLifecycle()
     val actions = remember(viewModel, onBack) {
         SubwayTimetableActions(
             onBack = onBack,
