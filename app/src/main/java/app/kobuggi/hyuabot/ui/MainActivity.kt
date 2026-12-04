@@ -10,7 +10,6 @@ import android.content.DialogInterface
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -30,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.edit
+import androidx.core.net.toUri
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavHostController
@@ -40,6 +40,7 @@ import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.service.InquiryPush
 import app.kobuggi.hyuabot.service.InquiryService
 import app.kobuggi.hyuabot.service.alarm.ShuttleServiceNoticeScheduler
+import app.kobuggi.hyuabot.service.assistant.AssistantShortcutPublisher
 import app.kobuggi.hyuabot.service.preferences.StartScreen
 import app.kobuggi.hyuabot.ui.bus.realtime.BusSeoulTargetStop
 import app.kobuggi.hyuabot.ui.common.applyGodoTypography
@@ -48,7 +49,6 @@ import app.kobuggi.hyuabot.ui.common.compose.HyuabotTheme
 import app.kobuggi.hyuabot.ui.home.HomeSubwayTransferDestination
 import app.kobuggi.hyuabot.ui.navigation.HyuabotApp
 import app.kobuggi.hyuabot.ui.navigation.InquiryRoute
-import app.kobuggi.hyuabot.ui.navigation.StatusBarStyle
 import app.kobuggi.hyuabot.ui.navigation.TopLevelTab
 import app.kobuggi.hyuabot.ui.navigation.analyticsScreen
 import app.kobuggi.hyuabot.ui.common.compose.NoticeSheet
@@ -130,7 +130,7 @@ class MainActivity : AppCompatActivity(), DialogInterface.OnDismissListener {
         backgroundLocationSettingsOpened =
             savedInstanceState?.getBoolean(BACKGROUND_LOCATION_SETTINGS_OPENED_STATE) == true
         initializeLocationDisclosureSession()
-        applyStatusBarStyle(StatusBarStyle.Brand)
+        applyStatusBarStyle()
         // 설정의 '첫 화면'을 NavHost 시작 목적지로 쓴다. 시작한 뒤에 옮기면 셔틀 화면이 먼저 그려졌다가 바뀐다.
         // 화면을 다시 만들 때(회전 · 테마 · 언어 · 프로세스 복원)는 처음 정한 탭을 그대로 쓴다: 복원되는 백스택의
         // 시작 그래프와 NavHost의 시작 목적지가 달라지면 하단 탭의 popUpTo가 듣지 않아 탭이 쌓이기 때문이다.
@@ -143,8 +143,8 @@ class MainActivity : AppCompatActivity(), DialogInterface.OnDismissListener {
                 HyuabotApp(
                     navController = controller,
                     startGraph = startTab.graph,
-                    onDestinationChanged = { destination, style ->
-                        applyStatusBarStyle(style)
+                    onDestinationChanged = { destination, _ ->
+                        applyStatusBarStyle()
                         destination.analyticsScreen()?.let(analyticsScreenDispatcher::onDestinationChanged)
                     },
                 )
@@ -173,6 +173,7 @@ class MainActivity : AppCompatActivity(), DialogInterface.OnDismissListener {
         requestInAppReview()
         syncShuttleServiceNotices()
         lifecycleScope.launch { inquiryService.syncPushToken() }
+        if (savedInstanceState == null) AssistantShortcutPublisher.reportUsedIfShortcut(this, intent)
         pendingBackgroundLocationRequest =
             intent.getBooleanExtra(EXTRA_REQUEST_BACKGROUND_LOCATION, false) ||
                 hasShuttleWidget()
@@ -212,14 +213,12 @@ class MainActivity : AppCompatActivity(), DialogInterface.OnDismissListener {
         }
     }
 
-    /** Status bar icon brightness follows the colour behind it (see StatusBarStyle). */
-    private fun applyStatusBarStyle(style: StatusBarStyle) {
-        enableEdgeToEdge(
-            statusBarStyle = when (style) {
-                StatusBarStyle.Brand -> SystemBarStyle.dark(Color.TRANSPARENT)
-                StatusBarStyle.Surface, StatusBarStyle.Transparent -> SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
-            },
-        )
+    /**
+     * Status bar icon brightness follows the theme, since every destination draws the surface colour (or the map)
+     * behind the status bar (see StatusBarStyle). Re-applied on each destination change.
+     */
+    private fun applyStatusBarStyle() {
+        enableEdgeToEdge(statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT))
     }
 
     override fun onPostResume() {
@@ -363,7 +362,7 @@ class MainActivity : AppCompatActivity(), DialogInterface.OnDismissListener {
                     startActivity(
                         Intent(
                             Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                            Uri.parse("package:$packageName"),
+                            "package:$packageName".toUri(),
                         ),
                     )
                 } else {
@@ -426,7 +425,7 @@ class MainActivity : AppCompatActivity(), DialogInterface.OnDismissListener {
 
     private fun recordLocationDisclosureDecline(key: String) {
         val count = locationDisclosurePreferences.getInt(key, 0)
-        locationDisclosurePreferences.edit().putInt(key, count + 1).apply()
+        locationDisclosurePreferences.edit { putInt(key, count + 1) }
     }
 
     fun canShowForegroundLocationDisclosure(): Boolean {
@@ -441,28 +440,29 @@ class MainActivity : AppCompatActivity(), DialogInterface.OnDismissListener {
     }
 
     fun deferForegroundLocationDisclosure() {
-        locationDisclosurePreferences.edit()
-            .putBoolean(FOREGROUND_LOCATION_DISCLOSURE_DEFERRED, true)
-            .apply()
+        locationDisclosurePreferences.edit {
+            putBoolean(FOREGROUND_LOCATION_DISCLOSURE_DEFERRED, true)
+        }
         recordLocationDisclosureDecline(FOREGROUND_LOCATION_DISCLOSURE_DECLINE_COUNT)
     }
 
     private fun initializeLocationDisclosureSession() {
         if (locationDisclosureSessionInitialized) return
-        locationDisclosurePreferences.edit()
-            .remove(FOREGROUND_LOCATION_DISCLOSURE_DEFERRED)
-            .remove(BACKGROUND_LOCATION_DISCLOSURE_DECLINE_COUNT)
-            .apply()
+        locationDisclosurePreferences.edit {
+            remove(FOREGROUND_LOCATION_DISCLOSURE_DEFERRED)
+            remove(BACKGROUND_LOCATION_DISCLOSURE_DECLINE_COUNT)
+        }
         locationDisclosureSessionInitialized = true
     }
 
     private fun resetLocationDisclosureDeclineCount(key: String) {
-        locationDisclosurePreferences.edit().putInt(key, 0).apply()
+        locationDisclosurePreferences.edit { putInt(key, 0) }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        AssistantShortcutPublisher.reportUsedIfShortcut(this, intent)
         if (intent.getBooleanExtra(EXTRA_REQUEST_BACKGROUND_LOCATION, false)) {
             pendingBackgroundLocationRequest = true
         }

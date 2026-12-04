@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import androidx.core.content.edit
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.ShuttleServiceNoticeQuery
 import com.apollographql.apollo.ApolloClient
@@ -69,10 +70,10 @@ class ShuttleServiceNoticeScheduler @Inject constructor(
         val stored = notices.map { StoredNotice(it.id, it.date.toString(), it.bodyText()) }
         stored.forEach(::schedule)
         // Alarms do not survive a reboot, so keep what was scheduled for AlarmBootReceiver.
-        prefs.edit()
-            .putStringSet(KEY_NOTICE_IDS, notices.map { it.id }.toSet())
-            .putString(KEY_NOTICES, encode(stored))
-            .apply()
+        prefs.edit {
+            putStringSet(KEY_NOTICE_IDS, notices.map { it.id }.toSet())
+            putString(KEY_NOTICES, encode(stored))
+        }
         lastSyncedDate = today
         lastSyncedAtMillis = System.currentTimeMillis()
     }

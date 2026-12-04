@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import app.kobuggi.hyuabot.R
+import java.lang.ref.WeakReference
 
 @androidx.annotation.StringRes
 internal fun TopLevelTab.labelRes(): Int = when (this) {
@@ -122,7 +123,13 @@ fun HyuabotNavigationBar(
 
 /** The bar's View stand-in, for coachmarks that still highlight Views (shuttle tab tour). */
 object NavigationBarAnchor {
-    var view: View? = null
+    // 바가 사라진 뒤에도 View(와 그 Activity)를 붙잡지 않도록 약한 참조로 둔다.
+    private var ref: WeakReference<View>? = null
+    var view: View?
+        get() = ref?.get()
+        set(value) {
+            ref = value?.let(::WeakReference)
+        }
 }
 
 @Composable

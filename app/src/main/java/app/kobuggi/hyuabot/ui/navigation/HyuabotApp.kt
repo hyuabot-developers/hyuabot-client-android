@@ -55,17 +55,13 @@ import app.kobuggi.hyuabot.util.AnalyticsItem
 import app.kobuggi.hyuabot.util.AnalyticsManager
 import app.kobuggi.hyuabot.util.AnalyticsScreen
 
-/** Which colour sits behind the status bar; the activity flips the system icon brightness to match. */
-enum class StatusBarStyle { Brand, Surface, Transparent }
+/** Which colour sits behind the status bar: the surface colour, or nothing (the map draws under it). */
+enum class StatusBarStyle { Surface, Transparent }
 
-internal fun NavDestination?.statusBarStyle(): StatusBarStyle = when {
-    this == null -> StatusBarStyle.Brand
-    hasRoute(MapRoute::class) -> StatusBarStyle.Transparent
-    // Every Compose screen under the Campus tab (and Inquiry) draws on the surface colour; the
-    // View-based transit tabs keep the brand strip.
-    hierarchy.any { it.hasRoute(CampusGraph::class) || it.hasRoute(SubwayGraph::class) || it.hasRoute(BusGraph::class) } || hasRoute(InquiryRoute::class) || hasRoute(ShuttleTimetableRoute::class) -> StatusBarStyle.Surface
-    else -> StatusBarStyle.Brand
-}
+// Every screen is Compose now and draws on the surface colour, so the status bar matches it on all tabs;
+// only the map draws edge to edge under it.
+internal fun NavDestination?.statusBarStyle(): StatusBarStyle =
+    if (this?.hasRoute(MapRoute::class) == true) StatusBarStyle.Transparent else StatusBarStyle.Surface
 
 /** The tab a destination belongs to, or null for screens outside the tab graphs. */
 internal fun NavDestination?.topLevelTab(): TopLevelTab? =
@@ -141,7 +137,6 @@ fun HyuabotApp(
 
     val background = colorResource(R.color.background)
     val statusColor = when (style) {
-        StatusBarStyle.Brand -> colorResource(R.color.hanyang_blue)
         StatusBarStyle.Surface ->
             if (StatusBarTint.collapsed) colorResource(R.color.md_surface_container) else colorResource(R.color.md_surface)
         StatusBarStyle.Transparent -> Color.Transparent
@@ -161,7 +156,7 @@ fun HyuabotApp(
         Box(
             Modifier
                 .weight(1f)
-                .then(if (showBar) Modifier else Modifier.windowInsetsPadding(WindowInsets.navigationBars)),
+                .then(if (showBar) Modifier else Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))),
         ) {
             HyuabotNavHost(navController, startGraph)
         }

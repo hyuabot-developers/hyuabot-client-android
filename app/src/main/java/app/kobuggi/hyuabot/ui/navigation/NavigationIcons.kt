@@ -41,7 +41,7 @@ internal object NavigationIcons {
         addPath(
             pathData = addPathNodes(
                 "M4 5h14c1.3 0 2.4.9 2.8 2.1l1.4 5c.1.5.2.9.2 1.4v3.5a1 1 0 0 1-1 1h-2.7a2.6 2.6 0 0 0-5.2 0H9.6a2.6 2.6 0 0 0-5.2 0H3a1 1 0 0 1-1-1V7a2 2 0 0 1 2-2Z" +
-                    "M4 7.5v4h3.4v-4Z M9.4 7.5v4h4.6v-4Z M16 7.5v4h3.1l-1.1-4Z",
+                    " M4 7.5v4h3.4v-4Z M9.4 7.5v4h4.6v-4Z M16 7.5v4h3.1l-1.1-4Z",
             ),
             fill = SolidColor(Color.Black),
             pathFillType = PathFillType.EvenOdd,
@@ -65,9 +65,9 @@ internal object NavigationIcons {
         addPath(
             pathData = addPathNodes(
                 "M6 3h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" +
-                    "M7 5.4h10a1 1 0 0 1 1 1v3.2H6V6.4a1 1 0 0 1 1-1Z" +
-                    "M6.7 15a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0-2.6 0Z" +
-                    "M14.7 15a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0-2.6 0Z",
+                    " M7 5.4h10a1 1 0 0 1 1 1v3.2H6V6.4a1 1 0 0 1 1-1Z" +
+                    " M6.7 15a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0-2.6 0Z" +
+                    " M14.7 15a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0-2.6 0Z",
             ),
             fill = SolidColor(Color.Black),
             pathFillType = PathFillType.EvenOdd,
@@ -95,9 +95,9 @@ internal object NavigationIcons {
         addPath(
             pathData = addPathNodes(
                 "M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z" +
-                    "M8.7 4.6V7a3.3 3.3 0 0 0 6.6 0V4.6A7.2 7.2 0 0 0 8.7 4.6Z" +
-                    "M7.4 14.6a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0Z" +
-                    "M14.2 14.6a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0Z",
+                    " M8.7 4.6V7a3.3 3.3 0 0 0 6.6 0V4.6A7.2 7.2 0 0 0 8.7 4.6Z" +
+                    " M7.4 14.6a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0Z" +
+                    " M14.2 14.6a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0-2.4 0Z",
             ),
             fill = SolidColor(Color.Black),
             pathFillType = PathFillType.EvenOdd,

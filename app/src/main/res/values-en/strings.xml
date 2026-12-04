@@ -286,7 +286,6 @@
     <string name="subway_badge_suin">SB</string>
     <string name="subway_station_name">Hanyang Univ. at Ansan</string>
     <string name="subway_oido">Oido</string>
-    <string name="subway_timetable_link">Timetable</string>
     <string name="subway_timetable_link_a11y">%1$s %2$s timetable</string>
     <string name="subway_soon_arrival">Arriving</string>
     <string name="subway_soon_departure">Departing</string>
@@ -304,7 +303,6 @@
     <string name="subway_first">First</string>
     <string name="subway_service_ended">Service ended</string>
     <string name="subway_empty_ended">Service has ended for today</string>
-    <string name="subway_empty_last">The train above is the last one today</string>
     <string name="subway_empty_no_more">No later train information yet</string>
     <string name="subway_empty_transfer">No more trains to transfer to today</string>
     <string name="subway_error_title">Couldn\'t load subway info</string>
@@ -474,10 +472,12 @@
     <string name="campus_commuter_running">Running</string>
     <string name="campus_commuter_before_run">Not yet departed</string>
     <string name="campus_commuter_arrival">Arrives %2$s at %1$s</string>
+    <string name="campus_commuter_arrival_unknown">Arrives at %1$s</string>
     <string name="campus_event_ongoing">Ongoing</string>
     <string name="campus_event_days">D-%1$d</string>
     <string name="campus_spoken_time">%1$s:%2$s</string>
     <string name="campus_commuter_hero_desc">Commuter bus route %1$s, %2$s, %3$s. Departs %4$s at %5$s, arrives at %6$s at %7$s. Open commuter bus timetable</string>
+    <string name="campus_commuter_hero_desc_no_arrival">Commuter bus route %1$s, %2$s, %3$s. Departs %4$s at %5$s, arrives at %6$s. Open commuter bus timetable</string>
     <string name="campus_event_hero_desc">Upcoming events, %1$s. Open academic calendar</string>
     <string name="campus_event_row_desc">%1$s, %2$s, %3$s</string>
     <string name="campus_donate_desc">Donate, opens KakaoPay</string>
@@ -760,6 +760,9 @@
     <string name="commuter_status_before">Not started</string>
     <string name="commuter_status_finished">Finished</string>
     <string name="commuter_status_off">Not running</string>
+    <string name="commuter_status_departed">Departed</string>
+    <string name="commuter_unknown_times_note">Stops without a time are shown in route order only.</string>
+    <string name="commuter_departed_note">This bus has already left campus and can’t be boarded.</string>
     <string name="commuter_tag_departure">Departure</string>
     <string name="commuter_tag_arrival">Arrival</string>
     <string name="commuter_fold">Show %1$d earlier stops</string>
@@ -782,6 +785,7 @@
     <string name="reading_room_level_mid">Moderate</string>
     <string name="reading_room_level_busy">Busy</string>
     <string name="reading_room_level_full">Full</string>
+    <string name="reading_room_seat_total">/ %1$d seats</string>
     <string name="reading_room_row_accessibility">%1$s, %2$d of %3$d seats available, %4$s</string>
     <string name="reading_room_bell_on_a11y">Turn on empty seat alert for %1$s</string>
     <string name="reading_room_bell_off_a11y">Turn off empty seat alert for %1$s</string>
@@ -943,7 +947,6 @@
     <string name="bus_seats_a11y">%1$d seats left</string>
     <string name="bus_a11y_timetable_based">based on the timetable</string>
     <string name="bus_empty_title">No buses are due</string>
-    <string name="bus_empty_body">Check the timetable for the first bus</string>
     <string name="bus_card_a11y">Route %1$s arrivals at %2$s</string>
     <string name="bus_card_timetable">Full timetable</string>
     <string name="bus_card_log">Departure log</string>
@@ -1210,4 +1213,7 @@
     <string name="shuttle_c_transfer_walk">%1$d min walk to platform</string>
     <string name="shuttle_c_transfer_wait_now">Board now</string>
     <string name="shuttle_c_transfer_wait">%1$d min wait</string>
+    <string name="service_ended_body">Check the timetable for the first departure</string>
+    <string name="shuttle_halt_title">No shuttle service today</string>
+    <string name="shuttle_halt_body">Please use a nearby bus or subway</string>
 </resources>

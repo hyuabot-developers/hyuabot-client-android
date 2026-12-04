@@ -152,7 +152,8 @@
 
                 <data android:scheme="hyuabot" />
             </intent-filter>
-            <intent-filter>
+            <!-- hyuabot.app 링크는 검증된 App Link로 쓰지 않는다(assetlinks.json 요청이 301로 응답한다). -->
+            <intent-filter android:autoVerify="false">
                 <action android:name="android.intent.action.VIEW" />
 
                 <category android:name="android.intent.category.DEFAULT" />

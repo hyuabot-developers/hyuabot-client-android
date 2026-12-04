@@ -9,13 +9,13 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
 import android.location.Location
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.ui.MainActivity
 import app.kobuggi.hyuabot.widget.ShuttleWidgetSupport
@@ -242,7 +242,7 @@ class ShuttleAlarmService : Service() {
 
     /** 카드 · '모든 정류장' 버튼: 셔틀 화면을 연다. */
     private fun buildOpenPendingIntent(): PendingIntent {
-        val openIntent = Intent(Intent.ACTION_VIEW, Uri.parse("hyuabot://shuttle"), this, MainActivity::class.java).apply {
+        val openIntent = Intent(Intent.ACTION_VIEW, "hyuabot://shuttle".toUri(), this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
         return PendingIntent.getActivity(this, 1, openIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)

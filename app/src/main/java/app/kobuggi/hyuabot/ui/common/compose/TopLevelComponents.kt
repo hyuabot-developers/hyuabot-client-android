@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -41,7 +42,7 @@ fun TextStyle.fullLine(): TextStyle =
     copy(lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
 
 /**
- * 하단 탭의 최상위 화면 앱 바: 제목 28/36 + 부제 14/20 (위 20 · 제목과 부제 4 · 아래 16, 뒤로 없음).
+ * 하단 탭의 최상위 화면 앱 바: 제목 30/36 + 부제 14/20 (위 20 · 제목과 부제 4 · 아래 16, 뒤로 없음).
  * 스크롤해 제목이 지나가면 64dp 한 줄 바가 위에 나타난다. 본문은 [ColumnScope]에서 이어서 그린다.
  */
 @Composable
@@ -56,7 +57,9 @@ fun TopLevelScaffold(
     val scroll = rememberScrollState()
     val collapsePx = with(LocalDensity.current) { (20.dp + 36.dp).toPx() }
     // 내용이 짧아 제목이 다 지나가기 전에 스크롤이 끝나면 접힌 바를 쓰지 않는다(펼친 제목과 겹침 방지).
-    val barAlpha = if (scroll.maxValue < collapsePx) 0f else (scroll.value / collapsePx).coerceIn(0f, 1f)
+    val barAlpha by remember(scroll, collapsePx) {
+        derivedStateOf { if (scroll.maxValue < collapsePx) 0f else (scroll.value / collapsePx).coerceIn(0f, 1f) }
+    }
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = bottomPadding)) {
             Column(

@@ -263,7 +263,6 @@
     <string name="subway_badge_suin">水仁</string>
     <string name="subway_station_name">汉大前</string>
     <string name="subway_oido">乌耳岛</string>
-    <string name="subway_timetable_link">时刻表</string>
     <string name="subway_timetable_link_a11y">%1$s %2$s 时刻表</string>
     <string name="subway_soon_arrival">即将到达</string>
     <string name="subway_soon_departure">即将出发</string>
@@ -281,7 +280,6 @@
     <string name="subway_first">首班</string>
     <string name="subway_service_ended">运营结束</string>
     <string name="subway_empty_ended">今日运营已结束</string>
-    <string name="subway_empty_last">上面的列车是今天的末班车</string>
     <string name="subway_empty_no_more">暂无后续列车信息</string>
     <string name="subway_empty_transfer">今天没有更多可换乘的列车了</string>
     <string name="subway_error_title">无法加载地铁信息</string>
@@ -451,10 +449,12 @@
     <string name="campus_commuter_running">运行中</string>
     <string name="campus_commuter_before_run">未发车</string>
     <string name="campus_commuter_arrival">%1$s %2$s 到达</string>
+    <string name="campus_commuter_arrival_unknown">%1$s 到达</string>
     <string name="campus_event_ongoing">进行中</string>
     <string name="campus_event_days">D-%1$d</string>
     <string name="campus_spoken_time">%1$s点%2$s分</string>
     <string name="campus_commuter_hero_desc">通学班车%1$s号 %2$s路线，%3$s。%4$s %5$s出发，%6$s %7$s到达。打开通学班车时刻表</string>
+    <string name="campus_commuter_hero_desc_no_arrival">通学班车%1$s号 %2$s路线，%3$s。%4$s %5$s出发，%6$s到达。打开通学班车时刻表</string>
     <string name="campus_event_hero_desc">近期日程，%1$s。打开学事历</string>
     <string name="campus_event_row_desc">%1$s，%2$s，%3$s</string>
     <string name="campus_donate_desc">捐赠，前往 KakaoPay</string>
@@ -716,6 +716,9 @@
     <string name="commuter_status_before">未发车</string>
     <string name="commuter_status_finished">已结束</string>
     <string name="commuter_status_off">不运行</string>
+    <string name="commuter_status_departed">已发车</string>
+    <string name="commuter_unknown_times_note">没有时间的站点仅按线路顺序显示。</string>
+    <string name="commuter_departed_note">这班车已离开校园，无法乘坐。</string>
     <string name="commuter_tag_departure">出发</string>
     <string name="commuter_tag_arrival">到达</string>
     <string name="commuter_fold">查看前%1$d个站点</string>
@@ -738,6 +741,7 @@
     <string name="reading_room_level_mid">一般</string>
     <string name="reading_room_level_busy">拥挤</string>
     <string name="reading_room_level_full">已满</string>
+    <string name="reading_room_seat_total">/ %1$d座</string>
     <string name="reading_room_row_accessibility">%1$s，剩余%2$d座，共%3$d座，%4$s</string>
     <string name="reading_room_bell_on_a11y">开启%1$s的空位提醒</string>
     <string name="reading_room_bell_off_a11y">关闭%1$s的空位提醒</string>
@@ -898,7 +902,6 @@
     <string name="bus_seats_a11y">剩余%1$d座</string>
     <string name="bus_a11y_timetable_based">按时刻表</string>
     <string name="bus_empty_title">暂无即将到达的巴士</string>
-    <string name="bus_empty_body">首班车时间请在时刻表中查看</string>
     <string name="bus_card_a11y">%1$s路 %2$s 到达信息</string>
     <string name="bus_card_timetable">完整时刻表</string>
     <string name="bus_card_log">发车记录</string>
@@ -1165,4 +1168,27 @@
     <string name="shuttle_c_transfer_walk">步行至站台%1$d分钟</string>
     <string name="shuttle_c_transfer_wait_now">立即乘车</string>
     <string name="shuttle_c_transfer_wait">等待%1$d分钟</string>
+    <string name="assistant_network_error">无法连接网络。请检查网络连接后重试。</string>
+    <string name="assistant_cafeteria_menus">今天的%1$s菜单：%2$s</string>
+    <string name="assistant_cafeteria_entry">%1$s：%2$s</string>
+    <string name="assistant_cafeteria_entry_with_time">%1$s（%2$s）：%3$s</string>
+    <string name="assistant_cafeteria_no_menu">今天没有%1$s的菜单信息，可能休息。</string>
+    <string name="assistant_cafeteria_no_menu_named">今天%1$s没有%2$s的菜单信息，可能休息。</string>
+    <string name="assistant_cafeteria_unknown">找不到名为“%1$s”的食堂。请说出食堂名称，例如 Student Cafeteria。</string>
+    <string name="assistant_shuttle_next">%2$d分钟后（%3$s）从%1$s出发，开往%4$s</string>
+    <string name="assistant_shuttle_next_now">即将从%1$s出发（%2$s），开往%3$s</string>
+    <string name="assistant_shuttle_following">下一班%1$s出发。</string>
+    <string name="assistant_shuttle_ended">%1$s的班车今天已停止运行。</string>
+    <string name="assistant_shuttle_ended_destination">从%1$s开往%2$s方向的班车今天已停止运行。</string>
+    <string name="assistant_shuttle_unknown_stop">找不到名为“%1$s”的车站。请说 Dormitory、Shuttlecock、Station、Terminal 或 Jungang。</string>
+    <string name="assistant_shuttle_unknown_destination">找不到名为“%1$s”的目的地。请说 Station、Terminal、Jungang 或 Campus。</string>
+    <string name="assistant_shortcut_shuttle_dormitory_short">宿舍班车</string>
+    <string name="assistant_shortcut_shuttle_dormitory_long">宿舍出发的班车时间</string>
+    <string name="assistant_shortcut_shuttle_station_short">汉大前班车</string>
+    <string name="assistant_shortcut_shuttle_station_long">汉大前站出发的班车时间</string>
+    <string name="assistant_shortcut_cafeteria_short">现在的食堂</string>
+    <string name="assistant_shortcut_cafeteria_long">当前时段的食堂菜单</string>
+    <string name="service_ended_body">首班时间请在时刻表中查看</string>
+    <string name="shuttle_halt_title">今天班车停运</string>
+    <string name="shuttle_halt_body">请乘坐附近的公交或地铁</string>
 </resources>

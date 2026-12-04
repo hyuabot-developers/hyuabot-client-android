@@ -263,7 +263,6 @@
     <string name="subway_badge_suin">水仁</string>
     <string name="subway_station_name">漢大前</string>
     <string name="subway_oido">烏耳島</string>
-    <string name="subway_timetable_link">時刻表</string>
     <string name="subway_timetable_link_a11y">%1$s %2$s 時刻表</string>
     <string name="subway_soon_arrival">まもなく到着</string>
     <string name="subway_soon_departure">まもなく出発</string>
@@ -281,7 +280,6 @@
     <string name="subway_first">始発</string>
     <string name="subway_service_ended">運行終了</string>
     <string name="subway_empty_ended">本日の運行は終了しました</string>
-    <string name="subway_empty_last">上の列車が本日の終電です</string>
     <string name="subway_empty_no_more">この後の列車情報はまだありません</string>
     <string name="subway_empty_transfer">本日乗り換えられる列車はもうありません</string>
     <string name="subway_error_title">電鉄情報を読み込めませんでした</string>
@@ -451,10 +449,12 @@
     <string name="campus_commuter_running">運行中</string>
     <string name="campus_commuter_before_run">出発前</string>
     <string name="campus_commuter_arrival">%1$s %2$s 到着</string>
+    <string name="campus_commuter_arrival_unknown">%1$s 到着</string>
     <string name="campus_event_ongoing">進行中</string>
     <string name="campus_event_days">D-%1$d</string>
     <string name="campus_spoken_time">%1$s時%2$s分</string>
     <string name="campus_commuter_hero_desc">通学バス%1$s番 %2$s路線、%3$s。%4$s %5$s発、%6$s %7$s着。通学バスの時刻表を開く</string>
+    <string name="campus_commuter_hero_desc_no_arrival">通学バス%1$s番 %2$s路線、%3$s。%4$s %5$s発、%6$s着。通学バスの時刻表を開く</string>
     <string name="campus_event_hero_desc">今後の予定、%1$s。学事暦を開く</string>
     <string name="campus_event_row_desc">%1$s、%2$s、%3$s</string>
     <string name="campus_donate_desc">寄付する、KakaoPayへ移動</string>
@@ -716,6 +716,9 @@
     <string name="commuter_status_before">運行前</string>
     <string name="commuter_status_finished">運行終了</string>
     <string name="commuter_status_off">運行なし</string>
+    <string name="commuter_status_departed">出発済み</string>
+    <string name="commuter_unknown_times_note">時刻のない停留所は路線の順番のみ表示します。</string>
+    <string name="commuter_departed_note">このバスはすでにキャンパスを出発したため、乗車できません。</string>
     <string name="commuter_tag_departure">出発</string>
     <string name="commuter_tag_arrival">到着</string>
     <string name="commuter_fold">前の停留所%1$dか所を表示</string>
@@ -738,6 +741,7 @@
     <string name="reading_room_level_mid">普通</string>
     <string name="reading_room_level_busy">混雑</string>
     <string name="reading_room_level_full">満席</string>
+    <string name="reading_room_seat_total">/ %1$d席</string>
     <string name="reading_room_row_accessibility">%1$s、残り%2$d席、全%3$d席、%4$s</string>
     <string name="reading_room_bell_on_a11y">%1$sの空席通知をオンにする</string>
     <string name="reading_room_bell_off_a11y">%1$sの空席通知をオフにする</string>
@@ -898,7 +902,6 @@
     <string name="bus_seats_a11y">残り%1$d席</string>
     <string name="bus_a11y_timetable_based">時刻表基準</string>
     <string name="bus_empty_title">到着予定のバスはありません</string>
-    <string name="bus_empty_body">始発は時刻表で確認してください</string>
     <string name="bus_card_a11y">%1$s番 %2$s の到着情報</string>
     <string name="bus_card_timetable">全時刻表</string>
     <string name="bus_card_log">出発記録</string>
@@ -1165,4 +1168,27 @@
     <string name="shuttle_c_transfer_walk">ホームまで徒歩%1$d分</string>
     <string name="shuttle_c_transfer_wait_now">すぐ乗車</string>
     <string name="shuttle_c_transfer_wait">待ち時間%1$d分</string>
+    <string name="assistant_network_error">ネットワークに接続できません。接続を確認してからもう一度お試しください。</string>
+    <string name="assistant_cafeteria_menus">今日の%1$sのメニューです。%2$s</string>
+    <string name="assistant_cafeteria_entry">%1$s：%2$s</string>
+    <string name="assistant_cafeteria_entry_with_time">%1$s（%2$s）：%3$s</string>
+    <string name="assistant_cafeteria_no_menu">今日の%1$sのメニュー情報がありません。休業日かもしれません。</string>
+    <string name="assistant_cafeteria_no_menu_named">今日の%1$sの%2$sメニュー情報がありません。休業日かもしれません。</string>
+    <string name="assistant_cafeteria_unknown">「%1$s」という食堂が見つかりませんでした。Student Cafeteria のように食堂名で話してください。</string>
+    <string name="assistant_shuttle_next">%1$sから%2$d分後（%3$s）に出発、行き先は%4$s</string>
+    <string name="assistant_shuttle_next_now">%1$sからまもなく出発（%2$s）、行き先は%3$s</string>
+    <string name="assistant_shuttle_following">次の便は%1$sに出発します。</string>
+    <string name="assistant_shuttle_ended">%1$sのシャトルは本日の運行を終了しました。</string>
+    <string name="assistant_shuttle_ended_destination">%1$sから%2$s方面のシャトルは本日の運行を終了しました。</string>
+    <string name="assistant_shuttle_unknown_stop">「%1$s」という停留所が見つかりませんでした。Dormitory、Shuttlecock、Station、Terminal、Jungang のいずれかで話してください。</string>
+    <string name="assistant_shuttle_unknown_destination">「%1$s」という行き先が見つかりませんでした。Station、Terminal、Jungang、Campus のいずれかで話してください。</string>
+    <string name="assistant_shortcut_shuttle_dormitory_short">寮シャトル</string>
+    <string name="assistant_shortcut_shuttle_dormitory_long">寮発のシャトル時刻</string>
+    <string name="assistant_shortcut_shuttle_station_short">漢大前シャトル</string>
+    <string name="assistant_shortcut_shuttle_station_long">漢大前駅発のシャトル時刻</string>
+    <string name="assistant_shortcut_cafeteria_short">今の学食</string>
+    <string name="assistant_shortcut_cafeteria_long">今の時間帯の学食メニュー</string>
+    <string name="service_ended_body">始発は時刻表で確認してください</string>
+    <string name="shuttle_halt_title">本日はシャトルの運行がありません</string>
+    <string name="shuttle_halt_body">近くのバスや電車をご利用ください</string>
 </resources>
