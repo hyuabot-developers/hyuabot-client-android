@@ -28,7 +28,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -50,8 +49,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.timetableBottomPadding
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentTone
 import app.kobuggi.hyuabot.ui.common.compose.SettingsScaffold
 import app.kobuggi.hyuabot.ui.common.compose.hyuabotFilterChipColors
@@ -120,7 +119,7 @@ fun BusTimetableScreen(
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(bottom = 40.dp),
+            contentPadding = PaddingValues(bottom = timetableBottomPadding()),
         ) {
             item(key = "segments", contentType = TimetableItem.Segments) {
                 val counts = tabs.associateWith { BusDisplayLogic.entries(items, it, activeFilter).size }
@@ -249,7 +248,7 @@ private fun RouteChips(routes: List<String>, selected: String?, tone: HyuabotSeg
                 FilterChip(
                     selected = route == selected,
                     onClick = { onSelect(route) },
-                    label = { Text(label, style = ChipStyle, maxLines = 1) },
+                    label = { Text(label, style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = BUS_TNUM), maxLines = 1) },
                     modifier = Modifier.heightIn(min = 32.dp),
                     shape = RoundedCornerShape(8.dp),
                     colors = hyuabotFilterChipColors(tone),
@@ -259,8 +258,6 @@ private fun RouteChips(routes: List<String>, selected: String?, tone: HyuabotSeg
         }
     }
 }
-
-private val ChipStyle = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = BUS_TNUM)
 
 /** 시 블록: 시 열(폭 44) + 칸 격자(칸 사이 6). 04:00 이전은 '00시' + '자정 이후'. */
 @Composable
@@ -362,7 +359,6 @@ private fun TimetableCell(row: BusTimetableRow, stopId: Int, modifier: Modifier 
             entry.route,
             style = MaterialTheme.typography.labelMedium.copy(
                 fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal,
-                lineHeight = 16.sp,
             ),
             color = if (isNext) colors.heroSub else scheme.onSurfaceVariant,
             maxLines = 1,

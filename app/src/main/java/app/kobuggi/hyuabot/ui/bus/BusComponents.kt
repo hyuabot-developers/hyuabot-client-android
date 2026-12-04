@@ -47,6 +47,9 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.CardEmptyLine
+import app.kobuggi.hyuabot.ui.common.compose.HeroWordText
+import app.kobuggi.hyuabot.ui.common.compose.bodyMediumLarge
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
 import app.kobuggi.hyuabot.ui.common.compose.rememberSkeletonPulse
 import app.kobuggi.hyuabot.ui.common.compose.skeletonPulse
@@ -187,13 +190,7 @@ private fun HeroCell(entry: BusHeroEntry, modifier: Modifier = Modifier) {
             overflow = TextOverflow.Ellipsis,
         )
         if (row.isSoon) {
-            Text(
-                stringResource(R.string.bus_soon_arrival),
-                style = typography.titleLarge.copy(fontSize = 36.sp, lineHeight = 48.sp, letterSpacing = (-0.5).sp),
-                color = bigColor,
-                maxLines = 1,
-                modifier = Modifier.heightIn(min = 48.dp),
-            )
+            HeroWordText(stringResource(R.string.bus_soon_arrival), bigColor)
         } else {
             Row(Modifier.heightIn(min = 48.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
@@ -263,7 +260,7 @@ internal fun BusNoticeRow(
     if (notices.isEmpty()) return
     val scheme = MaterialTheme.colorScheme
     val current = index.coerceIn(0, notices.lastIndex)
-    val resources = androidx.compose.ui.platform.LocalContext.current.resources
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val rawTitle = notices[current].title
     val title by androidx.compose.runtime.produceState(
         initialValue = DynamicTextTranslator.cachedOrOriginal(resources, rawTitle),
@@ -289,10 +286,11 @@ internal fun BusNoticeRow(
         ) {
             Icon(BusIcons.Megaphone, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(18.dp))
         }
-        Crossfade(targetState = current, modifier = Modifier.weight(1f), label = "notice") { _ ->
+        // 제목(번역이 늦게 오면 번역문)이 바뀔 때마다 앞뒤 글자를 겹쳐 바꾼다.
+        Crossfade(targetState = title, modifier = Modifier.weight(1f), label = "notice") { text ->
             Text(
-                title,
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Normal),
+                text,
+                style = MaterialTheme.typography.bodyMediumLarge,
                 color = scheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -325,7 +323,7 @@ internal fun BusCard(description: String, modifier: Modifier = Modifier, topGap:
 }
 
 @Composable
-internal fun BusCardDescription(spec: BusSectionSpec): String =
+internal fun busCardDescription(spec: BusSectionSpec): String =
     stringResource(R.string.bus_card_a11y, spec.routeNames.joinToString("·"), busStopName(spec.stopId))
 
 /** 카드 머리: 정류장(굵게) + '%s 방면' · info 버튼. 최소 56 · 패딩 8/4/8/16. */
@@ -342,7 +340,7 @@ internal fun BusCardHeader(spec: BusSectionSpec, onInfo: () -> Unit) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 stop,
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleMedium,
                 color = scheme.onSurface,
                 maxLines = if (isLargeFont()) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
@@ -428,27 +426,11 @@ internal fun BusArrivalRowItem(row: BusArrivalRow, destinationName: String) {
     }
 }
 
-/** 빈 행: 최소 88 · 패딩 14/16 · 가운데. */
+/** 빈 행: 위 구분선 + 전철과 같은 [CardEmptyLine](첫차 안내는 히어로 자리 카드가 맡는다). */
 @Composable
 internal fun BusEmptyRow() {
     BusRowDivider()
-    Column(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 88.dp).padding(horizontal = 16.dp, vertical = 14.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-    ) {
-        Text(
-            stringResource(R.string.bus_empty_title),
-            style = MaterialTheme.typography.titleSmall,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            stringResource(R.string.bus_empty_body),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-    }
+    CardEmptyLine(stringResource(R.string.bus_empty_title))
 }
 
 /** 카드 바닥: 위 선 + '전체 시간표' · '출발 기록' 2등분. 보이는 44 · 터치 48. */

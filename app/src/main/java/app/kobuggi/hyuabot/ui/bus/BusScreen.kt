@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.ServiceEndedCard
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotPullToRefresh
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentTone
 import app.kobuggi.hyuabot.ui.common.compose.LocalTopBarNestedScroll
@@ -207,11 +208,20 @@ private fun LazyListScope.busReadyItems(
     }
     if (tabModel.hero.isNotEmpty()) {
         item(key = "hero-$tab", contentType = BusItem.Hero) { BusHero(tabModel.hero, tabModel.cards) }
+    } else {
+        // 도착 예정 버스가 하나도 없으면 히어로 자리에 셔틀 · 전철과 같은 가운데 정렬 안내.
+        item(key = "ended-$tab", contentType = BusItem.Hero) {
+            ServiceEndedCard(
+                title = stringResource(R.string.bus_empty_title),
+                body = stringResource(R.string.service_ended_body),
+                modifier = Modifier.padding(start = BusGutter, end = BusGutter, top = BusSectionGap),
+            )
+        }
     }
     tabModel.cards.forEachIndexed { index, card ->
         item(key = "card-$tab-${card.spec.stopId}-${card.spec.routeIds.joinToString("-")}", contentType = BusItem.Card) {
             BusCard(
-                BusCardDescription(card.spec),
+                busCardDescription(card.spec),
                 topGap = if (index == 0 && tabModel.hero.isNotEmpty()) BusSectionGap else 16.dp,
             ) {
                 BusCardHeader(card.spec) { actions.onStopInfo(card.spec) }
@@ -231,7 +241,7 @@ private fun LazyListScope.busLoadingItems(sections: List<BusSectionSpec>) {
     item(key = "hero-skeleton", contentType = BusItem.Hero) { BusHeroSkeleton() }
     sections.forEach { spec ->
         item(key = "skeleton-${spec.stopId}-${spec.routeIds.joinToString("-")}", contentType = BusItem.Card) {
-            BusCard(BusCardDescription(spec)) {
+            BusCard(busCardDescription(spec)) {
                 BusCardHeader(spec) {}
                 repeat(3) {
                     BusRowDivider()
