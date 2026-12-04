@@ -92,12 +92,12 @@ internal fun BusRouteBadge(name: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** 도착 행의 노선 번호: 배지 없이 전철 행선과 같은 bodyLarge Bold 글자, 색만 노선 색. */
+/** 도착 행의 노선 번호: 배지 없이 전철 행선과 같은 titleMedium(17/22 B) 글자, 색만 노선 색. */
 @Composable
 internal fun BusRouteNumber(name: String, modifier: Modifier = Modifier) {
     Text(
         name,
-        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = BUS_TNUM),
+        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = BUS_TNUM),
         color = busThemeOf(name).colors().text,
         maxLines = 1,
         modifier = modifier,

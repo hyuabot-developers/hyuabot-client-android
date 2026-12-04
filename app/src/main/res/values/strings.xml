@@ -325,7 +325,6 @@
     <string name="subway_badge_suin">수인</string>
     <string name="subway_station_name">한대앞</string>
     <string name="subway_oido">오이도</string>
-    <string name="subway_timetable_link">시간표</string>
     <string name="subway_timetable_link_a11y">%1$s %2$s 시간표</string>
     <string name="subway_soon_arrival">곧 도착</string>
     <string name="subway_soon_departure">곧 출발</string>
@@ -343,7 +342,6 @@
     <string name="subway_first">첫차</string>
     <string name="subway_service_ended">운행 종료</string>
     <string name="subway_empty_ended">오늘 운행이 끝났어요</string>
-    <string name="subway_empty_last">위 열차가 오늘 막차예요</string>
     <string name="subway_empty_no_more">이후 열차 정보가 아직 없어요</string>
     <string name="subway_empty_transfer">오늘 갈아탈 열차가 더 없어요</string>
     <string name="subway_error_title">전철 정보를 불러오지 못했어요</string>
@@ -517,10 +515,12 @@
     <string name="campus_commuter_running">운행 중</string>
     <string name="campus_commuter_before_run">출발 전</string>
     <string name="campus_commuter_arrival">%1$s %2$s 도착</string>
+    <string name="campus_commuter_arrival_unknown">%1$s 도착</string>
     <string name="campus_event_ongoing">진행 중</string>
     <string name="campus_event_days">D-%1$d</string>
     <string name="campus_spoken_time">%1$s시 %2$s분</string>
     <string name="campus_commuter_hero_desc">통학버스 %1$s번 %2$s 노선, %3$s. %4$s %5$s 출발, %6$s %7$s 도착. 통학버스 시간표 열기</string>
+    <string name="campus_commuter_hero_desc_no_arrival">통학버스 %1$s번 %2$s 노선, %3$s. %4$s %5$s 출발, %6$s 도착. 통학버스 시간표 열기</string>
     <string name="campus_event_hero_desc">다가오는 일정, %1$s. 학사일정 열기</string>
     <string name="campus_event_row_desc">%1$s, %2$s, %3$s</string>
     <string name="campus_donate_desc">기부하기, 카카오페이로 이동</string>
@@ -771,6 +771,9 @@
     <string name="commuter_status_before">운행 전</string>
     <string name="commuter_status_finished">운행 종료</string>
     <string name="commuter_status_off">운행 안함</string>
+    <string name="commuter_status_departed">이미 출발</string>
+    <string name="commuter_unknown_times_note">도착 시각이 없는 정류장은 노선 순서만 보여 드려요.</string>
+    <string name="commuter_departed_note">이 버스는 이미 캠퍼스를 떠나 탈 수 없어요.</string>
     <string name="commuter_tag_departure">출발</string>
     <string name="commuter_tag_arrival">도착</string>
     <string name="commuter_fold">이전 정류장 %1$d곳 보기</string>
@@ -793,6 +796,7 @@
     <string name="reading_room_level_mid">보통</string>
     <string name="reading_room_level_busy">혼잡</string>
     <string name="reading_room_level_full">만석</string>
+    <string name="reading_room_seat_total">/ %1$d석</string>
     <string name="reading_room_row_accessibility">%1$s, 잔여 %2$d석, 전체 %3$d석, %4$s</string>
     <string name="reading_room_bell_on_a11y">%1$s 빈자리 알림 받기</string>
     <string name="reading_room_bell_off_a11y">%1$s 빈자리 알림 해제</string>
@@ -953,7 +957,6 @@
     <string name="bus_seats_a11y">잔여 %1$d석</string>
     <string name="bus_a11y_timetable_based">시간표 기준</string>
     <string name="bus_empty_title">도착 예정인 버스가 없어요</string>
-    <string name="bus_empty_body">첫차 시간은 시간표에서 확인해 주세요</string>
     <string name="bus_card_a11y">%1$s번 %2$s 도착 정보</string>
     <string name="bus_card_timetable">전체 시간표</string>
     <string name="bus_card_log">출발 기록</string>
@@ -1220,4 +1223,7 @@
     <string name="shuttle_c_transfer_walk">승강장까지 도보 %1$d분</string>
     <string name="shuttle_c_transfer_wait_now">바로 탑승</string>
     <string name="shuttle_c_transfer_wait">%1$d분 대기</string>
+    <string name="service_ended_body">첫차 시간은 시간표에서 확인해 주세요</string>
+    <string name="shuttle_halt_title">오늘은 셔틀이 운행하지 않아요</string>
+    <string name="shuttle_halt_body">근처 버스나 전철을 이용해 주세요</string>
 </resources>

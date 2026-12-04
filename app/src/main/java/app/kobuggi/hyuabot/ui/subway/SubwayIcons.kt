@@ -24,7 +24,6 @@ private fun lineIcon(name: String, stroke: Float, vararg paths: String): ImageVe
     }.build()
 
 internal object SubwayIcons {
-    val ChevronRight = lineIcon("SubwayChevronRight", 3f, "m9 18 6-6-6-6")
     val ChevronDown = lineIcon("SubwayChevronDown", 2.5f, "m6 9 6 6 6-6")
     val Check = lineIcon("SubwayCheck", 2.25f, "M20 6 9 17l-5-5")
 }

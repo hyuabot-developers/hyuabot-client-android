@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.bodyMediumLarge
 import androidx.compose.ui.res.colorResource
 import app.kobuggi.hyuabot.ui.common.compose.sectionHeaderStyle
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
@@ -167,7 +168,7 @@ private fun LicenseGroupHeader(name: String, count: Int) {
     }
 }
 
-/** 행: 최소 56 · 위아래 8 · 앞뒤 20 · 이름 16/20 B + 버전 13/18. 구분선은 앞 20만 띄운다. */
+/** 행: 최소 56 · 위아래 8 · 앞뒤 20 · 이름 16/20 B + 버전 13/18. 구분선은 글자와 같게 앞뒤 20을 띄운다(문의·통학버스 목록과 같음). */
 @Composable
 private fun LicenseRow(library: LibraryLicense, groupName: String, first: Boolean, twoLines: Boolean, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
@@ -178,7 +179,7 @@ private fun LicenseRow(library: LibraryLicense, groupName: String, first: Boolea
             .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = description },
     ) {
-        if (!first) HorizontalDivider(modifier = Modifier.padding(start = 20.dp), thickness = 1.dp, color = scheme.outlineVariant)
+        if (!first) HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp), thickness = 1.dp, color = scheme.outlineVariant)
         Column(
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
@@ -226,7 +227,7 @@ private fun NoResults(query: String, onClear: () -> Unit) {
         )
         Text(
             stringResource(R.string.licenses_no_results_query, query),
-            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+            style = MaterialTheme.typography.bodyMediumLarge,
             color = scheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )

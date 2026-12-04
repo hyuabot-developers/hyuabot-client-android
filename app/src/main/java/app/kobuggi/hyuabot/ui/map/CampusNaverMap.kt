@@ -15,6 +15,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -64,7 +66,8 @@ fun CampusNaverMap(
     MapViewLifecycle(mapView)
     AndroidView(factory = { mapView }, modifier = modifier)
 
-    val density = context.resources.displayMetrics.density
+    val density = LocalDensity.current.density
+    val resources = LocalResources.current
     val bitmaps = remember(dark) { MapMarkerBitmaps(context, dark) }
     var translationTick by remember { mutableIntStateOf(0) }
     val requestedTranslations = remember { mutableSetOf<String>() }
@@ -157,7 +160,6 @@ fun CampusNaverMap(
     // 핀 그리기. 건물 이름은 앱 언어로 번역한 것(캐시가 없으면 원문 먼저)을 쓰고, 번역이 도착하면 다시 그린다.
     DisposableEffect(naverMap, plan, dark, translationTick) {
         val map = naverMap
-        val resources = context.resources
         fun labelOf(spec: MapMarkerSpec): String {
             if (requestedTranslations.add(spec.label)) {
                 DynamicTextTranslator.translateText(resources, spec.label) {

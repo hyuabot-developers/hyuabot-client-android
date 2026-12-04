@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.bodyMediumLarge
 import app.kobuggi.hyuabot.ui.bus.BusIcons
 import app.kobuggi.hyuabot.ui.bus.BusRowDivider
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
@@ -86,7 +87,7 @@ import kotlinx.coroutines.delay
 
 // ───────────────────────── 칩 · 플래그 ─────────────────────────
 
-/** 노선 이름: 버스 노선 번호 · 전철 행선과 같은 bodyLarge Bold 글자, 색만 노선 색. */
+/** 노선 이름: 버스 노선 번호 · 전철 행선과 같은 titleMedium(17/22 B) 글자, 색만 노선 색. */
 @Composable
 internal fun ShuttleChipView(chip: ShuttleChip, modifier: Modifier = Modifier) {
     Text(
@@ -133,7 +134,7 @@ internal fun ShuttleStopChipGrid(
         modifier = modifier
             .padding(start = ShuttleGutter, end = ShuttleGutter, top = topGap)
             .fillMaxWidth()
-            .padding(4.dp)
+            .padding(vertical = 4.dp)
             .alpha(if (enabled) 1f else 0.5f)
             .selectableGroup()
             .onGloballyPositioned { onBounds(it.boundsInRoot()) },
@@ -247,7 +248,7 @@ internal fun ShuttleLocationRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Icon(HyuabotIcons.NearMe, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
-            Text(label, style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, lineHeight = 18.sp), color = tint, maxLines = 2)
+            Text(label, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold), color = tint, maxLines = 2)
         }
         Spacer(Modifier.weight(1f))
         Row(modifier = Modifier.offset(x = 13.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -349,7 +350,7 @@ internal fun ShuttleCard(modifier: Modifier = Modifier, top: Dp = 16.dp, content
     ) { content() }
 }
 
-/** 카드 머리: 제목(15/20 B) + 둘째 줄(선택) · 노선도 버튼(방면 카드만, 펼치면 brandTint 바탕). */
+/** 카드 머리: 제목(17/22 B) + 둘째 줄(선택) · 노선도 버튼(방면 카드만, 펼치면 brandTint 바탕). */
 @Composable
 internal fun ShuttleCardHeader(
     title: String,
@@ -370,7 +371,7 @@ internal fun ShuttleCardHeader(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     title,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleMedium,
                     color = scheme.onSurface,
                     maxLines = if (large) 2 else 1,
                     overflow = TextOverflow.Ellipsis,
@@ -460,41 +461,41 @@ internal fun ShuttleEndedRow() {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .heightIn(min = 60.dp)
+            .padding(horizontal = 16.dp, vertical = 10.dp)
             .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
     ) {
-        Icon(ShuttleIcons.Moon, contentDescription = null, tint = LocalHyuabotColors.current.iconTertiary, modifier = Modifier.size(16.dp))
+        Icon(ShuttleIcons.Moon, contentDescription = null, tint = LocalHyuabotColors.current.iconTertiary, modifier = Modifier.size(14.dp))
         Text(
             stringResource(R.string.shuttle_c_ended),
-            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
 
-/** 그 요일 운행이 없는 방면: 최소 88 · 가운데 · 제목 15/20 B + 본문 13/18. */
+/** 그 요일 운행이 없는 방면: 위 구분선 + [ShuttleEmptyBlock]. */
 @Composable
 internal fun ShuttleNoServiceRow(weekend: Boolean) {
     BusRowDivider()
+    ShuttleEmptyBlock(
+        title = stringResource(if (weekend) R.string.shuttle_c_none_weekend_title else R.string.shuttle_c_none_weekday_title),
+        body = stringResource(if (weekend) R.string.shuttle_c_none_weekend_body else R.string.shuttle_c_none_weekday_body),
+    )
+}
+
+/** 카드 안 두 줄 빈 안내(방면 카드 · 정류장 시트 공통): 최소 88 · 가운데 · 제목 15/20 B + 본문 13/18. */
+@Composable
+internal fun ShuttleEmptyBlock(title: String, body: String) {
     Column(
         modifier = Modifier.fillMaxWidth().heightIn(min = 88.dp).padding(horizontal = 16.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
     ) {
-        Text(
-            stringResource(if (weekend) R.string.shuttle_c_none_weekend_title else R.string.shuttle_c_none_weekday_title),
-            style = MaterialTheme.typography.titleSmall,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            stringResource(if (weekend) R.string.shuttle_c_none_weekend_body else R.string.shuttle_c_none_weekday_body),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
+        Text(title, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
+        Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 }
 
@@ -570,15 +571,15 @@ internal fun ShuttleRouteMatrix(matrix: ShuttleMatrix, directionName: String, mo
 
 // ───────────────────────── 다른 교통편 ─────────────────────────
 
-/** 다른 교통편 행: 최소 60 · 배지 + 방면(15/20 B) + 정류장(13/18) · 'n분' · ⓘ. 위에 x16부터 구분선. */
+/** 다른 교통편 행: 최소 60 · 배지 + 방면(15/20 B) + 정류장(13/18) · 'n분' · ⓘ. [divider]면 위에 x16부터 구분선. */
 @Composable
-internal fun ShuttleAltRowView(row: ShuttleAltRow, badgeWidth: Dp, onInfo: () -> Unit) {
+internal fun ShuttleAltRowView(row: ShuttleAltRow, badgeWidth: Dp, onInfo: () -> Unit, divider: Boolean = true) {
     val scheme = MaterialTheme.colorScheme
     val next = row.next
     val label = row.label.text()
     val minutesText = next?.minutes?.let { stringResource(R.string.shuttle_c_minutes_value, it) } ?: stringResource(R.string.shuttle_c_alt_none)
     val description = stringResource(R.string.shuttle_c_alt_a11y, row.badge, label, row.busStopName, minutesText)
-    BusRowDivider()
+    if (divider) BusRowDivider()
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -659,7 +660,7 @@ internal fun ShuttleErrorBlock(onRetry: () -> Unit, onTimetable: () -> Unit, mod
         )
         Text(
             stringResource(R.string.shuttle_c_error_body),
-            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 20.sp),
+            style = MaterialTheme.typography.bodyMediumLarge,
             color = scheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 4.dp),

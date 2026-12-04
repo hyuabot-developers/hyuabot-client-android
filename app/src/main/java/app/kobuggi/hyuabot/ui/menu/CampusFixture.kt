@@ -33,6 +33,21 @@ object CampusFixture {
     /** 서울 캠퍼스: 학사일정 히어로, 일정 카드 숨김 (CampusSeoul). */
     val seoul = CampusUiState(campusID = 1, hero = CampusHero.Events(events[0], events.drop(1)), events = events)
 
+    /** 하교 버스가 캠퍼스를 떠난 뒤: 히어로는 남고 출발 시각에 취소선. */
+    val departed = commuter.copy(
+        hero = CampusHero.Commuter(
+            bus.copy(
+                routeName = "D",
+                running = false,
+                departed = true,
+                departTime = "17:40",
+                departStop = "ERICA 민주광장",
+                arriveTime = "19:00",
+                arriveStop = "잠실5단지A 528동",
+            ),
+        ),
+    )
+
     val loading = commuter.copy(hero = CampusHero.Loading)
 
     val failed = commuter.copy(hero = CampusHero.Failed)
@@ -42,6 +57,7 @@ object CampusFixture {
 
     fun byName(name: String): CampusUiState? = when (name) {
         "commuter" -> commuter
+        "departed" -> departed
         "seoul" -> seoul
         "loading" -> loading
         "failed" -> failed

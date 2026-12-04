@@ -2,10 +2,10 @@ package app.kobuggi.hyuabot.service.assistant
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
+import androidx.core.net.toUri
 import app.kobuggi.hyuabot.R
 
 object AssistantShortcutPublisher {
@@ -13,6 +13,7 @@ object AssistantShortcutPublisher {
     const val SHORTCUT_SHUTTLE_STATION = "assistant_shuttle_station"
     const val SHORTCUT_CAFETERIA_NOW = "assistant_cafeteria_now"
     const val STATIC_SHORTCUT_COUNT = 4
+    private const val EXTRA_SHORTCUT_ID = "app.kobuggi.hyuabot.extra.SHORTCUT_ID"
 
     fun buildShortcuts(context: Context): List<ShortcutInfoCompat> = listOf(
         buildShortcut(
@@ -49,6 +50,12 @@ object AssistantShortcutPublisher {
         }
     }
 
+    /** 바로가기로 열렸으면 런처에 사용 기록을 알려, 자주 쓰는 바로가기가 위에 오게 한다. */
+    fun reportUsedIfShortcut(context: Context, intent: Intent?) {
+        val id = intent?.getStringExtra(EXTRA_SHORTCUT_ID) ?: return
+        runCatching { ShortcutManagerCompat.reportShortcutUsed(context, id) }
+    }
+
     private fun buildShortcut(
         context: Context,
         id: String,
@@ -61,7 +68,9 @@ object AssistantShortcutPublisher {
         .setLongLabel(context.getString(longLabel))
         .setIcon(IconCompat.createWithResource(context, icon))
         .setIntent(
-            Intent(Intent.ACTION_VIEW, Uri.parse(uri)).setPackage(context.packageName),
+            Intent(Intent.ACTION_VIEW, uri.toUri())
+                .setPackage(context.packageName)
+                .putExtra(EXTRA_SHORTCUT_ID, id),
         )
         .build()
 }

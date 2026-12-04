@@ -228,6 +228,8 @@ class MapViewModel @Inject constructor(private val apolloClient: ApolloClient) :
                 mode = MapMode.Building,
                 selected = building,
                 result = null,
+                // 검색에서 고른 건물은 닫으면 작은 단계로 돌아간다(목록에서 고른 건물은 펼친 목록으로 돌아간다).
+                listExpanded = if (it.mode == MapMode.Searching) false else it.listExpanded,
                 query = "",
                 search = MapSearchState.Idle,
                 camera = if (moveCamera) nextCamera(building.latitude, building.longitude, null) else it.camera,
@@ -249,6 +251,7 @@ class MapViewModel @Inject constructor(private val apolloClient: ApolloClient) :
             it.copy(
                 mode = MapMode.Result,
                 result = room,
+                listExpanded = false,
                 selected = MapBuilding(room.building, room.latitude, room.longitude, room.url),
                 query = room.number,
                 search = MapSearchState.Idle,

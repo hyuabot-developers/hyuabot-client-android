@@ -43,7 +43,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -58,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.bodyMediumLarge
 import app.kobuggi.hyuabot.ui.common.compose.NoticeSheet
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
 import app.kobuggi.hyuabot.ui.common.compose.rememberSkeletonPulse
@@ -75,7 +78,6 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
-import java.util.Locale
 
 // ───────────────────────── 설정 시트 ─────────────────────────
 
@@ -326,7 +328,7 @@ private fun RouteRunningCard(route: BusRouteRunning) {
             ) {
                 Text(
                     stringResource(R.string.bus_direction, entry.terminalName),
-                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 20.sp),
+                    style = MaterialTheme.typography.bodyMediumLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
@@ -349,8 +351,9 @@ private fun StopMap(latitude: Double, longitude: Double, name: String) {
     val description = stringResource(R.string.bus_stop_map_a11y, name)
     val mapView = remember { MapView(context, NaverMapOptions().useTextureView(true)) }
     MapViewLifecycle(mapView)
+    val fontScale = LocalConfiguration.current.fontScale
     val bitmaps = remember(dark) { MapMarkerBitmaps(context, dark) }
-    LaunchedEffect(mapView, latitude, longitude, dark, name) {
+    LaunchedEffect(mapView, latitude, longitude, dark, name, fontScale) {
         mapView.getMapAsync { naver ->
             naver.uiSettings.apply {
                 isScrollGesturesEnabled = false
@@ -366,7 +369,7 @@ private fun StopMap(latitude: Double, longitude: Double, name: String) {
             naver.isNightModeEnabled = dark
             val position = LatLng(latitude, longitude)
             naver.moveCamera(CameraUpdate.scrollAndZoomTo(position, MAP_ZOOM))
-            val icon = bitmaps.busStop(name, maxLabelDp = 280f * context.resources.configuration.fontScale.coerceAtLeast(1f))
+            val icon = bitmaps.busStop(name, maxLabelDp = 280f * fontScale.coerceAtLeast(1f))
             Marker().apply {
                 this.position = position
                 this.icon = icon.image
@@ -457,7 +460,7 @@ private val DateHeader = DateTimeFormatter.ofPattern("MM/dd")
 @Composable
 private fun LogColumn(date: LocalDate, rows: List<BusDepartureLogRow>, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
-    val weekday = date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())
+    val weekday = date.dayOfWeek.getDisplayName(TextStyle.FULL, LocalLocale.current.platformLocale)
     val description = stringResource(R.string.bus_log_column_a11y, date.format(DateHeader), weekday)
     Column(
         modifier = modifier

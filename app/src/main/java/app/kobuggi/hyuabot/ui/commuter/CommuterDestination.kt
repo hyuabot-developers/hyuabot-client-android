@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.core.net.toUri
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -59,7 +60,7 @@ fun CommuterDestination(
         // 디버그 픽스처는 위치를 쓰지 않으므로 권한도 묻지 않는다. 앱을 통틀어 한 번만 묻는다(iOS .notDetermined와 같음).
         val prefs = context.getSharedPreferences("commuter", Context.MODE_PRIVATE)
         if (!prefs.getBoolean("location_asked", false) && fixtureQuery == null) {
-            prefs.edit().putBoolean("location_asked", true).apply()
+            prefs.edit { putBoolean("location_asked", true) }
             if (!hasLocationPermission(context)) {
                 permission.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
             }

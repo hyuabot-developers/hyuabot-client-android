@@ -12,6 +12,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.PathParser
 import androidx.core.graphics.createBitmap
+import androidx.core.graphics.toColorInt
 import app.kobuggi.hyuabot.R
 import com.naver.maps.map.overlay.OverlayImage
 import kotlin.math.ceil
@@ -38,7 +39,7 @@ class MapMarkerBitmaps(context: Context, private val dark: Boolean) {
     // 풍선·글리프는 DevTokens(brand / on-brand) 리소스, 테두리·이름·halo는 시안의 지도 팔레트.
     private val fillColor = ContextCompat.getColor(context, R.color.md_primary)
     private val glyphColor = ContextCompat.getColor(context, R.color.md_on_primary)
-    private val edgeColor = if (dark) Color.parseColor("#1E2023") else Color.WHITE
+    private val edgeColor = if (dark) "#1E2023".toColorInt() else Color.WHITE
     private val labelColor = if (dark) Color.WHITE else ContextCompat.getColor(context, R.color.md_on_surface)
     private val haloColor = if (dark) Color.BLACK else Color.WHITE
 

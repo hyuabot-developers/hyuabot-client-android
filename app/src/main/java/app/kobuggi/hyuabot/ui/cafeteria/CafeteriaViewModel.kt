@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 
@@ -86,6 +87,17 @@ class CafeteriaViewModel internal constructor(
                 if (result != null) prefetch(campus, listOf(date.minusDays(1), date.plusDays(1), clock.value.toLocalDate()))
             }
         }
+        .onEach(::applyPendingMealPick)
+
+    /** 시각으로 고른 식사를 메뉴가 받아진 뒤 한 번만 메뉴가 있는 식사로 고쳐 잡을 날짜. 사용자가 식사를 직접 고르면 비운다. */
+    private var pendingMealPick: LocalDate? = null
+
+    private fun applyPendingMealPick(dated: DatedLoad) {
+        val ready = dated.load as? CafeteriaLoad.Ready ?: return
+        if (pendingMealPick != dated.date) return
+        pendingMealPick = null
+        meal.value = CafeteriaDisplayLogic.defaultMeal(meal.value, CafeteriaDisplayLogic.counts(ready.sources))
+    }
 
     val state: StateFlow<CafeteriaUiState> = combine(load, meal, clock) { dated, meal, now ->
         CafeteriaUiState(dated.date, now.toLocalDate(), meal, dated.load, now.minutesOfDay())
@@ -123,11 +135,13 @@ class CafeteriaViewModel internal constructor(
             val selection = MealPeriod.screenDefault(current)
             date.value = selection.date
             meal.value = selection.meal
+            pendingMealPick = selection.date
         }
     }
 
     /** 날짜를 바꾸면 식사도 지금 시각 기준으로 다시 고른다. */
     fun select(newDate: LocalDate) {
+        pendingMealPick = newDate
         date.value = newDate
         meal.value = MealPeriod.screenDefault(now()).meal
     }
@@ -135,6 +149,7 @@ class CafeteriaViewModel internal constructor(
     fun goToday() = select(clock.value.toLocalDate())
 
     fun selectMeal(newMeal: MealPeriod) {
+        pendingMealPick = null
         meal.value = newMeal
     }
 

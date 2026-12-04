@@ -1,9 +1,11 @@
 package app.kobuggi.hyuabot.ui.subway
 
+import app.kobuggi.hyuabot.ui.shuttle.ShuttleCardLink
+import app.kobuggi.hyuabot.ui.common.compose.CardEmptyLine
+import app.kobuggi.hyuabot.ui.common.compose.HeroWordText
 import app.kobuggi.hyuabot.ui.common.compose.isLargeFont
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,14 +16,12 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,13 +34,11 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -183,9 +181,9 @@ internal fun SubwayHero(line: SubwayLine, up: List<SubwayArrivalRow>, down: List
         }
         if (isLargeFont()) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                HeroHalf(upTitle, up.firstOrNull(), palette)
+                HeroHalf(upTitle, up.firstOrNull(), palette, Modifier.fillMaxWidth())
                 Box(Modifier.fillMaxWidth().height(1.dp).background(palette.divider))
-                HeroHalf(downTitle, down.firstOrNull(), palette)
+                HeroHalf(downTitle, down.firstOrNull(), palette, Modifier.fillMaxWidth())
             }
         } else {
             Row(Modifier.height(IntrinsicSize.Min).fillMaxWidth()) {
@@ -200,7 +198,12 @@ internal fun SubwayHero(line: SubwayLine, up: List<SubwayArrivalRow>, down: List
 @Composable
 private fun HeroHalf(title: String, row: SubwayArrivalRow?, palette: SubwayHeroPalette, modifier: Modifier = Modifier) {
     val typography = MaterialTheme.typography
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    // 운행이 끝난 쪽은 제목과 '운행 종료'를 가운데로 모은다.
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalAlignment = if (row == null) Alignment.CenterHorizontally else Alignment.Start,
+    ) {
         Text(
             title,
             style = typography.bodySmall.copy(fontWeight = FontWeight.Bold),
@@ -255,18 +258,6 @@ private fun HeroHalf(title: String, row: SubwayArrivalRow?, palette: SubwayHeroP
     }
 }
 
-/** 히어로 칸의 큰 글자 자리에 숫자 대신 들어가는 말('곧 도착' · '운행 종료'): 28/48, 숫자 줄과 같은 최소 높이 48. */
-@Composable
-private fun HeroWordText(text: String, color: Color) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleLarge.copy(fontSize = 28.sp, lineHeight = 48.sp, letterSpacing = (-0.5).sp),
-        color = color,
-        maxLines = 1,
-        modifier = Modifier.heightIn(min = 48.dp),
-    )
-}
-
 // ───────────────────────── 방면 카드 ─────────────────────────
 
 /** 방면 카드 바깥: r16 · 카드색 · clip. 머리와 행은 [content]에서 이어 그린다. */
@@ -281,12 +272,10 @@ internal fun SubwayCard(modifier: Modifier = Modifier, content: @Composable () -
     ) { content() }
 }
 
-/** 카드 머리: 배지 · 방면(제목) · '시간표 ›'. 높이 48, 좌우 16, 간격 10. */
+/** 카드 머리: 배지 · 방면(제목). 높이 48, 좌우 16, 간격 10. 시간표 링크는 셔틀 · 버스처럼 카드 아래 [SubwayTimetableFooter]가 맡는다. */
 @Composable
-internal fun SubwayDirectionHeader(line: SubwayLine, heading: SubwayHeading, onTimetable: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
+internal fun SubwayDirectionHeader(line: SubwayLine, heading: SubwayHeading) {
     val direction = stringResource(subwayDirectionRes(line, heading))
-    val linkDescription = stringResource(R.string.subway_timetable_link_a11y, stringResource(line.nameRes), direction)
     Row(
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -295,33 +284,24 @@ internal fun SubwayDirectionHeader(line: SubwayLine, heading: SubwayHeading, onT
         SubwayLineBadge(line)
         Text(
             direction,
-            style = MaterialTheme.typography.titleSmall,
-            color = scheme.onSurface,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f).semantics { heading() },
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        // 보이는 높이 44 · 터치 48. 오른쪽 8만큼 카드 안쪽 여백으로 밀어 글자 끝이 16 선에 놓인다.
-        Row(
-            modifier = Modifier
-                .offset(x = 8.dp)
-                .heightIn(min = SubwayTouch)
-                .clip(RoundedCornerShape(22.dp))
-                .clickable(role = Role.Button, onClick = onTimetable)
-                .padding(horizontal = 8.dp)
-                .semantics { contentDescription = linkDescription },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(
-                stringResource(R.string.subway_timetable_link),
-                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                color = scheme.primary,
-                maxLines = 1,
-            )
-            Icon(SubwayIcons.ChevronRight, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(12.dp))
-        }
     }
+}
+
+/** 카드 아래 '전체 시간표' 링크(셔틀 · 버스 카드와 같은 자리 · 모양). */
+@Composable
+internal fun SubwayTimetableFooter(line: SubwayLine, heading: SubwayHeading, onTimetable: () -> Unit) {
+    val direction = stringResource(subwayDirectionRes(line, heading))
+    ShuttleCardLink(
+        text = stringResource(R.string.bus_card_timetable),
+        description = stringResource(R.string.subway_timetable_link_a11y, stringResource(line.nameRes), direction),
+        onClick = onTimetable,
+    )
 }
 
 @Composable
@@ -352,7 +332,7 @@ internal fun SubwayTrainRow(row: SubwayArrivalRow) {
         ) {
             Text(
                 stringResource(R.string.subway_destination, row.destination),
-                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleMedium,
                 color = scheme.onSurface,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -369,7 +349,8 @@ internal fun SubwayTrainRow(row: SubwayArrivalRow) {
             if (row.isSoon) {
                 Text(
                     stringResource(R.string.subway_soon_arrival),
-                    style = style.copy(fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold),
+                    // 버스 · 셔틀 행의 값과 같은 20/24 B.
+                    style = style.copy(fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold),
                     color = LocalHyuabotColors.current.accentText,
                     maxLines = 1,
                 )
@@ -393,21 +374,11 @@ internal fun SubwayTrainRow(row: SubwayArrivalRow) {
     }
 }
 
-/** 빈 행: 최소 60 · 패딩 10/16 · 13/18 Regular 가운데, secondary. */
+/** 빈 행: 위 구분선 + [CardEmptyLine](버스 빈 행과 같음). */
 @Composable
 internal fun SubwayEmptyRow(text: String) {
     RowDivider()
-    Box(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 10.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-    }
+    CardEmptyLine(text)
 }
 
 // ───────────────────────── 빠른 환승 ─────────────────────────
@@ -443,7 +414,7 @@ internal fun SubwayTransferHeader(title: String, from: Color, to: Color) {
         SubwayTransferIcon(from, to)
         Text(
             title,
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f).semantics { heading() },
             maxLines = 2,
@@ -551,7 +522,8 @@ internal fun SubwayTransferRouteRow(route: SubwayTransferRoute, loadedAt: LocalD
     val first = route.first
     val second = route.second
     val firstColor = first.line.railColor
-    val soon = first.position == null && first.minutes <= 1
+    // 셔틀과 같이 1분 이상 남았으면 숫자로, 1분도 안 남았을 때만 '곧 출발'.
+    val soon = first.position == null && first.minutes <= 0
     val firstTrailing = first.position?.let { positionText(it) }
         ?: if (soon) stringResource(R.string.subway_soon_departure) else stringResource(R.string.subway_minutes_after, first.minutes)
     val secondClock = second?.let { stringResource(R.string.subway_departure_clock, loadedAt.plusMinutes(it.minutes.toLong()).format(ClockFormat)) }

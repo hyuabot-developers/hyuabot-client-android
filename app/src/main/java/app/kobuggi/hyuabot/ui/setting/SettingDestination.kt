@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
+import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -25,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
@@ -56,6 +58,7 @@ fun SettingDestination(
     userPreferencesRepository: UserPreferencesRepository = settingPreferencesRepository(),
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val campusID by viewModel.campusID.collectAsStateWithLifecycle()
     val theme by viewModel.theme.collectAsStateWithLifecycle()
     val startScreen by viewModel.startScreen.collectAsStateWithLifecycle()
@@ -86,8 +89,8 @@ fun SettingDestination(
                 AnalyticsManager.logSelect(AnalyticsItem.SETTING_SELECT_CAMPUS, type = AnalyticsContentType.MENU, name = if (id == 1) "seoul" else "erica")
                 viewModel.setCampusID(id)
                 refreshHyuabotWidgets(context)
-                val name = context.getString(if (id == 1) R.string.campus_seoul else R.string.campus_erica)
-                scope.launch { snackbar.showBrief(context.getString(R.string.setting_campus_changed_format, name)) }
+                val name = resources.getString(if (id == 1) R.string.campus_seoul else R.string.campus_erica)
+                scope.launch { snackbar.showBrief(resources.getString(R.string.setting_campus_changed_format, name)) }
             }
         },
         onTheme = { value ->
@@ -97,14 +100,14 @@ fun SettingDestination(
         onStartScreen = { viewModel.setStartScreen(it) },
         onLanguage = {
             log("language")
-            if (systemLanguage) openSystemLanguageSettings(context) else showSheet = true
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) openSystemLanguageSettings(context) else showSheet = true
         },
         onAnalytics = { enabled ->
             viewModel.setAnalyticsConsent(enabled)
             AnalyticsManager.setCollectionEnabled(enabled)
             CrashlyticsManager.setCollectionEnabled(enabled)
         },
-        onPrivacy = { log("privacy_policy"); context.openCustomTab(context.getString(R.string.privacy_policy_url)) },
+        onPrivacy = { log("privacy_policy"); context.openCustomTab(resources.getString(R.string.privacy_policy_url)) },
         onHelp = { log("help"); context.openCustomTab(helpUrl(context)) },
         onResetCoachmarks = {
             scope.launch {
@@ -169,6 +172,7 @@ private fun applyLanguage(context: Context, viewModel: SettingViewModel, languag
     }
 }
 
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private fun openSystemLanguageSettings(context: Context) {
     val intent = Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null))
     runCatching { context.startActivity(intent) }

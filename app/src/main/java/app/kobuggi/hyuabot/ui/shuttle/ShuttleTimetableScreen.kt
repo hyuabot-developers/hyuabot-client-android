@@ -62,10 +62,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalLocale
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.timetableBottomPadding
 import app.kobuggi.hyuabot.service.time.CampusTime
 import app.kobuggi.hyuabot.ui.bus.BusErrorBlock
 import app.kobuggi.hyuabot.ui.bus.BusFoldButton
@@ -82,7 +84,6 @@ import app.kobuggi.hyuabot.util.AnalyticsItem
 import app.kobuggi.hyuabot.util.AnalyticsManager
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlinx.coroutines.delay
 
 /** 시간표 화면의 동작. [onTabBounds] · [onRouteBounds]는 코치마크가 가리킬 위치다. */
@@ -159,7 +160,7 @@ internal fun ShuttleTimetableScreen(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = 64.dp, bottom = 40.dp),
+            contentPadding = PaddingValues(top = 64.dp, bottom = timetableBottomPadding()),
         ) {
             item(key = "route", contentType = TimetableItem.Route) {
                 RouteButton(routeTitle, caption, actions.onRouteBounds) {
@@ -214,7 +215,7 @@ internal fun ShuttleTimetableScreen(
                     )
                 }
                 state is ShuttleTimetableUiState.NoPeriod -> item(key = "no-period", contentType = TimetableItem.Message) {
-                    val date = state.date.format(DateTimeFormatter.ofPattern("M/d", Locale.getDefault()))
+                    val date = state.date.format(DateTimeFormatter.ofPattern("M/d", LocalLocale.current.platformLocale))
                     TimetableMessage(
                         stringResource(R.string.shuttle_c_tt_no_period_title, date),
                         stringResource(R.string.shuttle_c_tt_no_period_body),
@@ -300,7 +301,7 @@ private fun ShuttleDayTab.labelRes(): Int = when (this) {
 
 @Composable
 private fun captionOf(state: ShuttleTimetableUiState): String {
-    val dateFormat = DateTimeFormatter.ofPattern("M/d(E)", Locale.getDefault())
+    val dateFormat = DateTimeFormatter.ofPattern("M/d(E)", LocalLocale.current.platformLocale)
     return when (state) {
         ShuttleTimetableUiState.Loading, ShuttleTimetableUiState.Failed -> ""
         is ShuttleTimetableUiState.NoPeriod -> stringResource(R.string.shuttle_c_tt_caption_none, state.date.format(dateFormat))
@@ -439,7 +440,7 @@ private fun ShuttleTimetableCellView(cell: ShuttleTimetableCell, onClick: () -> 
     val parts = StringBuilder(stringResource(R.string.shuttle_c_tt_cell_a11y, cell.item.time.clock(), label))
     if (state is ShuttleCellState.Next) {
         parts.append(
-            if (state.minutesUntil <= 1) {
+            if (state.minutesUntil <= 0) {
                 stringResource(R.string.shuttle_c_tt_cell_soon_a11y)
             } else {
                 stringResource(R.string.shuttle_c_tt_cell_next_a11y, state.minutesUntil)

@@ -46,8 +46,8 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -59,7 +59,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.ui.common.compose.MessageBlock
 import app.kobuggi.hyuabot.ui.common.compose.animationsEnabled
@@ -72,7 +71,7 @@ import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
 /** 지도 시트 안의 글자 모양 (Godo). */
 internal object MapType {
     @Composable
-    fun rowTitle(): TextStyle = MaterialTheme.typography.bodyLarge.copy(lineHeight = 20.sp, fontWeight = FontWeight.Bold)
+    fun rowTitle(): TextStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)
 
     @Composable
     fun caption(): TextStyle = MaterialTheme.typography.bodySmall
@@ -136,7 +135,7 @@ internal fun MapSpinner(color: Color, modifier: Modifier = Modifier) {
 @Composable
 internal fun rememberTranslated(text: String): String {
     if (LocalInspectionMode.current) return text
-    val resources = LocalContext.current.resources
+    val resources = LocalResources.current
     var value by remember(text) { mutableStateOf(DynamicTextTranslator.cachedOrOriginal(resources, text)) }
     DisposableEffect(text) {
         DynamicTextTranslator.translateText(resources, text) { value = it }
@@ -322,7 +321,7 @@ internal fun MapSelectionBlock(
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     title,
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 24.sp, fontFeatureSettings = "tnum"),
+                    style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.semantics { heading() },

@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.core.net.toUri
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -133,7 +134,7 @@ fun ReadingRoomDestination(
         when (sheet) {
             ReadingRoomSheet.Perm -> {
                 AnalyticsManager.logSelect(AnalyticsItem.READING_ROOM_PERMISSION_SHEET, name = "perm_allow")
-                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ASKED, true).apply()
+                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putBoolean(KEY_ASKED, true) }
                 // 시트만 닫고 이어서 할 동작은 남겨 둔다. 허용하면 방금 누른 동작을 이어서 한다.
                 viewModel.hideSheet()
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

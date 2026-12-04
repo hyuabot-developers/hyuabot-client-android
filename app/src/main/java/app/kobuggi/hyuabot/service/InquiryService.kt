@@ -1,6 +1,7 @@
 package app.kobuggi.hyuabot.service
 
 import android.content.Context
+import androidx.core.content.edit
 import app.kobuggi.hyuabot.BuildConfig
 import dagger.hilt.android.qualifiers.ApplicationContext
 import com.google.android.gms.tasks.Task
@@ -61,7 +62,7 @@ class InquiryService @Inject constructor(
     private var lastRegisteredPushToken: String? = null
     private val installationId = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE).let { preferences ->
         preferences.getString(SESSION_ID_KEY, null) ?: UUID.randomUUID().toString().lowercase().also {
-            preferences.edit().putString(SESSION_ID_KEY, it).apply()
+            preferences.edit { putString(SESSION_ID_KEY, it) }
         }
     }
 

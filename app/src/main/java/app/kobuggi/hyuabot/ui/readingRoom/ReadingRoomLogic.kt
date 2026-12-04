@@ -33,13 +33,10 @@ object ReadingRoomLogic {
     /** 표시하는 잔여 숫자는 음수가 되지 않는다. */
     fun shownAvailable(available: Int): Int = maxOf(available, 0)
 
-    /** 좌석 수 글자 `잔여/전체` (잔여는 음수가 되지 않는다). */
-    fun seatCount(available: Int, active: Int): String = "${shownAvailable(available)}/$active"
-
-    /** 사용률 (전체 − 잔여) / 전체를 0–1로 자른다. */
-    fun usage(available: Int, active: Int): Float {
+    /** 막대 길이 = 잔여 / 전체(0–1). 숫자(잔여)와 막대가 같은 방향으로 움직이게 한다. */
+    fun availability(available: Int, active: Int): Float {
         if (active <= 0) return 0f
-        return ((active - shownAvailable(available)).toFloat() / active).coerceIn(0f, 1f)
+        return (shownAvailable(available).toFloat() / active).coerceIn(0f, 1f)
     }
 
     /** `제1열람실[2층]` → (제1열람실, 2층). `[`가 없으면 층은 비어 있다. */

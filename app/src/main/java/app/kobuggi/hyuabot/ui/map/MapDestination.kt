@@ -10,8 +10,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.platform.LocalResources
 import androidx.core.view.WindowCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import app.kobuggi.hyuabot.BuildConfig
@@ -40,7 +40,7 @@ fun MapDestination(
     focusLng: Double = 0.0,
     viewModel: MapViewModel = hiltViewModel(),
 ) {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val activity = LocalActivity.current
     val anchors = rememberCoachmarkAnchors(MapAnchor.entries.size)
 
@@ -70,7 +70,7 @@ fun MapDestination(
         when {
             fixtureQuery != null -> viewModel.applyFixture(MapFixture.parse(fixtureQuery))
             focusOffice -> {
-                viewModel.focusOffice(context.getString(R.string.inquiry_shuttle_lost_office), InquiryLogic.OFFICE_LATITUDE, InquiryLogic.OFFICE_LONGITUDE)
+                viewModel.focusOffice(resources.getString(R.string.inquiry_shuttle_lost_office), InquiryLogic.OFFICE_LATITUDE, InquiryLogic.OFFICE_LONGITUDE)
             }
             focusName.isNotEmpty() -> viewModel.focusOffice(focusName, focusLat, focusLng)
         }

@@ -156,4 +156,19 @@ class CafeteriaDisplayLogicTest {
         assertEquals("₩ 5,000", CafeteriaDisplayLogic.priceText("5,000원") { "₩ $it" })
         assertEquals(null, CafeteriaDisplayLogic.priceText("") { "₩ $it" })
     }
+
+    @Test
+    fun defaultMealSkipsMealsWithoutMenus() {
+        val b = MealPeriod.BREAKFAST
+        val l = MealPeriod.LUNCH
+        val d = MealPeriod.DINNER
+        assertEquals(b, CafeteriaDisplayLogic.defaultMeal(b, mapOf(b to 1, l to 2, d to 0)))
+        // 조식이 없으면 다음 식사 중 메뉴가 있는 첫 식사.
+        assertEquals(l, CafeteriaDisplayLogic.defaultMeal(b, mapOf(b to 0, l to 2, d to 1)))
+        assertEquals(d, CafeteriaDisplayLogic.defaultMeal(b, mapOf(b to 0, l to 0, d to 1)))
+        // 뒤에 없으면 앞 식사 중 가장 가까운 것.
+        assertEquals(l, CafeteriaDisplayLogic.defaultMeal(d, mapOf(b to 1, l to 2, d to 0)))
+        // 하루 종일 없으면 그대로(빈 상태가 다른 날을 안내한다).
+        assertEquals(b, CafeteriaDisplayLogic.defaultMeal(b, emptyMap()))
+    }
 }

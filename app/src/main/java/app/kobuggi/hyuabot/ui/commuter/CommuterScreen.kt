@@ -70,6 +70,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -189,9 +190,10 @@ private fun ResetAction(collapsed: Boolean, onReset: () -> Unit) {
             shape = RoundedCornerShape(24.dp),
             contentPadding = PaddingValues(horizontal = 8.dp),
         ) {
-            Icon(CommuterIcons.NearMe, contentDescription = null, modifier = Modifier.size(16.dp))
+            // 셔틀의 '가장 가까운 정류장'과 같은 아이콘 14 · 13/18 B.
+            Icon(CommuterIcons.NearMe, contentDescription = null, modifier = Modifier.size(14.dp))
             Spacer(Modifier.width(6.dp))
-            Text(label, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Normal))
+            Text(label, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold))
         }
     }
 }
@@ -211,20 +213,23 @@ private fun CommuterBody(state: CommuterUiState, actions: CommuterActions, modif
         LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottom)) {
             when {
                 failed -> item(key = "error") { CommuterError(actions.onRetry) }
+                // 노선 탭이 히어로와 타임라인을 함께 바꾸므로 맨 위에 둔다: 탭 → 히어로 → (위치 안내) → 타임라인.
                 loading -> {
+                    item(key = "segments") { RouteSegments(emptyList(), enabled = false, onPick = {}) }
                     item(key = "hero-skeleton") { HeroSkeleton() }
-                    item(key = "segments") { RouteSegments(emptyList(), enabled = false, topGap = 16.dp, onPick = {}) }
+                    item(key = "hero-gap") { Spacer(Modifier.height(16.dp)) }
                     item(key = "skeleton") { TimelineSkeleton() }
                 }
                 model != null -> {
+                    item(key = "segments") {
+                        RouteSegments(model.routes, enabled = true, onPick = actions.onRoute)
+                    }
                     val hero = model.hero
                     if (hero != null) item(key = "hero") { HeroCard(hero) }
                     if (model.running && !state.locationGranted) {
                         item(key = "no-location") { LocationOffNote(actions.onOpenSettings) }
                     }
-                    item(key = "segments") {
-                        RouteSegments(model.routes, enabled = true, topGap = 16.dp, onPick = actions.onRoute)
-                    }
+                    item(key = "hero-gap") { Spacer(Modifier.height(16.dp)) }
                     items(model.rows, key = { row ->
                         when (row) {
                             is CommuterTimelineRow.Fold -> "fold"
@@ -234,6 +239,16 @@ private fun CommuterBody(state: CommuterUiState, actions: CommuterActions, modif
                         when (row) {
                             is CommuterTimelineRow.Fold -> FoldRow(row, actions.onExpand)
                             is CommuterTimelineRow.Stop -> StopRow(row.row, actions.onOpenMap)
+                        }
+                    }
+                    if (model.rows.any { it is CommuterTimelineRow.Stop && it.row.stop.time == null }) {
+                        item(key = "unknown-times") {
+                            Text(
+                                stringResource(R.string.commuter_unknown_times_note),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = CommuterDimens.ScreenPadding, end = CommuterDimens.ScreenPadding, top = 12.dp),
+                            )
                         }
                     }
                 }
@@ -266,13 +281,18 @@ private fun HeroCard(hero: CommuterHero) {
             CommuterPhase.BeforeRun -> R.string.commuter_status_before
             CommuterPhase.Finished -> R.string.commuter_status_finished
             CommuterPhase.Off -> R.string.commuter_status_off
-            else -> R.string.commuter_status_running
+            CommuterPhase.Departed -> R.string.commuter_status_departed
+            CommuterPhase.Running -> R.string.commuter_status_running
         },
     )
+    val departed = hero.phase == CommuterPhase.Departed
+    // 운행이 끝난 뒤의 시각은 다가오는 시각처럼 보이지 않게 흐리게 둔다(취소선은 '이미 출발'에만).
+    val muted = departed || hero.phase == CommuterPhase.Finished
+    val departedNote = stringResource(R.string.commuter_departed_note)
     val time = hero.stop.time ?: "—"
     val description = stringResource(
         R.string.commuter_hero_a11y, hero.routeName, hero.routeSummary, phaseLabel, label, hero.stop.name, time,
-    )
+    ).let { if (departed) "$it $departedNote" else it }
     Column(
         modifier = Modifier
             .padding(start = CommuterDimens.ScreenPadding, end = CommuterDimens.ScreenPadding, top = 16.dp)
@@ -323,14 +343,28 @@ private fun HeroCard(hero: CommuterHero) {
         val timeText: @Composable () -> Unit = {
             Text(
                 time,
-                style = typography.titleLarge.copy(fontSize = 40.sp, lineHeight = 48.sp, letterSpacing = (-0.5).sp, fontFeatureSettings = Tnum),
-                color = Color.White,
+                style = typography.titleLarge.copy(
+                    fontSize = 40.sp,
+                    lineHeight = 48.sp,
+                    letterSpacing = (-0.5).sp,
+                    fontFeatureSettings = Tnum,
+                    // 이미 떠난 하교 버스: 탈 수 없는 시각이라는 걸 취소선과 흐린 색으로 보여 준다.
+                    textDecoration = if (departed) TextDecoration.LineThrough else null,
+                ),
+                color = if (muted) HeroSecondary else Color.White,
                 maxLines = 1,
                 softWrap = false,
             )
         }
         val stopText: @Composable (Modifier) -> Unit = { m ->
-            Text(hero.stop.name, modifier = m, style = typography.titleSmall, color = Color.White, maxLines = lines, overflow = TextOverflow.Ellipsis)
+            Text(
+                hero.stop.name,
+                modifier = m,
+                style = typography.titleSmall,
+                color = if (muted) HeroSecondary else Color.White,
+                maxLines = lines,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         if (stacked) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -342,6 +376,9 @@ private fun HeroCard(hero: CommuterHero) {
                 timeText()
                 stopText(Modifier.weight(1f))
             }
+        }
+        if (departed) {
+            Text(departedNote, style = typography.bodySmall.copy(fontWeight = FontWeight.Bold), color = Color.White)
         }
     }
 }
@@ -408,13 +445,13 @@ private fun LocationOffNote(onOpenSettings: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun RouteSegments(routes: List<CommuterRouteItem>, enabled: Boolean, topGap: Dp, onPick: (String) -> Unit) {
+private fun RouteSegments(routes: List<CommuterRouteItem>, enabled: Boolean, onPick: (String) -> Unit) {
     val colors = hyuabotSegmentedButtonColors()
     // 로딩 중에는 노선 이름을 아직 모르므로 빈 칸 3개를 흐리게 그린다.
     val items = routes.ifEmpty { List(3) { CommuterRouteItem("", "", CommuterDirection.ToCampus, false) } }
     SingleChoiceSegmentedButtonRow(
         modifier = Modifier
-            .padding(start = CommuterDimens.ScreenPadding, end = CommuterDimens.ScreenPadding, top = topGap, bottom = 16.dp)
+            .padding(start = CommuterDimens.ScreenPadding, end = CommuterDimens.ScreenPadding, top = 8.dp)
             .fillMaxWidth()
             .alpha(if (enabled) 1f else 0.5f)
             .hyuabotSegmentTrack(),
@@ -516,8 +553,9 @@ private fun StopRow(row: CommuterStopRow, onOpenMap: (CommuterStop) -> Unit) {
             .testTag("commuter.stop.${row.index}"),
         horizontalArrangement = Arrangement.spacedBy(CommuterDimens.RowGap),
     ) {
+        // 시각을 모르는 정류장은 '—'를 줄줄이 늘어놓지 않고 비워 둔다(타임라인 아래 안내 한 줄이 까닭을 말한다).
         Text(
-            stop.time ?: "—",
+            stop.time.orEmpty(),
             modifier = Modifier.width(timeColumnWidth()).padding(top = 9.dp),
             maxLines = 1,
             softWrap = false,

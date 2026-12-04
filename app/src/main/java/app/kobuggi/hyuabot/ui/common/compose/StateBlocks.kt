@@ -130,7 +130,7 @@ fun MessageBlock(
 ) {
     val scheme = MaterialTheme.colorScheme
     val titleStyle = MaterialTheme.typography.titleMedium
-    val bodyStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 20.sp)
+    val bodyStyle = MaterialTheme.typography.bodyMediumLarge
     Column(modifier = modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         MascotImage(illustration)
         Text(

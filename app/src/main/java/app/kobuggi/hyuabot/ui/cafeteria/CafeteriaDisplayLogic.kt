@@ -146,6 +146,18 @@ object CafeteriaDisplayLogic {
             )
         }
 
+    /**
+     * 처음 열거나 날짜를 바꿨을 때 고를 식사: 시각으로 고른 [preferred]에 메뉴가 있으면 그대로,
+     * 없으면 그 뒤 식사 중 메뉴가 있는 첫 식사, 그것도 없으면 앞 식사 중 가장 가까운 것. 하루 종일 없으면 [preferred].
+     */
+    fun defaultMeal(preferred: MealPeriod, counts: Map<MealPeriod, Int>): MealPeriod {
+        fun has(meal: MealPeriod) = (counts[meal] ?: 0) > 0
+        if (has(preferred)) return preferred
+        return MealPeriod.entries.firstOrNull { it.ordinal > preferred.ordinal && has(it) }
+            ?: MealPeriod.entries.lastOrNull { it.ordinal < preferred.ordinal && has(it) }
+            ?: preferred
+    }
+
     /** 고른 식사에 식당이 없을 때의 빈 상태. 다른 식사 중 가장 가까운 것을 대안으로 준다. */
     fun emptyState(meal: MealPeriod, counts: Map<MealPeriod, Int>): CafeteriaEmptyState? {
         if ((counts[meal] ?: 0) > 0) return null

@@ -4,7 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.kobuggi.hyuabot.R
@@ -51,7 +51,7 @@ internal fun statusLabelRes(status: CafeteriaCardStatus): Int = when (status) {
 
 @Composable
 @ReadOnlyComposable
-internal fun currentLocale(): Locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
+internal fun currentLocale(): Locale = LocalLocale.current.platformLocale
 
 /** [patternRes] 날짜 형식으로 [date]를 적는다. 날짜 · 언어 · 형식이 그대로면 다시 만들지 않는다. */
 @Composable

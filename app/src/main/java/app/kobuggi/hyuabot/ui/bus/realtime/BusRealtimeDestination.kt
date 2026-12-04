@@ -22,6 +22,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationCompat
 import androidx.core.os.bundleOf
@@ -110,6 +111,7 @@ fun BusRealtimeDestination(
     val stopSheetViewModel = hiltViewModel<BusStopSheetViewModel>()
     val logSheetViewModel = hiltViewModel<BusDepartureLogViewModel>()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -229,7 +231,7 @@ fun BusRealtimeDestination(
             },
             onInquiry = {
                 sheet = null
-                onOpenInquiry(InquiryRoute(entryScreen = "bus", entryScreenName = context.getString(R.string.tabbar_bus)))
+                onOpenInquiry(InquiryRoute(entryScreen = "bus", entryScreenName = resources.getString(R.string.tabbar_bus)))
             },
             onDismiss = close,
         )

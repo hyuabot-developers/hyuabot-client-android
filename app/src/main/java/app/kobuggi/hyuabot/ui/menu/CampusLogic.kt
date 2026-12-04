@@ -40,6 +40,8 @@ data class CampusCommuterHero(
     val departStop: String,
     val arriveTime: String,
     val arriveStop: String,
+    /** 하교 버스가 캠퍼스를 이미 떠났다. 히어로는 남기되 탈 수 없다고 보여 준다. */
+    val departed: Boolean = false,
 )
 
 /** 히어로 자리에 그릴 내용. */
@@ -110,6 +112,7 @@ object CampusLogic {
             routeName = route.name,
             routeSummary = route.summary,
             running = summary.phase == CommuterPhase.Running,
+            departed = summary.phase == CommuterPhase.Departed,
             departTime = depart.time ?: PLACEHOLDER,
             departStop = depart.name,
             arriveTime = last.time ?: PLACEHOLDER,

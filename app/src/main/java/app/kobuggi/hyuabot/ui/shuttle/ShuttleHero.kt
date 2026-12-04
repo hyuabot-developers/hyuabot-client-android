@@ -60,7 +60,7 @@ internal fun ShuttleHero(cells: List<ShuttleHeroCell>, showDeparture: Boolean, m
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
             .background(LocalHyuabotColors.current.brandDeep)
-            .padding(horizontal = 20.dp, vertical = 18.dp)
+            .padding(20.dp)
             .clearAndSetSemantics { contentDescription = description },
     ) {
         if (large) {
@@ -85,7 +85,7 @@ internal fun ShuttleHero(cells: List<ShuttleHeroCell>, showDeparture: Boolean, m
 private fun heroCellDescription(cell: ShuttleHeroCell): String {
     val row = cell.row
     val direction = cell.direction?.displayName().orEmpty()
-    val remaining = if (row.isSoon) {
+    val remaining = if (row.minutes == 0) {
         stringResource(R.string.shuttle_c_soon)
     } else {
         stringResource(R.string.shuttle_c_after_minutes, row.minutes)
@@ -111,7 +111,7 @@ private fun ShuttleHeroCellView(cell: ShuttleHeroCell, count: Int, showDeparture
         content = {
             Text(
                 label,
-                style = typography.bodySmall.copy(fontWeight = FontWeight.Bold, lineHeight = 17.sp),
+                style = typography.bodySmall.copy(fontWeight = FontWeight.Bold),
                 color = colors.sub,
                 maxLines = if (large) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
@@ -121,7 +121,8 @@ private fun ShuttleHeroCellView(cell: ShuttleHeroCell, count: Int, showDeparture
             Box(Modifier.heightIn(min = 40.dp), contentAlignment = Alignment.CenterStart) {
                 when {
                     showDeparture -> Text(row.trip.time.clock(), style = bigStyle, color = colors.ink, maxLines = 1)
-                    row.isSoon -> ShuttleFitText(stringResource(R.string.shuttle_c_soon), bigStyle, colors.ink)
+                    // 출발 행과 같이 1분 이상 남았으면 숫자로, 1분도 안 남았을 때만 '곧 출발'.
+                    row.minutes == 0 -> ShuttleFitText(stringResource(R.string.shuttle_c_soon), bigStyle, colors.ink)
                     else -> Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(row.minutes.toString(), style = bigStyle, color = colors.ink, maxLines = 1, modifier = Modifier.alignByBaseline())
                         Text(

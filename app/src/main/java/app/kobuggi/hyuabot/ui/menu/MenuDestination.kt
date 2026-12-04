@@ -55,7 +55,7 @@ fun MenuDestination(
     LaunchedEffect(viewModel) { viewModel.start() }
 
     val liveState by viewModel.state.collectAsStateWithLifecycle()
-    // Debug only: hyuabot://debug/campus?state=commuter|seoul|loading|failed|commuterOff shows a board state.
+    // Debug only: hyuabot://debug/campus?state=commuter|departed|seoul|loading|failed|commuterOff shows a board state.
     val state = fixture.takeIf { BuildConfig.DEBUG && it.isNotEmpty() }
         ?.let { CampusFixture.byName(it.substringAfter("state=").substringBefore("&")) } ?: liveState
     val latestCommuter by rememberUpdatedState(onOpenCommuter)

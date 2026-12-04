@@ -61,8 +61,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -140,7 +140,7 @@ fun CalendarScreen(state: CalendarUiState, actions: CalendarActions) {
     val showBars = !state.showsSkeleton && !showError
     val visible = state.visibleEvents
     val categories = state.categories
-    val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
+    val locale = LocalLocale.current.platformLocale
     val rows = remember(visible, state.selected, state.today) { CalendarLayoutLogic.panelRows(visible, state.selected, state.today) }
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
@@ -279,7 +279,7 @@ private fun MonthHeader(state: CalendarUiState, actions: CalendarActions) {
     ) {
         Text(
             stringResource(R.string.month_header, state.month.year, state.month.monthValue),
-            style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, lineHeight = 22.sp, fontFeatureSettings = "tnum"),
+            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
             modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
         )
         MonthButton(CalendarIcons.ChevronLeft, stringResource(R.string.calendar_previous_month), state.canGoPrevious, actions.onPreviousMonth)
@@ -474,7 +474,7 @@ private fun DayCell(
         ) {
             Text(
                 day.dayOfMonth.toString(),
-                style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 20.sp, fontWeight = weight, fontFeatureSettings = "tnum"),
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = weight, fontFeatureSettings = "tnum"),
                 color = text,
             )
         }
@@ -620,7 +620,7 @@ private fun PanelRowItem(row: CalendarPanelRow, today: LocalDate, divider: Boole
         }
         if (divider) {
             HorizontalDivider(
-                modifier = Modifier.padding(start = CalendarDimens.Gutter + CalendarDimens.DateColumn + CalendarDimens.RowGap),
+                modifier = Modifier.padding(start = CalendarDimens.Gutter + CalendarDimens.DateColumn + CalendarDimens.RowGap, end = CalendarDimens.Gutter),
                 thickness = 1.dp,
                 color = scheme.outlineVariant,
             )
@@ -639,7 +639,7 @@ private fun PanelRowItem(row: CalendarPanelRow, today: LocalDate, divider: Boole
                     val accent = if (isToday) scheme.primary else null
                     Text(
                         row.dateColumn.dayOfMonth.toString(),
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, lineHeight = 24.sp, fontFeatureSettings = "tnum"),
+                        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                         color = accent ?: scheme.onSurface,
                     )
                     Text(
@@ -653,7 +653,7 @@ private fun PanelRowItem(row: CalendarPanelRow, today: LocalDate, divider: Boole
                 val largeText = LocalDensity.current.fontScale >= 1.3f
                 Text(
                     event.title,
-                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold, lineHeight = 20.sp),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
                     color = if (row.past) scheme.onSurfaceVariant else scheme.onSurface,
                     maxLines = if (largeText) 2 else 1,
                     overflow = TextOverflow.Ellipsis,
@@ -739,7 +739,7 @@ private fun RowSkeletons() {
         listOf(0.72f, 0.56f, 0.64f).forEachIndexed { index, titleFraction ->
             if (index > 0) {
                 HorizontalDivider(
-                    modifier = Modifier.padding(start = CalendarDimens.Gutter + CalendarDimens.DateColumn + CalendarDimens.RowGap),
+                    modifier = Modifier.padding(start = CalendarDimens.Gutter + CalendarDimens.DateColumn + CalendarDimens.RowGap, end = CalendarDimens.Gutter),
                     thickness = 1.dp,
                     color = MaterialTheme.colorScheme.outlineVariant,
                 )

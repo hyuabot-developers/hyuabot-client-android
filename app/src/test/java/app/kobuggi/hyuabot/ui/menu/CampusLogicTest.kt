@@ -93,6 +93,18 @@ class CampusLogicTest {
     }
 
     @Test
+    fun heroKeepsTheFromCampusBusAsDepartedOnceItLeaves() {
+        val before = CampusLogic.commuterHero(routes, ctx(17 * 60 + 39))
+        assertEquals("D", before?.routeName)
+        assertEquals(false, before?.departed)
+        // 17:40에 캠퍼스를 떠나도 히어로는 남기고 '이미 출발'로 표시한다.
+        val gone = CampusLogic.commuterHero(routes, ctx(17 * 60 + 40))
+        assertEquals("D", gone?.routeName)
+        assertEquals(true, gone?.departed)
+        assertEquals(false, gone?.running)
+    }
+
+    @Test
     fun heroFallsToTheOtherDirectionWhenTheAutoDirectionIsFinished() {
         val hero = CampusLogic.commuterHero(routes, ctx(9 * 60))
         assertEquals("D", hero?.routeName)

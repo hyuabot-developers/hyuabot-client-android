@@ -235,6 +235,10 @@ internal object ShuttleFixture {
                 alarmRow = true,
             )
             "late" -> screen(ShuttleStop.DormitoryOut, LocalDateTime.of(2026, 11, 25, 23, 10))
+            // 14:05 첫 행까지 1분 남음(숫자) · 1분 미만(곧 출발).
+            "one" -> screen(ShuttleStop.DormitoryOut, LocalDateTime.of(2026, 11, 25, 14, 4))
+            "soon" -> screen(ShuttleStop.DormitoryOut, LocalDateTime.of(2026, 11, 25, 14, 4, 30))
+            "lateoff" -> screen(ShuttleStop.DormitoryOut, LocalDateTime.of(2026, 11, 25, 23, 10), settings = settings.copy(showAlt = false))
             "halt" -> screen(ShuttleStop.DormitoryOut, runsFeed = feeds(emptyList()), halted = true)
             "weekend" -> screen(ShuttleStop.DormitoryOut, Saturday, feeds(weekendRuns()))
             "stale" -> Realtime(ready(weekday.getValue(ShuttleStop.DormitoryOut), settings, Wednesday, stale = true), ShuttleStop.DormitoryOut, settings)
