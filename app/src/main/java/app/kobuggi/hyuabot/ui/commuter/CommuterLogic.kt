@@ -6,7 +6,12 @@ import java.time.ZoneId
 import kotlin.math.cos
 import kotlin.math.sqrt
 
-/** 통학버스 화면의 순수 로직. iOS CommuterBusLogic과 같은 규칙을 따른다. */
+/**
+ * 통학버스 화면의 순수 로직. iOS CommuterBusLogic과 같은 규칙을 따르되, 다음 두 가지는 Android에만 있다.
+ * - 하교 노선은 캠퍼스를 떠나면 더 탈 수 없으므로 [CommuterPhase.Departed]로 바꾸고,
+ *   떠난 뒤 [CommuterLogic.DEPARTED_WINDOW_MINUTES]가 지나면 끝난 것으로 본다(자정까지 '이미 출발'로 남지 않게).
+ * - 시각이 빠진 등교 노선은 마지막으로 알려진 시각에서 [CommuterLogic.PARTIAL_FINISH_MARGIN_MINUTES]가 지나면 끝난 것으로 본다.
+ */
 enum class CommuterDirection { ToCampus, FromCampus }
 
 data class CommuterStop(
@@ -45,7 +50,8 @@ data class CommuterSelection(
     val expanded: Boolean = false,
 )
 
-enum class CommuterPhase { Off, BeforeRun, Finished, Running }
+/** [Departed]: 하교 노선이 캠퍼스를 이미 떠나 더 탈 수 없다. */
+enum class CommuterPhase { Off, BeforeRun, Finished, Running, Departed }
 
 /** 노선 SegmentedButton 한 칸. */
 data class CommuterRouteItem(val name: String, val summary: String, val direction: CommuterDirection, val isSelected: Boolean)
@@ -111,6 +117,12 @@ data class CommuterRouteSummary(val routeName: String, val phase: CommuterPhase)
 object CommuterLogic {
     val ZONE: ZoneId = ZoneId.of("Asia/Seoul")
     const val NOON_MINUTES = 720
+
+    /** 시각이 빠진 등교 노선은 마지막으로 알려진 시각에서 이만큼 지나면 운행이 끝난 것으로 본다. */
+    const val PARTIAL_FINISH_MARGIN_MINUTES = 90
+
+    /** 하교 노선이 캠퍼스를 떠난 뒤 '이미 출발'로 보여 주는 시간. 이후에는 운행 종료로 바꾼다. */
+    const val DEPARTED_WINDOW_MINUTES = 30
 
     fun minutes(hhmm: String): Int? {
         val parts = hhmm.split(":")
@@ -211,7 +223,7 @@ object CommuterLogic {
     }
 
     private fun currentSegment(stops: List<CommuterStop>, phase: CommuterPhase, partial: Boolean, now: Int): Int {
-        if (phase != CommuterPhase.Running || partial) return -1
+        if ((phase != CommuterPhase.Running && phase != CommuterPhase.Departed) || partial) return -1
         for (i in 0 until stops.lastIndex) {
             val a = minutes(stops[i].time.orEmpty()) ?: 0
             val b = minutes(stops[i + 1].time.orEmpty()) ?: 0
@@ -235,16 +247,29 @@ object CommuterLogic {
         val partial = stops.any { it.time == null }
         val firstMinutes = minutes(stops[0].time.orEmpty()) ?: 0
         val lastMinutes = minutes(stops[last].time.orEmpty())
+        val fromCampus = current.direction == CommuterDirection.FromCampus
+        // 하교: 캠퍼스 승차 정류장 중 마지막 출발 시각. 시각이 없으면 떠난 시점을 알 수 없다.
+        val leaves = if (fromCampus) boardingDeparture(current) else null
+        // 등교: 시각이 하나도 없으면 끝난 시점을 알 수 없으므로 '운행 중'으로 둔다.
+        val lastKnown = if (partial && !fromCampus) lastKnownMinutes(stops) else null
         val phase = when {
             !running -> CommuterPhase.Off
             context.nowMinutes < firstMinutes -> CommuterPhase.BeforeRun
             !partial && context.nowMinutes >= (lastMinutes ?: 0) -> CommuterPhase.Finished
+            leaves != null && context.nowMinutes >= leaves + DEPARTED_WINDOW_MINUTES -> CommuterPhase.Finished
+            leaves != null && context.nowMinutes >= leaves -> CommuterPhase.Departed
+            lastKnown != null && context.nowMinutes >= lastKnown + PARTIAL_FINISH_MARGIN_MINUTES -> CommuterPhase.Finished
             else -> CommuterPhase.Running
         }
         val segment = currentSegment(stops, phase, partial, context.nowMinutes)
         val hero = if (running) hero(current, phase, context.nowMinutes, nearHere?.index) else null
         return hero to timelineRows(current, phase, segment, nearHere?.index, selection.expanded)
     }
+
+    private fun boardingDeparture(route: CommuterRoute): Int? = lastKnownMinutes(route.stops.filter { isBoarding(route, it) })
+
+    private fun lastKnownMinutes(stops: List<CommuterStop>): Int? =
+        stops.mapNotNull { stop -> stop.time?.let { minutes(it) } }.maxOrNull()
 
     /** 히어로 정류장: 내 근처 → 지금 이후 첫 승차 정류장(운행 전·중) → 첫 정류장. */
     private fun hero(current: CommuterRoute, phase: CommuterPhase, now: Int, nearIndex: Int?): CommuterHero {
@@ -268,7 +293,7 @@ object CommuterLogic {
         }
         val stop = stops[index]
         val at = minutes(stop.time.orEmpty())
-        val left = if (at != null && at - now >= 0 && phase != CommuterPhase.Finished) at - now else null
+        val left = if (at != null && at - now >= 0 && phase != CommuterPhase.Finished && phase != CommuterPhase.Departed) at - now else null
         return CommuterHero(kind, current.name, current.summary, current.direction, phase, left, stop, stops.last())
     }
 
@@ -291,8 +316,11 @@ object CommuterLogic {
         for (index in foldTo..last) {
             val stop = stops[index]
             val campus = stop.isCampus
-            val passed = phase == CommuterPhase.Finished || (segment >= 0 && index <= segment)
-            val isNear = nearIndex == index
+            // 하교 버스가 떠났으면 시각을 모르는 구간이라도 캠퍼스 승차 정류장은 지나간 것으로 그린다.
+            val departedHere = phase == CommuterPhase.Departed && isBoarding(current, stop)
+            val passed = phase == CommuterPhase.Finished || departedHere || (segment >= 0 && index <= segment)
+            // 떠난 정류장은 내 근처여도 강조하지 않고 지나간 정류장처럼 흐리게 그린다(더 탈 수 없다).
+            val isNear = nearIndex == index && !departedHere
             val dot = when {
                 isNear -> CommuterDot.Near
                 passed -> CommuterDot.Passed

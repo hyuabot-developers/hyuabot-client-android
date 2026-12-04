@@ -1,6 +1,7 @@
 package app.kobuggi.hyuabot.ui.menu
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -54,6 +55,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -64,6 +66,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -78,7 +81,6 @@ import app.kobuggi.hyuabot.ui.common.compose.fullLine
 import app.kobuggi.hyuabot.ui.navigation.TabReselect
 import app.kobuggi.hyuabot.ui.navigation.TopLevelTab
 import java.time.format.TextStyle as DateTextStyle
-import java.util.Locale
 
 /** iOS CampusDestination과 같은 목적지 ID (분석 이벤트의 name · destination_id). */
 enum class CampusDestination(val id: String) {
@@ -115,12 +117,19 @@ private val StatusRing = Color(0xFFF08100).copy(alpha = 0.28f)
 
 private data class CampusTool(val destination: CampusDestination, val icon: ImageVector, val label: Int)
 
-private val tools = listOf(
+private val baseTools = listOf(
     CampusTool(CampusDestination.Map, CampusIcons.Map, R.string.campus_map_short),
     CampusTool(CampusDestination.ReadingRoom, CampusIcons.Book, R.string.campus_reading_room_title),
     CampusTool(CampusDestination.Contact, CampusIcons.Phone, R.string.campus_contact_short),
-    CampusTool(CampusDestination.Calendar, CampusIcons.Calendar, R.string.campus_calendar_title),
 )
+private val commuterTool = CampusTool(CampusDestination.CommuterBus, CampusIcons.Bus, R.string.campus_commuter_title)
+private val calendarTool = CampusTool(CampusDestination.Calendar, CampusIcons.Calendar, R.string.campus_calendar_title)
+
+/**
+ * 넷째 타일: 학사일정은 히어로나 '다가오는 일정' 카드가 이미 열어 주므로, 일정이 있으면 통학버스를 둔다
+ * (통학버스는 운행하지 않는 날에도 노선을 볼 수 있어야 한다). 일정이 없거나 통학버스가 없는 캠퍼스(서울)면 학사일정을 남긴다.
+ */
+private fun tools(hasEvents: Boolean, hasCommuter: Boolean) = baseTools + if (hasEvents && hasCommuter) commuterTool else calendarTool
 
 private data class SupportRow(val destination: CampusDestination, val icon: ImageVector, val label: Int)
 
@@ -187,7 +196,7 @@ fun CampusScreen(state: CampusUiState, actions: CampusActions, modifier: Modifie
             if (state.showsEventCard) {
                 item(key = "events") { EventsSection(state.events, actions) }
             }
-            item(key = "tools") { ToolsSection(actions) }
+            item(key = "tools") { ToolsSection(actions, hasEvents = state.events.isNotEmpty(), hasCommuter = CampusLogic.hasCommuter(state.campusID)) }
             item(key = "support") { SupportSection(actions) }
         }
     }
@@ -273,12 +282,28 @@ private fun spokenTime(time: String): String {
 @Composable
 private fun CommuterHero(hero: CampusCommuterHero, onClick: () -> Unit) {
     val accent = LocalHyuabotColors.current.accent
-    val state = stringResource(if (hero.running) R.string.campus_commuter_running else R.string.campus_commuter_before_run)
-    val description = stringResource(
-        R.string.campus_commuter_hero_desc,
-        hero.routeName, hero.routeSummary, state,
-        hero.departStop, spokenTime(hero.departTime), hero.arriveStop, spokenTime(hero.arriveTime),
+    val state = stringResource(
+        when {
+            hero.departed -> R.string.commuter_status_departed
+            hero.running -> R.string.campus_commuter_running
+            else -> R.string.campus_commuter_before_run
+        },
     )
+    // 종점 시각이 없는 노선(시각 일부 누락)은 "— 도착" 대신 정류장 이름만 보여 준다.
+    val arrivalKnown = hero.arriveTime != CampusLogic.PLACEHOLDER
+    val description = if (arrivalKnown) {
+        stringResource(
+            R.string.campus_commuter_hero_desc,
+            hero.routeName, hero.routeSummary, state,
+            hero.departStop, spokenTime(hero.departTime), hero.arriveStop, spokenTime(hero.arriveTime),
+        )
+    } else {
+        stringResource(
+            R.string.campus_commuter_hero_desc_no_arrival,
+            hero.routeName, hero.routeSummary, state,
+            hero.departStop, spokenTime(hero.departTime), hero.arriveStop,
+        )
+    }
     HeroSurface(onClick, description) {
         Row(
             modifier = Modifier.heightIn(min = 22.dp),
@@ -295,7 +320,8 @@ private fun CommuterHero(hero: CampusCommuterHero, onClick: () -> Unit) {
                 modifier = Modifier.weight(1f),
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                StatusDot(accent)
+                // 통학버스 화면 히어로와 같이: 운행 중이면 accent 점, 출발 전·이미 출발이면 흰 72% 테두리의 빈 점.
+                if (hero.running) StatusDot(accent) else HollowStatusDot()
                 Text(state, style = HeroLabel.fullLine())
             }
         }
@@ -311,7 +337,11 @@ private fun CommuterHero(hero: CampusCommuterHero, onClick: () -> Unit) {
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    stringResource(R.string.campus_commuter_arrival, hero.arriveTime, hero.arriveStop),
+                    if (arrivalKnown) {
+                        stringResource(R.string.campus_commuter_arrival, hero.arriveTime, hero.arriveStop)
+                    } else {
+                        stringResource(R.string.campus_commuter_arrival_unknown, hero.arriveStop)
+                    },
                     style = NumLabel.fullLine(),
                     color = HeroDim,
                     maxLines = lines,
@@ -322,7 +352,7 @@ private fun CommuterHero(hero: CampusCommuterHero, onClick: () -> Unit) {
         if (stacked) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    BigNumber(hero.departTime)
+                    BigNumber(hero.departTime, crossedOut = hero.departed)
                     Spacer(Modifier.weight(1f))
                     HeroChevron()
                 }
@@ -330,7 +360,7 @@ private fun CommuterHero(hero: CampusCommuterHero, onClick: () -> Unit) {
             }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                BigNumber(hero.departTime)
+                BigNumber(hero.departTime, crossedOut = hero.departed)
                 stopLines(Modifier.weight(1f))
                 HeroChevron()
             }
@@ -371,7 +401,13 @@ private fun StatusDot(color: Color) {
 }
 
 @Composable
-private fun BigNumber(text: String) {
+private fun HollowStatusDot() {
+    Box(modifier = Modifier.size(8.dp).border(1.5.dp, HeroDim, CircleShape).clearAndSetSemantics {})
+}
+
+@Composable
+private fun BigNumber(text: String, crossedOut: Boolean = false) {
+    // 이미 떠난 하교 버스의 출발 시각은 통학버스 화면처럼 취소선과 흐린 색으로 그린다(탈 수 없는 시각).
     Text(
         text,
         style = TextStyle(
@@ -381,7 +417,9 @@ private fun BigNumber(text: String) {
             fontWeight = FontWeight.Bold,
             letterSpacing = (-0.5).sp,
             fontFeatureSettings = "tnum",
+            textDecoration = if (crossedOut) TextDecoration.LineThrough else null,
         ).fullLine(),
+        color = if (crossedOut) HeroDim else Color.Unspecified,
         maxLines = 1,
         softWrap = false,
     )
@@ -422,7 +460,8 @@ private fun EventHero(hero: CampusHero.Events, onClick: () -> Unit) {
                     StatusDot(accent)
                     Text(stringResource(R.string.campus_events_title), style = HeroLabel.fullLine(), color = HeroDim)
                 }
-                Text(first.title, style = MaterialTheme.typography.titleSmall.fullLine(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // 큰 배지 옆 높이에 두 줄이 들어가므로 긴 일정 이름도 끝까지 읽히게 두 줄까지 쓴다.
+                Text(first.title, style = MaterialTheme.typography.titleSmall.fullLine(), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
                     first.meta,
                     style = NumLabel.fullLine(),
@@ -520,10 +559,11 @@ private fun EventRow(event: CampusEvent, showsDivider: Boolean, onClick: () -> U
         Column(modifier = Modifier.width(26.dp).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
             Text(
                 event.start.dayOfMonth.toString(),
-                style = TextStyle(fontFamily = Godo, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum").fullLine(),
+                // 학사일정 화면의 날짜 열과 같은 17/22 B.
+                style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum").fullLine(),
             )
             Text(
-                event.start.dayOfWeek.getDisplayName(DateTextStyle.SHORT, Locale.getDefault()),
+                event.start.dayOfWeek.getDisplayName(DateTextStyle.SHORT, LocalLocale.current.platformLocale),
                 style = MaterialTheme.typography.labelMedium.fullLine(),
                 color = scheme.onSurfaceVariant,
                 maxLines = 1,
@@ -571,7 +611,7 @@ private fun EventRow(event: CampusEvent, showsDivider: Boolean, onClick: () -> U
 }
 
 @Composable
-private fun ToolsSection(actions: CampusActions) {
+private fun ToolsSection(actions: CampusActions, hasEvents: Boolean, hasCommuter: Boolean) {
     val columns = CampusLogic.toolColumns(LocalDensity.current.fontScale)
     Column {
         SectionHeading(stringResource(R.string.campus_tools_title))
@@ -581,7 +621,7 @@ private fun ToolsSection(actions: CampusActions) {
                 .onGloballyPositioned { actions.onToolsBounds(it.boundsInRoot()) },
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            tools.chunked(columns).forEach { rowTools ->
+            tools(hasEvents, hasCommuter).chunked(columns).forEach { rowTools ->
                 Row(
                     modifier = Modifier.height(IntrinsicSize.Min),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),

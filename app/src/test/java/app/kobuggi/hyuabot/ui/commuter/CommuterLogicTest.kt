@@ -196,9 +196,77 @@ class CommuterLogicTest {
     fun partialTimetableHasNoBus() {
         val m = CommuterLogic.makeModel(routes, ctx(18 * 60), CommuterSelection())
         assertEquals("D", m.selectedRouteName)
-        assertEquals(CommuterPhase.Running, m.hero?.phase)
         assertTrue(rowsOf(m).none { it.hasBus })
         assertEquals(CommuterTag.Departure, rowsOf(m).first().tag)
+    }
+
+    @Test
+    fun fromCampusRouteIsDepartedOnceItLeavesCampus() {
+        val before = CommuterLogic.makeModel(routes, ctx(17 * 60 + 39), CommuterSelection("D"))
+        assertEquals(CommuterPhase.BeforeRun, before.hero?.phase)
+        assertEquals(1, before.hero?.minutesLeft)
+        assertFalse(rowsOf(before).first().isPassed)
+        val gone = CommuterLogic.makeModel(routes, ctx(17 * 60 + 40), CommuterSelection("D"))
+        assertEquals(CommuterPhase.Departed, gone.hero?.phase)
+        assertNull(gone.hero?.minutesLeft)
+        // 캠퍼스 승차 정류장만 지나간 것으로 그리고, 시각을 모르는 뒤 정류장은 그대로 둔다.
+        assertEquals(listOf(true, false, false), rowsOf(gone).map { it.isPassed })
+        // 캠퍼스에 있어도 떠난 정류장은 '내 근처'로 강조하지 않는다.
+        val here = CommuterLogic.makeModel(routes, ctx(17 * 60 + 40, GeoPoint(37.2984, 126.8336)), CommuterSelection("D"))
+        assertEquals(CommuterHeroKind.Near, here.hero?.kind)
+        assertTrue(rowsOf(here).none { it.isNear })
+        assertTrue(rowsOf(here).first().isPassed)
+        // '이미 출발'은 떠난 뒤 30분까지만 보이고, 그 뒤에는 운행 종료로 바뀐다(자정까지 남지 않는다).
+        val window = CommuterLogic.makeModel(routes, ctx(17 * 60 + 40 + CommuterLogic.DEPARTED_WINDOW_MINUTES - 1), CommuterSelection("D"))
+        assertEquals(CommuterPhase.Departed, window.hero?.phase)
+        val ended = CommuterLogic.makeModel(routes, ctx(17 * 60 + 40 + CommuterLogic.DEPARTED_WINDOW_MINUTES), CommuterSelection("D"))
+        assertEquals(CommuterPhase.Finished, ended.hero?.phase)
+        val late = CommuterLogic.makeModel(routes, ctx(22 * 60), CommuterSelection("D"))
+        assertEquals(CommuterPhase.Finished, late.hero?.phase)
+    }
+
+    @Test
+    fun timedFromCampusRouteKeepsTheBusMarkerAfterDeparture() {
+        val timed = CommuterRoute(
+            "E", "수원",
+            listOf(stop("17:40", "ERICA 본관 앞", 37.2984, 126.8336), stop("18:10", "수원역"), stop("18:30", "화서역")),
+        )
+        val m = CommuterLogic.makeModel(listOf(timed), ctx(18 * 60), CommuterSelection("E"))
+        assertEquals(CommuterPhase.Departed, m.hero?.phase)
+        assertEquals(listOf(true, false, false), rowsOf(m).map { it.hasBus })
+        val done = CommuterLogic.makeModel(listOf(timed), ctx(18 * 60 + 30), CommuterSelection("E"))
+        assertEquals(CommuterPhase.Finished, done.hero?.phase)
+    }
+
+    @Test
+    fun partialToCampusTimetableFinishesAfterMargin() {
+        val partialTo = CommuterRoute(
+            "6", "광명",
+            listOf(stop("07:00", "광명역", 37.41, 126.88), stop(null, "철산역", 0.0, 0.0), stop(null, "ERICA 민주광장", 37.2991, 126.8348)),
+        )
+        // 07:00 + 90분 = 08:30
+        val before = CommuterLogic.makeModel(listOf(partialTo), ctx(8 * 60 + 29), CommuterSelection("6"))
+        assertEquals(CommuterPhase.Running, before.hero?.phase)
+        val after = CommuterLogic.makeModel(listOf(partialTo), ctx(8 * 60 + 30), CommuterSelection("6"))
+        assertEquals(CommuterPhase.Finished, after.hero?.phase)
+    }
+
+    @Test
+    fun timetableWithoutAnyTimeNeverFinishes() {
+        val untimed = CommuterLogic.routes(
+            listOf(
+                CommuterLogic.CommuteInput(
+                    "E", "수지", "Suji",
+                    listOf(
+                        CommuterLogic.EntryInput("a", 1, "00:00:00", "ERICA 본관", "", 37.29, 126.83),
+                        CommuterLogic.EntryInput("b", 2, "00:00:00", null, null, null, null),
+                    ),
+                ),
+            ),
+            korean = true,
+        )
+        val model = CommuterLogic.makeModel(untimed, ctx(23 * 60), CommuterSelection("E"))
+        assertEquals(CommuterPhase.Running, model.hero?.phase)
     }
 
     @Test

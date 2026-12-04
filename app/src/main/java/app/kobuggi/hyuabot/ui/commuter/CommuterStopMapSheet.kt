@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -70,14 +71,15 @@ fun CommuterStopMapSheet(stop: CommuterStop, onDismiss: () -> Unit) {
         },
     ) {
         Column(modifier = Modifier.navigationBarsPadding().padding(bottom = 16.dp)) {
-            Box(modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 12.dp)) {
+            Box(modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 12.dp)) {
                 Column(
                     modifier = Modifier.align(Alignment.CenterStart).padding(end = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
                         stop.name,
-                        style = MaterialTheme.typography.titleMedium,
+                        // 다른 시트 제목(BusSheetScaffold · 건물 안내 등)과 같은 22/28 · 여백 20.
+                        style = MaterialTheme.typography.titleLarge,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.semantics { heading() },
@@ -98,10 +100,11 @@ private fun StopMap(stop: CommuterStop, dark: Boolean, modifier: Modifier = Modi
     val description = stringResource(R.string.commuter_map_a11y, stop.name)
     val mapView = remember { MapView(context, NaverMapOptions().useTextureView(true)) }
     MapViewLifecycle(mapView)
+    val fontScale = LocalConfiguration.current.fontScale
     val bitmaps = remember(dark) { MapMarkerBitmaps(context, dark) }
     val marker = remember { Marker() }
     DisposableEffect(marker) { onDispose { marker.map = null } }
-    LaunchedEffect(mapView, stop, dark) {
+    LaunchedEffect(mapView, stop, dark, fontScale) {
         mapView.getMapAsync { naver ->
             naver.uiSettings.apply {
                 isScrollGesturesEnabled = false
@@ -117,7 +120,7 @@ private fun StopMap(stop: CommuterStop, dark: Boolean, modifier: Modifier = Modi
             naver.isNightModeEnabled = dark
             val position = LatLng(stop.latitude, stop.longitude)
             naver.moveCamera(CameraUpdate.scrollAndZoomTo(position, 16.0))
-            val icon = bitmaps.busStop(stop.name, maxLabelDp = 280f * context.resources.configuration.fontScale.coerceAtLeast(1f))
+            val icon = bitmaps.busStop(stop.name, maxLabelDp = 280f * fontScale.coerceAtLeast(1f))
             marker.position = position
             marker.icon = icon.image
             marker.width = Marker.SIZE_AUTO
