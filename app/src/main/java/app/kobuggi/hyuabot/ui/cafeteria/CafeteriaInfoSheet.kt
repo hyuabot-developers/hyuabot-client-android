@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -52,6 +53,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.bodyMediumLarge
 import app.kobuggi.hyuabot.service.time.MealPeriod
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
 import app.kobuggi.hyuabot.ui.common.compose.SectionHeading
@@ -97,11 +99,11 @@ fun CafeteriaInfoSheet(source: CafeteriaSource, nowMinutes: Int, onOpenMap: () -
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
-                .padding(bottom = 10.dp)
+                .padding(bottom = GroupGutter) // 3버튼 내비에서도 카드 아래 여백이 좌우 거터와 같게
                 .semantics { this.paneTitle = paneTitle },
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(start = TitleInset, end = 8.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = TitleInset, end = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -161,7 +163,7 @@ private fun HoursGroup(source: CafeteriaSource, nowMinutes: Int) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(mealLabel, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Normal), modifier = Modifier.weight(1f))
+                Text(mealLabel, style = MaterialTheme.typography.bodyMediumLarge, modifier = Modifier.weight(1f))
                 status?.let { StatusBadge(it) }
                 Text(
                     timeLabel,
@@ -204,17 +206,18 @@ private fun LocationGroup(source: CafeteriaSource, name: String, onOpenMap: () -
     }
 }
 
-/** 148 높이 정적 지도(네이버 지도 라이트 모드). 통학버스 정류장과 같은 원형 핀 + 이름. */
+/** 148 높이 정적 지도(제스처 끔). 라이트 모드는 야간 지도를 지원하지 않아 다른 시트처럼 일반 지도를 쓴다. 통학버스 정류장과 같은 원형 핀 + 이름. */
 @Composable
 private fun StaticMap(source: CafeteriaSource, name: String) {
     val context = LocalContext.current
     val dark = isSystemInDarkTheme()
-    val mapView = remember { MapView(context, NaverMapOptions().liteModeEnabled(true).useTextureView(true)) }
+    val mapView = remember { MapView(context, NaverMapOptions().useTextureView(true)) }
     MapViewLifecycle(mapView)
+    val fontScale = LocalConfiguration.current.fontScale
     val bitmaps = remember(dark) { MapMarkerBitmaps(context, dark) }
     val marker = remember { Marker() }
     DisposableEffect(marker) { onDispose { marker.map = null } }
-    LaunchedEffect(mapView, source.latitude, source.longitude, dark, name) {
+    LaunchedEffect(mapView, source.latitude, source.longitude, dark, name, fontScale) {
         mapView.getMapAsync { naver ->
             naver.uiSettings.apply {
                 setAllGesturesEnabled(false)
@@ -226,7 +229,7 @@ private fun StaticMap(source: CafeteriaSource, name: String) {
             naver.isNightModeEnabled = dark
             val position = LatLng(source.latitude, source.longitude)
             naver.moveCamera(CameraUpdate.scrollAndZoomTo(position, 15.5))
-            val icon = bitmaps.restaurant(name, maxLabelDp = 280f * context.resources.configuration.fontScale.coerceAtLeast(1f))
+            val icon = bitmaps.restaurant(name, maxLabelDp = 280f * fontScale.coerceAtLeast(1f))
             marker.position = position
             marker.icon = icon.image
             marker.width = Marker.SIZE_AUTO

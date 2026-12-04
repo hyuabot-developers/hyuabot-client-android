@@ -62,7 +62,7 @@ internal fun CafeteriaMenuCard(card: CafeteriaCard, mealTitle: String, topGap: D
             .background(scheme.surfaceContainerLow),
     ) {
         Row(
-            modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 13.dp, bottom = 10.dp),
+            modifier = Modifier.heightIn(min = 56.dp).padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -75,7 +75,8 @@ internal fun CafeteriaMenuCard(card: CafeteriaCard, mealTitle: String, topGap: D
             ) {
                 Text(
                     name,
-                    style = MaterialTheme.typography.titleMedium,
+                    // 식당 이름은 카드 안의 보조 머리(15/20 B): 주인공인 메뉴 이름(16 B)보다 한 단계 작게 둔다.
+                    style = MaterialTheme.typography.titleSmall,
                     maxLines = if (large) 2 else 1,
                     overflow = TextOverflow.Ellipsis,
                 )

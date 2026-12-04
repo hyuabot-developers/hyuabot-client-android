@@ -21,18 +21,13 @@ class ReadingRoomLogicTest {
     }
 
     @Test
-    fun usageIsClamped() {
-        assertEquals(0f, ReadingRoomLogic.usage(10, 0), 0f)
-        assertEquals(1f, ReadingRoomLogic.usage(-5, 50), 0f)
-        assertEquals(0.5f, ReadingRoomLogic.usage(50, 100), 0f)
-        assertEquals(0f, ReadingRoomLogic.usage(200, 100), 0f)
+    fun availabilityIsClamped() {
+        assertEquals(0f, ReadingRoomLogic.availability(10, 0), 0f)
+        assertEquals(0f, ReadingRoomLogic.availability(-5, 50), 0f)
+        assertEquals(0.5f, ReadingRoomLogic.availability(50, 100), 0f)
+        assertEquals(0.25f, ReadingRoomLogic.availability(25, 100), 0f)
+        assertEquals(1f, ReadingRoomLogic.availability(200, 100), 0f)
         assertEquals(0, ReadingRoomLogic.shownAvailable(-4))
-    }
-
-    @Test
-    fun seatCountText() {
-        assertEquals("128/312", ReadingRoomLogic.seatCount(128, 312))
-        assertEquals("0/64", ReadingRoomLogic.seatCount(-2, 64))
     }
 
     @Test

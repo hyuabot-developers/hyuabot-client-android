@@ -1,5 +1,6 @@
 package app.kobuggi.hyuabot.ui.cafeteria
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -27,11 +28,18 @@ import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentTone
 
 /**
  * 조식 · 중식 · 석식 세그먼트. 불러오는 동안에는 누를 수 없고 흐려진다.
+ * 메뉴가 없는 식사([emptyMeals])는 고르지 않은 동안 글자를 흐리게 해, 누르기 전에 비었는지 보이게 한다.
  *
  * @param onBounds 코치마크가 가리킬 세그먼트 위치.
  */
 @Composable
-internal fun CafeteriaMealSegments(selected: MealPeriod, enabled: Boolean, onSelect: (MealPeriod) -> Unit, onBounds: (Rect) -> Unit) {
+internal fun CafeteriaMealSegments(
+    selected: MealPeriod,
+    enabled: Boolean,
+    onSelect: (MealPeriod) -> Unit,
+    onBounds: (Rect) -> Unit,
+    emptyMeals: Set<MealPeriod> = emptySet(),
+) {
     val colors = hyuabotSegmentedButtonColors(HyuabotSegmentTone.Brand)
     val groupLabel = stringResource(R.string.cafeteria_meal_group)
     SingleChoiceSegmentedButtonRow(
@@ -54,7 +62,10 @@ internal fun CafeteriaMealSegments(selected: MealPeriod, enabled: Boolean, onSel
                 colors = colors,
                 contentPadding = HyuabotSegmentPadding,
                 icon = {},
-                label = { HyuabotSegmentLabel(stringResource(meal.labelRes)) },
+                label = {
+                    val dim = meal != selected && meal in emptyMeals
+                    Box(Modifier.alpha(if (dim) 0.45f else 1f)) { HyuabotSegmentLabel(stringResource(meal.labelRes)) }
+                },
             )
         }
     }

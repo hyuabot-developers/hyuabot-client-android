@@ -36,8 +36,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -81,7 +81,7 @@ private enum class CafeteriaItem { Board, Meals, Loading, Failed, Empty, Card }
 @Composable
 fun CafeteriaScreen(state: CafeteriaUiState, actions: CafeteriaActions, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val korean = currentLocale().language == "ko"
     val mealTitle = stringResource(state.meal.labelRes)
     val sources = (state.load as? CafeteriaLoad.Ready)?.sources.orEmpty()
@@ -93,7 +93,7 @@ fun CafeteriaScreen(state: CafeteriaUiState, actions: CafeteriaActions, modifier
     }
     val emptyState = remember(counts, state.meal) { CafeteriaDisplayLogic.emptyState(state.meal, counts) }
     val shareText = remember(sources, state.meal, state.date, mealTitle, priceFormat) {
-        CafeteriaDisplayLogic.shareText(sources, state.meal, state.date, mealTitle, priceFormat) { seq -> context.getString(cafeteriaNameRes(seq)) }
+        CafeteriaDisplayLogic.shareText(sources, state.meal, state.date, mealTitle, priceFormat) { seq -> resources.getString(cafeteriaNameRes(seq)) }
     }
     val fullDate = rememberDateText(state.date)
 
@@ -163,6 +163,7 @@ fun CafeteriaScreen(state: CafeteriaUiState, actions: CafeteriaActions, modifier
                     enabled = state.load !is CafeteriaLoad.Loading,
                     onSelect = actions.onSelectMeal,
                     onBounds = { actions.onAnchor(CafeteriaAnchor.Meals, it) },
+                    emptyMeals = if (state.load is CafeteriaLoad.Ready) counts.filterValues { it == 0 }.keys else emptySet(),
                 )
             }
             when (state.load) {

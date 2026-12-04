@@ -72,8 +72,8 @@ import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -97,6 +97,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.bodyMediumLarge
 import app.kobuggi.hyuabot.ui.common.compose.MessageBlock
 import app.kobuggi.hyuabot.ui.common.compose.rememberSkeletonPulse
 import app.kobuggi.hyuabot.ui.common.compose.skeletonPulse
@@ -130,7 +131,10 @@ data class ReadingRoomActions(
 
 /** 보드 수치 (dp). 4dp 그리드를 따르되 보드가 정한 값(1 · 10 · 19 · 12.5)은 그대로 둔다. */
 private object RoomDimens {
-    val Gutter = 16.dp
+    // 캠퍼스의 다른 화면(학사일정 · 연락처)과 같은 좌우 여백.
+    val Gutter = 20.dp
+    // 카드 사이 · 첫 카드 위 간격은 다른 화면처럼 16.
+    val CardGap = 16.dp
     val Touch = 48.dp
     val BarRow = 64.dp
     val Header = 52.dp
@@ -147,7 +151,7 @@ private object RoomDimens {
     const val DISABLED_ALPHA = 0.4f
 }
 
-/** 열람실: 큰 제목 → 이용 종료 알림 카드 → 좌석 목록 카드 → 안내 문구. 결과는 Snackbar로 알린다. */
+/** 열람실: 큰 제목 → (알림이 켜져 있으면) 이용 종료 알림 카드 → 좌석 목록 카드 → 안내 문구 → (꺼져 있으면) 알림 카드. 결과는 Snackbar로 알린다. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReadingRoomScreen(state: ReadingRoomUiState, actions: ReadingRoomActions) {
@@ -240,9 +244,7 @@ private fun RoomTopBar(onBack: () -> Unit, scrollBehavior: TopAppBarScrollBehavi
         ) {
             Text(
                 title,
-                style = MaterialTheme.typography.headlineLarge
-                    .copy(fontSize = 32.sp, lineHeight = 40.sp, letterSpacing = (-0.5).sp)
-                    .fullLine(),
+                style = MaterialTheme.typography.headlineLarge.fullLine(),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
@@ -267,8 +269,12 @@ private fun RoomBody(state: ReadingRoomUiState, actions: ReadingRoomActions) {
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = bottom),
     ) {
-        item(key = "alarm") {
-            AlarmCard(state, actions, modifier = Modifier.padding(horizontal = RoomDimens.Gutter).padding(top = 1.dp))
+        // 좌석 현황이 주인공: 이용 종료 알림 카드는 알림이 켜져 있을 때만 위에, 아니면 목록 아래에 둔다.
+        val alarmOnTop = state.alarm != null
+        if (alarmOnTop) {
+            item(key = "alarm") {
+                AlarmCard(state, actions, modifier = Modifier.padding(horizontal = RoomDimens.Gutter).padding(top = 1.dp))
+            }
         }
         when {
             state.load == ReadingRoomLoad.First -> item(key = "skeleton") { RoomSkeleton() }
@@ -294,7 +300,7 @@ private fun RoomBody(state: ReadingRoomUiState, actions: ReadingRoomActions) {
                         },
                         modifier = Modifier
                             .padding(horizontal = RoomDimens.Gutter)
-                            .padding(top = if (index == 0) RoomDimens.Gutter else 0.dp),
+                            .padding(top = if (index == 0) RoomDimens.CardGap else 0.dp),
                     )
                 }
                 if (state.rooms.isNotEmpty()) {
@@ -309,6 +315,11 @@ private fun RoomBody(state: ReadingRoomUiState, actions: ReadingRoomActions) {
                         )
                     }
                 }
+            }
+        }
+        if (!alarmOnTop) {
+            item(key = "alarm") {
+                AlarmCard(state, actions, modifier = Modifier.padding(horizontal = RoomDimens.Gutter).padding(top = RoomDimens.CardGap))
             }
         }
     }
@@ -335,7 +346,7 @@ private fun AlarmCard(state: ReadingRoomUiState, actions: ReadingRoomActions, mo
                 modifier = Modifier.size(RoomDimens.HeadIcon).clip(CircleShape).background(brand.brandTint),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(RoomIcons.Timer, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(17.dp))
+                Icon(RoomIcons.Timer, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(20.dp))
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
@@ -372,7 +383,7 @@ private fun DeniedLine(onOpenSettings: () -> Unit) {
     ) {
         Text(
             stringResource(R.string.reading_room_denied_title),
-            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp).fullLine(),
+            style = MaterialTheme.typography.bodyMediumLarge.fullLine(),
             color = scheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
@@ -478,7 +489,7 @@ private fun highlightTime(line: String, time: String): AnnotatedString = buildAn
 // ───────────────────────── 좌석 목록 ─────────────────────────
 
 /**
- * 목록 카드의 한 행: 패딩 위아래 12 · 왼쪽 16, 첫 줄(이름 · 층 / 좌석 수 / 벨) 최소 44 · 간격 12, 아래에 점유 막대 6.
+ * 목록 카드의 한 행: 패딩 위아래 12 · 왼쪽 16, 첫 줄(이름 · 층 / 좌석 수 / 벨) 최소 44 · 간격 12, 아래에 잔여 막대 6.
  * 첫 행 말고는 위에 구분선(카드 안 x 16부터 오른쪽 끝까지). 카드 모서리는 첫 행 위 · 마지막 행 아래만 둥글다.
  */
 @Composable
@@ -515,7 +526,13 @@ private fun RoomRow(
         bottomStart = if (last) corner else 0.dp,
         bottomEnd = if (last) corner else 0.dp,
     )
-    val count = ReadingRoomLogic.seatCount(room.available, room.active)
+    // 잔여 좌석이 주인공: 숫자는 혼잡도 색 19 B, 전체 좌석은 작은 회색 '/ 312석'으로 붙인다.
+    val total = stringResource(R.string.reading_room_seat_total, room.active)
+    val totalStyle = MaterialTheme.typography.bodySmall.toSpanStyle().copy(color = scheme.onSurfaceVariant, fontFeatureSettings = "tnum")
+    val count = buildAnnotatedString {
+        append(ReadingRoomLogic.shownAvailable(room.available).toString())
+        withStyle(totalStyle) { append(" $total") }
+    }
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -565,7 +582,7 @@ private fun RoomRow(
         ) {
             Box(
                 Modifier
-                    .fillMaxWidth(ReadingRoomLogic.usage(room.available, room.active))
+                    .fillMaxWidth(ReadingRoomLogic.availability(room.available, room.active))
                     .fillMaxHeight()
                     .clip(RoundedCornerShape(3.dp))
                     .background(color),
@@ -650,7 +667,7 @@ private fun Modifier.trailingOverlap(overlap: Dp): Modifier = layout { measurabl
 
 // ───────────────────────── 스켈레톤 · 오류 ─────────────────────────
 
-/** 같은 행 4개: 이름 막대 14 r7(62/48/70/55%) · 보조 12 r6 45% · 숫자 48×28 r8 · 원 36 · 막대 6. 색은 separator. */
+/** 같은 행 4개: 이름 막대 14 r6(62/48/70/55%) · 보조 12 r6 45% · 숫자 48×28 r8 · 원 36 · 막대 6. 색은 separator. */
 @Composable
 private fun RoomSkeleton() {
     val scheme = MaterialTheme.colorScheme
@@ -661,7 +678,7 @@ private fun RoomSkeleton() {
     val widths = listOf(0.62f, 0.48f, 0.70f, 0.55f)
     Column(
         modifier = Modifier
-            .padding(start = RoomDimens.Gutter, end = RoomDimens.Gutter, top = RoomDimens.Gutter)
+            .padding(start = RoomDimens.Gutter, end = RoomDimens.Gutter, top = RoomDimens.CardGap)
             .fillMaxWidth()
             .skeletonPulse(pulse)
             .clip(RoundedCornerShape(RoomDimens.CardRadius))
@@ -681,7 +698,7 @@ private fun RoomSkeleton() {
             ) {
                 Row(modifier = Modifier.heightIn(min = RoomDimens.RowMin), verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box(Modifier.fillMaxWidth(width).height(14.dp).clip(RoundedCornerShape(7.dp)).background(block))
+                        Box(Modifier.fillMaxWidth(width).height(14.dp).clip(RoundedCornerShape(6.dp)).background(block))
                         Box(Modifier.fillMaxWidth(0.45f).height(12.dp).clip(RoundedCornerShape(6.dp)).background(block))
                     }
                     Box(Modifier.padding(start = 12.dp).size(width = 48.dp, height = 28.dp).clip(RoundedCornerShape(8.dp)).background(block))
@@ -700,7 +717,7 @@ private fun RoomSkeleton() {
     }
 }
 
-/** 공통 오류 화면: 위 16 + 72 · 좌우 16 + 32 · 아이콘 48 → 16 → 제목 17/22 B → 4 → 설명 15/20 → 20 → 다시 시도 40. */
+/** 공통 오류 화면: 위 16 + 72 · 좌우 20 + 32 · 아이콘 48 → 16 → 제목 17/22 B → 4 → 설명 15/20 → 20 → 다시 시도 40. */
 @Composable
 private fun RoomError(onRetry: () -> Unit) {
     MessageBlock(
@@ -711,7 +728,7 @@ private fun RoomError(onRetry: () -> Unit) {
         onAction = onRetry,
         fullLine = true,
         modifier = Modifier
-            .padding(start = RoomDimens.Gutter + 32.dp, end = RoomDimens.Gutter + 32.dp, top = RoomDimens.Gutter + 72.dp)
+            .padding(start = RoomDimens.Gutter + 32.dp, end = RoomDimens.Gutter + 32.dp, top = RoomDimens.CardGap + 72.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
     )
 }
@@ -917,7 +934,7 @@ private fun levelNameRes(level: SeatLevel): Int = when (level) {
     SeatLevel.Full -> R.string.reading_room_level_full
 }
 
-/** 좌석 수 글자 · 점유 막대 색 (surface 위 4.5:1 이상). 색만으로 전하지 않도록 행 설명에 혼잡도 이름을 넣는다. */
+/** 좌석 수 글자 · 잔여 막대 색 (surface 위 4.5:1 이상). 색만으로 전하지 않도록 행 설명에 혼잡도 이름을 넣는다. */
 @Composable
 private fun levelColor(level: SeatLevel): Color = colorResource(
     when (level) {
@@ -930,19 +947,19 @@ private fun levelColor(level: SeatLevel): Color = colorResource(
 
 @Composable
 private fun messageText(message: ReadingRoomMessage, state: ReadingRoomUiState): String {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     return when (message) {
         is ReadingRoomMessage.Subscribed -> {
             val label = state.rooms.firstOrNull { it.seq == message.seq }?.let { room ->
-                nameRes(room.seq)?.let { context.getString(it) } ?: room.name
+                nameRes(room.seq)?.let { resources.getString(it) } ?: room.name
             }.orEmpty()
-            context.getString(if (message.on) R.string.reading_room_snack_subscribed else R.string.reading_room_snack_unsubscribed, label)
+            resources.getString(if (message.on) R.string.reading_room_snack_subscribed else R.string.reading_room_snack_unsubscribed, label)
         }
         is ReadingRoomMessage.SubscribeFailed ->
-            context.getString(if (message.on) R.string.reading_room_noti_on_error else R.string.reading_room_noti_off_error)
-        is ReadingRoomMessage.AlarmScheduled -> context.getString(R.string.reading_room_snack_alarm_scheduled, ReadingRoomLogic.clock(message.at))
-        ReadingRoomMessage.AlarmCancelled -> context.getString(R.string.reading_room_snack_alarm_cancelled)
-        ReadingRoomMessage.PermissionDenied -> context.getString(R.string.reading_room_noti_denied)
+            resources.getString(if (message.on) R.string.reading_room_noti_on_error else R.string.reading_room_noti_off_error)
+        is ReadingRoomMessage.AlarmScheduled -> resources.getString(R.string.reading_room_snack_alarm_scheduled, ReadingRoomLogic.clock(message.at))
+        ReadingRoomMessage.AlarmCancelled -> resources.getString(R.string.reading_room_snack_alarm_cancelled)
+        ReadingRoomMessage.PermissionDenied -> resources.getString(R.string.reading_room_noti_denied)
     }
 }
 

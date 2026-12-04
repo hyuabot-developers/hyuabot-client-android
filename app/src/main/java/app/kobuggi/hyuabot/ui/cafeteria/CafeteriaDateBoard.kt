@@ -29,13 +29,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DatePickerState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -53,13 +53,13 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
 import app.kobuggi.hyuabot.ui.common.compose.animatorDurationScale
@@ -200,7 +200,15 @@ private fun MonthButton(label: String, description: String, onClick: () -> Unit)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DatePickerPopup(date: LocalDate, onPick: (LocalDate) -> Unit, onDismiss: () -> Unit) {
-    val pickerState = rememberDatePickerState(initialSelectedDateMillis = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+    // 위 날짜 줄(월요일 시작)과 같게 달력도 월요일부터 그린다. 글자는 앱 언어 그대로 두고 주 시작 요일만 바꾼다.
+    val base = LocalLocale.current.platformLocale
+    val mondayFirst = remember(base) { Locale.Builder().setLocale(base).setUnicodeLocaleKeyword("fw", "mon").build() }
+    val pickerState = remember(mondayFirst) {
+        DatePickerState(
+            locale = mondayFirst,
+            initialSelectedDateMillis = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+        )
+    }
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
@@ -273,7 +281,7 @@ private fun DayCell(day: CafeteriaWeekDay, locale: Locale, modifier: Modifier, o
         ) {
             Text(
                 day.date.dayOfMonth.toString(),
-                style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, lineHeight = 22.sp, fontFeatureSettings = TABULAR_NUMBERS),
+                style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = TABULAR_NUMBERS),
                 color = when {
                     day.isSelected -> colors.brandDeep
                     day.isToday -> Color.White

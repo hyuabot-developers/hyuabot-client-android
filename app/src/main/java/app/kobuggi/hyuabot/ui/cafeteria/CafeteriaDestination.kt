@@ -12,6 +12,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -42,6 +43,7 @@ fun CafeteriaDestination(
     viewModel: CafeteriaViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val anchors = rememberCoachmarkAnchors(2)
     ShowCoachmarkOnce(Coachmarks.CAFETERIA) {
         listOf(
@@ -113,7 +115,7 @@ fun CafeteriaDestination(
                     sheetSeq = null
                     onOpenMap(
                         MapRoute(
-                            focusName = context.getString(cafeteriaNameRes(it.seq)),
+                            focusName = resources.getString(cafeteriaNameRes(it.seq)),
                             focusLat = it.latitude,
                             focusLng = it.longitude,
                         ),
