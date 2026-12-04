@@ -39,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
@@ -154,10 +155,13 @@ fun BuildingGuideSheet(title: String, url: String, onClose: () -> Unit) {
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 private fun GuideWebView(url: String, onProgress: (Float) -> Unit, onError: () -> Unit, modifier: Modifier = Modifier) {
+    // 페이지가 그려지기 전 WebView 기본 배경(검정)이 비치지 않게 시트 색을 깐다.
+    val background = MaterialTheme.colorScheme.surfaceContainer.toArgb()
     AndroidView(
         modifier = modifier,
         factory = { context ->
             WebView(context).apply {
+                setBackgroundColor(background)
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
                 webViewClient = object : WebViewClient() {

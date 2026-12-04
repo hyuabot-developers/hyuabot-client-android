@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.core.net.toUri
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -77,7 +78,7 @@ fun InquiryDestination(
         if (ContextCompat.checkSelfPermission(context, POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return@LaunchedEffect
         val prefs = context.getSharedPreferences(PERMISSION_PREFERENCES_NAME, Context.MODE_PRIVATE)
         if (prefs.getBoolean(PERMISSION_ASKED_KEY, false)) return@LaunchedEffect
-        prefs.edit().putBoolean(PERMISSION_ASKED_KEY, true).apply()
+        prefs.edit { putBoolean(PERMISSION_ASKED_KEY, true) }
         showPermissionDialog = true
     }
 

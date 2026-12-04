@@ -64,9 +64,9 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -470,7 +470,7 @@ private fun SystemLine(body: String, topGap: Int) {
 }
 
 @Composable
-private fun currentLocale(): Locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
+private fun currentLocale(): Locale = LocalLocale.current.platformLocale
 
 @Composable
 private fun MessageBubble(row: InquiryRow.Bubble, live: Boolean, onResend: () -> Unit) {
@@ -743,7 +743,7 @@ private fun MapPreview(modifier: Modifier = Modifier) {
     val description = stringResource(R.string.inquiry_map_preview_desc)
     val officeName = stringResource(R.string.inquiry_shuttle_lost_office)
     val context = LocalContext.current
-    val density = context.resources.displayMetrics.density
+    val density = LocalDensity.current.density
     // TextureView라야 둥근 모서리 clip과 목록 스크롤 중 겹침이 제대로 먹는다.
     val mapView = remember { MapView(context, NaverMapOptions().useTextureView(true)) }
     MapViewLifecycle(mapView)

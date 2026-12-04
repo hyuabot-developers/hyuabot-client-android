@@ -14,6 +14,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.util.AnalyticsContentType
@@ -41,6 +42,7 @@ fun CampusMapRoute(
         onDispose { }
     }
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val locate = remember(viewModel, context) {
         {
@@ -89,7 +91,7 @@ fun CampusMapRoute(
     }
     val plan = remember(state.buildings, state.selected, state.result) {
         MapLogic.markerPlan(state.buildings, state.selected, state.result) { number ->
-            context.getString(R.string.map_room_number_format, number)
+            resources.getString(R.string.map_room_number_format, number)
         }
     }
     CampusMapScreen(state = state, actions = actions, modifier = modifier) { topPaddingDp, bottomPaddingDp ->

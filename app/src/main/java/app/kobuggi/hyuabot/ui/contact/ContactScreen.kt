@@ -91,7 +91,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -99,9 +98,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogWindowProvider
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.bodyMediumLarge
 import app.kobuggi.hyuabot.ui.common.compose.MessageBlock
 import app.kobuggi.hyuabot.ui.common.compose.rememberSkeletonPulse
 import app.kobuggi.hyuabot.ui.common.compose.sectionHeaderStyle
@@ -140,8 +139,6 @@ private object ContactDimens {
     val Touch = 48.dp
     const val ToastMillis = 2400L
 }
-
-private val ChipStyle = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold)
 
 @Composable
 fun ContactScreen(state: ContactUiState, actions: ContactActions) {
@@ -415,7 +412,7 @@ private fun DepartmentChips(state: ContactUiState, onDepartment: (String?) -> Un
                 FilterChip(
                     selected = selected,
                     onClick = { onDepartment(department) },
-                    label = { Text(label, style = ChipStyle, maxLines = 1) },
+                    label = { Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1) },
                     modifier = Modifier.heightIn(min = ContactDimens.ChipHeight),
                     shape = RoundedCornerShape(8.dp),
                     colors = hyuabotFilterChipColors(),
@@ -445,11 +442,11 @@ private fun StatusLine(sync: ContactSync) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.5.dp, color = scheme.primary)
-        Text(text, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp), color = scheme.onSurfaceVariant)
+        Text(text, style = MaterialTheme.typography.bodyMediumLarge, color = scheme.onSurfaceVariant)
     }
 }
 
-/** 섹션 머리: 13/18 굵게 자간 0.02em · 오른쪽 'n개' (첫 섹션 위 20, 이후 28 · 좌우 20 · 아래 6). */
+/** 섹션 머리: 13/18 굵게 자간 0.02em · 오른쪽 'n개' (첫 섹션 위 20, 이후 16 · 좌우 20 · 아래 6). */
 @Composable
 private fun SectionHeader(section: ContactSection, first: Boolean) {
     val scheme = MaterialTheme.colorScheme
@@ -490,7 +487,7 @@ private fun ContactTexts(row: ContactRow, modifier: Modifier = Modifier) {
         )
         Text(
             highlighted(row.entry.phone, row.phoneMatch, brandTint, scheme.primary),
-            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, fontFeatureSettings = "tnum"),
+            style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
             color = scheme.onSurfaceVariant,
         )
     }
@@ -631,7 +628,7 @@ private fun ContactLoadFailed(onRetry: () -> Unit) {
         )
         Text(
             stringResource(R.string.commuter_error_message),
-            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp),
+            style = MaterialTheme.typography.bodyMediumLarge,
             color = scheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 4.dp),

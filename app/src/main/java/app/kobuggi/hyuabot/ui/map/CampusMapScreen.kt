@@ -135,7 +135,9 @@ fun CampusMapScreen(
     val scaffoldState = rememberBottomSheetScaffoldState(bottomSheetState = sheetState)
     val currentMode by rememberUpdatedState(state.mode)
     val currentOnListExpanded by rememberUpdatedState(actions.onListExpanded)
-    LaunchedEffect(target) {
+    // 선택 모드에서는 시트 내용 높이가 엿보기 높이와 같아 시트가 '펼침'으로 기록될 수 있다.
+    // 모드가 바뀔 때도 목표 단계를 다시 맞춰, 선택을 닫으면 원래 단계(작은 목록·펼친 목록)로 돌아가게 한다.
+    LaunchedEffect(target, state.mode) {
         if (target == SheetValue.Expanded) sheetState.expand() else sheetState.partialExpand()
     }
     LaunchedEffect(sheetState) {
@@ -184,22 +186,31 @@ fun CampusMapScreen(
             sheetSwipeEnabled = !selection && !searching,
             containerColor = scheme.surface,
             sheetContent = {
+                // 시트 높이는 늘 펼친 높이로 둔다. 선택 패널 높이를 시트 높이로 쓰면 엿보기·펼침 앵커가 겹쳐
+                // 시트 오프셋이 초기화되지 않은 채 배치되며 BottomSheetScaffold가 죽는다(requireOffset).
+                // 선택 모드의 엿보기 높이는 안쪽 열(손잡이 + 검색 + 선택 패널)만 잰다.
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .then(if (selection) Modifier.onSizeChanged { selectionHeightPx = it.height } else Modifier.height(expandedHeight))
+                        .height(expandedHeight)
                         .onGloballyPositioned { sheetBounds = it.boundsInRoot() },
                 ) {
-                    SheetHandle(
-                        expanded = sheetState.currentValue == SheetValue.Expanded || searching,
-                        enabled = !selection,
-                        onClick = { if (searching) actions.onCancelSearch() else actions.onListExpanded(!state.listExpanded) },
-                    )
-                    SearchRow(state, actions, onBounds = { actions.onAnchor(MapAnchor.Search, it) })
-                    if (selection) {
-                        SelectionPanel(state, actions)
-                    } else {
-                        SheetBody(state, actions, modifier = Modifier.weight(1f))
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(if (selection) Modifier.onSizeChanged { selectionHeightPx = it.height } else Modifier.weight(1f)),
+                    ) {
+                        SheetHandle(
+                            expanded = sheetState.currentValue == SheetValue.Expanded || searching,
+                            enabled = !selection,
+                            onClick = { if (searching) actions.onCancelSearch() else actions.onListExpanded(!state.listExpanded) },
+                        )
+                        SearchRow(state, actions, onBounds = { actions.onAnchor(MapAnchor.Search, it) })
+                        if (selection) {
+                            SelectionPanel(state, actions)
+                        } else {
+                            SheetBody(state, actions, modifier = Modifier.weight(1f))
+                        }
                     }
                 }
             },
@@ -384,7 +395,7 @@ private fun SearchRow(state: MapUiState, actions: MapActions, onBounds: (Rect) -
 
 @Composable
 private fun SheetBody(state: MapUiState, actions: MapActions, modifier: Modifier = Modifier) {
-    val bottom = maxOf(34.dp, WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
+    val bottom = mapSheetBottomPadding()
     val contentPadding = PaddingValues(bottom = bottom)
     if (state.mode == MapMode.Searching) {
         SearchBody(state, actions, modifier, contentPadding)
@@ -502,10 +513,10 @@ private fun androidx.compose.foundation.lazy.LazyListScope.resultSections(result
 
 // ───────────────────────── 시트: 선택 블록 ─────────────────────────
 
-/** 건물·결과를 골랐을 때: 목록은 숨기고 시트 높이는 내용 높이다 (위 8 · 좌우 20 · 아래 34). */
+/** 건물·결과를 골랐을 때: 목록은 숨기고 엿보기 높이는 내용 높이다 (위 8 · 좌우 20 · 아래 [mapSheetBottomPadding]). */
 @Composable
 private fun SelectionPanel(state: MapUiState, actions: MapActions) {
-    val bottom = maxOf(34.dp, WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
+    val bottom = mapSheetBottomPadding()
     val modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = bottom)
     val result = state.result
     val guideEnabled = MapLogic.guideUrl(state.selected?.url) != null
@@ -537,3 +548,7 @@ private fun SelectionPanel(state: MapUiState, actions: MapActions) {
         )
     }
 }
+
+/** 시트 아래 여백: 제스처 내비에선 iOS와 같은 34, 3버튼 내비(48)에선 바 위로 12를 더 띄운다. */
+@Composable
+private fun mapSheetBottomPadding(): Dp = maxOf(34.dp, WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 12.dp)
