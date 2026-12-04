@@ -1,5 +1,6 @@
 package app.kobuggi.hyuabot.ui.shuttle
 
+import androidx.compose.ui.platform.LocalDensity
 import app.kobuggi.hyuabot.ui.common.compose.isLargeFont
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -52,6 +53,7 @@ import androidx.core.graphics.createBitmap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.hilt.navigation.compose.hiltViewModel
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.bodyMediumLarge
 import app.kobuggi.hyuabot.ui.bus.BusSheet
 import app.kobuggi.hyuabot.ui.bus.BusSheetCard
 import app.kobuggi.hyuabot.ui.bus.BusSheetState
@@ -104,7 +106,7 @@ internal fun ShuttleStopSheet(
         )
         Text(
             name,
-            style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 26.sp),
+            style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 16.dp).semantics { heading() },
         )
         ShuttleSectionHeader(stringResource(R.string.shuttle_c_stop_section), top = 6.dp)
@@ -146,7 +148,7 @@ private fun DirectionSpanCard(spans: ShuttleDirectionSpans, onTimetable: () -> U
         ) {
             Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Text(stringResource(R.string.shuttle_c_stop_timetable), style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold), color = scheme.primary)
-            Icon(HyuabotIcons.ChevronRight, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(14.dp))
+            Icon(HyuabotIcons.ChevronRight, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(12.dp))
         }
         SpanRow(stringResource(R.string.shuttle_c_stop_weekday), spans.weekday, weekday)
         SpanRow(stringResource(R.string.shuttle_c_stop_weekend), spans.weekend, weekend)
@@ -162,13 +164,13 @@ private fun SpanRow(label: String, span: ShuttleSpan?, text: String) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(label, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp), modifier = Modifier.weight(1f))
+        Text(label, style = MaterialTheme.typography.bodyMediumLarge, modifier = Modifier.weight(1f))
         Text(
             text,
             style = if (span != null) {
                 tnum(MaterialTheme.typography.titleSmall)
             } else {
-                MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp)
+                MaterialTheme.typography.bodyMediumLarge
             },
             color = if (span != null) scheme.onSurface else scheme.onSurfaceVariant,
             maxLines = 1,
@@ -217,7 +219,7 @@ internal fun ShuttleAltStopSheet(
         ) {
             Text(
                 row.busStopName,
-                style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 26.sp),
+                style = MaterialTheme.typography.titleLarge,
                 maxLines = if (isLargeFont()) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.semantics { heading() },
@@ -233,10 +235,11 @@ internal fun ShuttleAltStopSheet(
         BusSheetCard(Modifier.padding(top = 4.dp)) {
             val arrivals = row.arrivals.filter { it.minutes != null || it.time != null }
             if (arrivals.isEmpty()) {
-                Column(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.Center) {
-                    Text(stringResource(R.string.shuttle_c_alt_empty_title), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Normal))
-                    Text(stringResource(R.string.shuttle_c_alt_empty_body), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
-                }
+                // 방면 카드의 빈 행(ShuttleNoServiceRow)과 같은 두 줄 안내.
+                ShuttleEmptyBlock(
+                    title = stringResource(R.string.shuttle_c_alt_empty_title),
+                    body = stringResource(R.string.shuttle_c_alt_empty_body),
+                )
             }
             arrivals.forEachIndexed { index, arrival ->
                 if (index > 0) ShuttleRowDivider()
@@ -301,7 +304,8 @@ private fun ShuttleMap(height: Dp, description: String, stop: ShuttleStop, latit
     val busCaption = stringResource(R.string.bus_alternative_bus_stop)
     val mapView = remember { MapView(context, NaverMapOptions().useTextureView(true)) }
     MapViewLifecycle(mapView)
-    LaunchedEffect(mapView, stop, latitude, longitude, bus, dark, brand, ring, toneColor) {
+    val density = LocalDensity.current.density
+    LaunchedEffect(mapView, stop, latitude, longitude, bus, dark, brand, ring, toneColor, density) {
         mapView.getMapAsync { naver ->
             naver.uiSettings.apply {
                 isScrollGesturesEnabled = false
@@ -315,7 +319,6 @@ private fun ShuttleMap(height: Dp, description: String, stop: ShuttleStop, latit
                 isLocationButtonEnabled = false
             }
             naver.isNightModeEnabled = dark
-            val density = context.resources.displayMetrics.density
             val shuttle = LatLng(latitude, longitude)
             if (bus != null) {
                 PolylineOverlay().apply {

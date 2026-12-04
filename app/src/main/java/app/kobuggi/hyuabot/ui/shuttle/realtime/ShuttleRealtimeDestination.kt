@@ -21,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
@@ -91,9 +92,10 @@ fun ShuttleRealtimeDestination(
 ) {
     val viewModel: ShuttleViewModel = hiltViewModel()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val view = LocalView.current
     val fixtureName = fixture.takeIf { BuildConfig.DEBUG && it.isNotEmpty() }
-    // Debug only: hyuabot://debug/shuttle?fixture=default|expand|diagram|shuttlecock|time|station|stationexpand|inbound|evening|late|halt|weekend|stale|loading|error|settings|stop|via|alarm|alt|help.
+    // Debug only: hyuabot://debug/shuttle?fixture=default|expand|diagram|shuttlecock|time|station|stationexpand|inbound|evening|late|one|soon|lateoff|halt|weekend|stale|loading|error|settings|stop|via|alarm|alt|help.
     val fixtureData = remember(fixtureName) { fixtureName?.let(ShuttleFixture::realtime) }
     val active = remember { AtomicBoolean(true) }
     DisposableEffect(Unit) { onDispose { active.set(false) } }
@@ -225,7 +227,7 @@ fun ShuttleRealtimeDestination(
             },
             onInquiry = {
                 sheet = null
-                onOpenInquiry(InquiryRoute(entryScreen = "shuttle", entryScreenName = context.getString(R.string.tabbar_shuttle)))
+                onOpenInquiry(InquiryRoute(entryScreen = "shuttle", entryScreenName = resources.getString(R.string.tabbar_shuttle)))
             },
             onDismiss = close,
         )

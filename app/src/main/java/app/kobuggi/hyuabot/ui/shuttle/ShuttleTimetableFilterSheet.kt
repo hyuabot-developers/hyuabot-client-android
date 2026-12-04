@@ -43,8 +43,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalLocale
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.bodyMediumLarge
 import app.kobuggi.hyuabot.service.time.CampusTime
 import app.kobuggi.hyuabot.ui.bus.BusSheet
 import app.kobuggi.hyuabot.ui.bus.BusSheetCard
@@ -52,7 +53,6 @@ import app.kobuggi.hyuabot.ui.common.compose.hyuabotFilterChipColors
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 // 시간표 조건 시트(보드 ShuttleTimetableFilter, DevShuttle5): 출발 3×2 · 도착 · 기간 · 날짜.
 
@@ -194,7 +194,7 @@ internal fun ShuttleTimetableFilterSheet(
                         .padding(horizontal = 10.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(date.format(DateTimeFormatter.ofPattern("yyyy.MM.dd", Locale.getDefault())), style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp))
+                    Text(date.format(DateTimeFormatter.ofPattern("yyyy.MM.dd", LocalLocale.current.platformLocale)), style = MaterialTheme.typography.bodyMediumLarge)
                 }
             }
         }

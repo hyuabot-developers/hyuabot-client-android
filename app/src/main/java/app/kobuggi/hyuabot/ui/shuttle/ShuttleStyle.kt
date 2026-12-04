@@ -24,9 +24,9 @@ private const val SHUTTLE_TNUM = "tnum"
 /** [style]에 고정폭 숫자(tnum)를 켠다. */
 internal fun tnum(style: TextStyle) = style.copy(fontFeatureSettings = SHUTTLE_TNUM)
 
-/** 노선 이름 · 시내버스 배지 글자(bodyLarge B · tnum). 배지 너비 측정도 같은 값을 써야 행끼리 x가 맞는다. */
+/** 노선 이름 · 시내버스 배지 글자(titleMedium 17/22 B · tnum). 배지 너비 측정도 같은 값을 써야 행끼리 x가 맞는다. */
 @Composable
-internal fun shuttleRouteLabelStyle(): TextStyle = tnum(MaterialTheme.typography.bodyLarge).copy(fontWeight = FontWeight.Bold)
+internal fun shuttleRouteLabelStyle(): TextStyle = tnum(MaterialTheme.typography.titleMedium)
 
 /** 행 오른쪽 큰 값(남은 분 · 출발 시각): 20/24 B · tnum. */
 @Composable

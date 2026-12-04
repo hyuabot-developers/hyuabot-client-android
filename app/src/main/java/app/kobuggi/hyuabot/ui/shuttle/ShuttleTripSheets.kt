@@ -45,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -68,6 +69,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.bodyMediumLarge
 import app.kobuggi.hyuabot.service.alarm.ShuttleAlarmService
 import app.kobuggi.hyuabot.service.time.CampusTime
 import app.kobuggi.hyuabot.ui.MainActivity
@@ -178,7 +180,7 @@ private fun ViaRow(spec: ShuttleViaSpec, name: String, via: ShuttleVia, index: I
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 name,
-                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = if (isEnd) FontWeight.Bold else FontWeight.Normal),
+                style = MaterialTheme.typography.bodyMediumLarge.copy(fontWeight = if (isEnd) FontWeight.Bold else FontWeight.Normal),
                 color = if (passed) scheme.onSurfaceVariant else scheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -408,7 +410,8 @@ internal fun ShuttleAlarmSheet(
             BusSheetCard(Modifier.padding(top = 12.dp).selectableGroup()) {
                 destinations.forEachIndexed { index, destination ->
                     if (index > 0) ShuttleRowDivider()
-                    DestinationRow(destination, destination.id == destinations[selectedIndex].id) {
+                    // 하차 정류장은 하차 알림을 켰을 때만 고를 수 있다. 꺼져 있으면 흐리게 두어 위 스위치에 딸린 설정임을 보여 준다.
+                    DestinationRow(destination, destination.id == destinations[selectedIndex].id, enabled = alightingOn && !blocked) {
                         selectedId = destination.id
                         if (alightingOn) startAlighting(destination, index)
                     }
@@ -453,16 +456,20 @@ private fun PermissionBanner(onOpenSettings: () -> Unit) {
     }
 }
 
+/** M3 비활성 내용 불투명도. */
+private const val DISABLED_ALPHA = 0.38f
+
 /** 라디오 행: 최소 52 · 패딩 0/16 · 이름 16/20(선택 B) + 시각 15/20. */
 @Composable
-private fun DestinationRow(destination: AlarmDestination, selected: Boolean, onSelect: () -> Unit) {
+private fun DestinationRow(destination: AlarmDestination, selected: Boolean, enabled: Boolean, onSelect: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val time = Instant.ofEpochMilli(destination.timeMillis).atZone(CampusTime.ZONE).toLocalTime().clock()
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
+            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onSelect)
+            .alpha(if (enabled) 1f else DISABLED_ALPHA)
             .padding(horizontal = 16.dp)
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,

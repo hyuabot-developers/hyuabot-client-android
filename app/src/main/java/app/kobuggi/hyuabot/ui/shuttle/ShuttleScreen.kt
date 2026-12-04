@@ -1,8 +1,10 @@
 package app.kobuggi.hyuabot.ui.shuttle
 
+import app.kobuggi.hyuabot.ui.common.compose.sectionHeaderStyle
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -33,6 +35,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -42,6 +45,7 @@ import app.kobuggi.hyuabot.ui.bus.BusIcons
 import app.kobuggi.hyuabot.ui.bus.BusNotice
 import app.kobuggi.hyuabot.ui.bus.BusNoticeRow
 import app.kobuggi.hyuabot.ui.bus.BusRowDivider
+import app.kobuggi.hyuabot.ui.common.compose.ServiceEndedCard
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotPullToRefresh
 import app.kobuggi.hyuabot.ui.common.compose.LocalTopBarNestedScroll
 import app.kobuggi.hyuabot.ui.common.compose.ReportBarCollapsed
@@ -147,6 +151,13 @@ internal fun ShuttleScreen(
     val showNotices = notices.isNotEmpty() && (inFavorites || content !is ShuttleContent.OtherTransitOnly)
     val showHero = ready != null && !inFavorites && ready.model.hero.isNotEmpty()
     val leadingCount = (if (showNotices) 1 else 0) + 2 + (if (ready?.isStale == true) 1 else 0) + (if (showHero) 1 else 0)
+    // 공지는 데이터가 온 뒤 칩 위에 끼어든다. LazyColumn은 보이던 첫 항목(칩)에 위치를 고정하므로 그대로 두면
+    // 공지가 화면 위로 밀려 잘린 채 시작한다. 목록 맨 위에 있었다면 공지가 보이도록 처음으로 되돌린다.
+    LaunchedEffect(showNotices) {
+        if (showNotices && listState.firstVisibleItemIndex <= 1 && !listState.isScrollInProgress) {
+            listState.scrollToItem(0)
+        }
+    }
     LaunchedEffect(focusDirection, content, inFavorites) {
         val direction = focusDirection ?: return@LaunchedEffect
         // 딥링크는 정류장을 고르므로 즐겨찾기 탭 상태가 사라진 뒤에 스크롤한다.
@@ -308,8 +319,18 @@ private fun LazyListScope.shuttleReadyItems(
         is ShuttleContent.Order -> item(key = "card-order", contentType = ShuttleItem.Card) {
             ShuttleOrderCardView(content.card, env, dim)
         }
-        is ShuttleContent.OtherTransitOnly -> item(key = "card-other", contentType = ShuttleItem.Card) {
-            ShuttleOtherTransitCard(content, env, settings.showAlt, dim)
+        is ShuttleContent.OtherTransitOnly -> {
+            // 히어로 자리: 모든 방면이 끝났거나(Late) 운휴(Halt)일 때 가운데 정렬 안내.
+            item(key = "ended", contentType = ShuttleItem.Hero) {
+                ServiceEndedCard(
+                    title = stringResource(if (content.halted) R.string.shuttle_halt_title else R.string.shuttle_c_ended),
+                    body = stringResource(if (content.halted) R.string.shuttle_halt_body else R.string.service_ended_body),
+                    modifier = dim.padding(start = ShuttleGutter, end = ShuttleGutter, top = 4.dp),
+                )
+            }
+            item(key = "card-other", contentType = ShuttleItem.Card) {
+                ShuttleOtherTransitCard(content, env, settings.showAlt, dim)
+            }
         }
     }
 }
@@ -381,7 +402,8 @@ private fun ShuttleDirectionCardView(
         )
         if (diagramOpen && card.matrix != null) ShuttleRouteMatrix(card.matrix, spokenName)
         ShuttleStatusRows(card.status, card.rows, env)
-        ShuttleAltRows(card.alts, env, badgeAlts)
+        if (card.alts.isNotEmpty()) ShuttleAltSectionLabel()
+        ShuttleAltRows(card.alts, env, badgeAlts, firstDivider = false)
         ShuttleCardLink(
             text = stringResource(R.string.shuttle_c_timetable),
             description = stringResource(R.string.shuttle_c_timetable_a11y, spokenName),
@@ -400,15 +422,32 @@ private fun ShuttleStatusRows(status: ShuttleDirectionStatus, rows: List<Shuttle
     }
 }
 
+/** 방면 카드 안에서 셔틀 행과 시내버스 행을 가르는 작은 라벨 '다른 교통편'(구분선 + 13 B 회색). */
+@Composable
+private fun ShuttleAltSectionLabel() {
+    BusRowDivider()
+    Text(
+        stringResource(R.string.shuttle_c_other_title),
+        style = sectionHeaderStyle(),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp).semantics { heading() },
+    )
+}
+
 /** 다른 교통편 행들. 배지 너비는 화면 전체 행 기준이라 카드가 달라도 글자가 같은 x에서 시작한다. ⓘ는 정류장 위치 시트를 연다. */
 @Composable
-private fun ShuttleAltRows(alts: List<ShuttleAltRow>, env: ShuttleRowEnv, badgeAlts: List<ShuttleAltRow> = env.model.allAlts()) {
+private fun ShuttleAltRows(
+    alts: List<ShuttleAltRow>,
+    env: ShuttleRowEnv,
+    badgeAlts: List<ShuttleAltRow> = env.model.allAlts(),
+    firstDivider: Boolean = true,
+) {
     val model = env.model
     val badgeWidth = rememberAltBadgeWidth(badgeAlts)
-    alts.forEach { alt ->
-        ShuttleAltRowView(alt, badgeWidth) {
+    alts.forEachIndexed { index, alt ->
+        ShuttleAltRowView(alt, badgeWidth, onInfo = {
             env.actions.onAltStop(ShuttleAltStopSpec(model.stop, model.latitude, model.longitude, alt))
-        }
+        }, divider = index > 0 || firstDivider)
     }
 }
 
@@ -430,7 +469,7 @@ private fun ShuttleOrderCardView(
     }
 }
 
-/** 정류장 전체가 끝났거나 운휴일 때: 공지 · 히어로 · 방면 카드 대신 '다른 교통편' 카드 하나와 '셔틀 전체 시간표' 링크. */
+/** 정류장 전체가 끝났거나 운휴일 때: 히어로 자리 안내([ServiceEndedCard]) 아래, 방면 카드 대신 '다른 교통편' 카드 하나와 '셔틀 전체 시간표' 링크. */
 @Composable
 private fun ShuttleOtherTransitCard(
     content: ShuttleContent.OtherTransitOnly,
@@ -451,7 +490,8 @@ private fun ShuttleOtherTransitCard(
                 stringResource(if (altEnabled) R.string.shuttle_c_alt_none else R.string.shuttle_c_other_off),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp).heightIn(min = 20.dp),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp).heightIn(min = 20.dp),
             )
         }
         ShuttleAltRows(content.alts, env)

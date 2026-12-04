@@ -118,7 +118,8 @@ private fun ShuttleDepartureLine(row: ShuttleRow, env: ShuttleRowEnv, expanded: 
     val lastText = stringResource(R.string.shuttle_c_flag_last)
     val checkText = stringResource(R.string.shuttle_c_flag_boarding_check)
     val soonText = stringResource(R.string.shuttle_c_soon)
-    val afterText = if (row.isSoon) soonText else stringResource(R.string.shuttle_c_after_minutes, row.minutes)
+    // 1분이 남았어도 남은 시간을 숫자로 보여 주고(강조색은 유지), 1분도 안 남았을 때만 '곧 출발'로 쓴다.
+    val afterText = if (row.minutes == 0) soonText else stringResource(R.string.shuttle_c_after_minutes, row.minutes)
     val directionPrefix = row.direction?.let { stringResource(R.string.shuttle_c_direction_header, it.displayName()) + " " }.orEmpty()
     val flags = listOfNotNull(
         alarmText.takeIf { row.isAlarmOn },
@@ -171,7 +172,7 @@ private fun ShuttleDepartureLine(row: ShuttleRow, env: ShuttleRowEnv, expanded: 
             val bigStyle = shuttleRowValueStyle()
             when {
                 env.showDeparture -> Text(clock, style = bigStyle, color = bigColor, maxLines = 1, textAlign = TextAlign.End, modifier = Modifier.widthIn(min = 52.dp))
-                row.isSoon -> Text(soonText, style = bigStyle, color = bigColor, maxLines = 1, textAlign = TextAlign.End)
+                row.minutes == 0 -> Text(soonText, style = bigStyle, color = bigColor, maxLines = 1, textAlign = TextAlign.End)
                 else -> Text(
                     stringResource(R.string.shuttle_c_minutes_value, row.minutes),
                     style = bigStyle,
