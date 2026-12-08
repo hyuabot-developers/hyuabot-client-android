@@ -368,7 +368,7 @@ internal class ShuttleViewModel @Inject constructor(
         alternatives = if (settings.showAlt) ShuttleAlternativeDisplayMode.ALWAYS else ShuttleAlternativeDisplayMode.HIDDEN,
     )
 
-    /** 10초마다 부른다. 늦게 온 이전 응답 · 설정이 바뀐 뒤의 응답은 버린다. */
+    /** 화면이 보이는 동안 주기적으로 부른다. 늦게 온 이전 응답 · 설정이 바뀐 뒤의 응답은 버린다. */
     suspend fun fetch() {
         loadLocations()
         val selection = selectionOf(_settings.value)
@@ -424,16 +424,14 @@ internal class ShuttleViewModel @Inject constructor(
         }
     }
 
-    /** 당겨서 새로고침 · 다시 시도. */
-    fun refresh() {
+    /** 당겨서 새로고침 · 다시 시도 · 새로고침 FAB. 화면의 갱신 반복(AutoRefreshController)이 수동 요청을 받으면 부른다. */
+    suspend fun manualFetch() {
         if (feedState.value == FeedState.Failed) feedState.value = FeedState.Loading
-        viewModelScope.launch {
-            _isRefreshing.value = true
-            try {
-                fetch()
-            } finally {
-                _isRefreshing.value = false
-            }
+        _isRefreshing.value = true
+        try {
+            fetch()
+        } finally {
+            _isRefreshing.value = false
         }
     }
 

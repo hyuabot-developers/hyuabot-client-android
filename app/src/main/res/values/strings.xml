@@ -1229,4 +1229,5 @@
     <string name="service_ended_body">첫차 시간은 시간표에서 확인해 주세요</string>
     <string name="shuttle_halt_title">오늘은 셔틀이 운행하지 않아요</string>
     <string name="shuttle_halt_body">근처 버스나 전철을 이용해 주세요</string>
+    <string name="auto_refresh_fab">새로고침</string>
 </resources>

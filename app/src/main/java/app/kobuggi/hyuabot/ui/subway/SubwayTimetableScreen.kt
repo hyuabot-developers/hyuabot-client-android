@@ -71,7 +71,7 @@ private enum class TimetableItem { Segments, Legend, Fold, Hour, Skeleton, Error
 
 /**
  * 전철 시간표: 뒤로 + 큰 제목(방면) · 요일 세그먼트 · (합쳐 보기면) 범례 · 지난 열차 접기 · 시간대 격자.
- * 시간표는 열 때 한 번만 받고, 늦은 열차(지연)만 보이는 동안 15초마다 받는다. 당겨서 새로고침은 없다.
+ * 시간표는 열 때 한 번만 받고, 늦은 열차(지연)만 보이는 동안 20초마다 받는다. 당겨서 새로고침은 없다.
  */
 @Composable
 fun SubwayTimetableScreen(state: SubwayTimetableUiState, actions: SubwayTimetableActions, modifier: Modifier = Modifier) {

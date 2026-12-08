@@ -47,6 +47,10 @@ import app.kobuggi.hyuabot.ui.bus.BusIcons
 import app.kobuggi.hyuabot.ui.bus.BusNotice
 import app.kobuggi.hyuabot.ui.bus.BusRowDivider
 import app.kobuggi.hyuabot.ui.common.compose.ServiceEndedCard
+import app.kobuggi.hyuabot.ui.common.compose.AutoRefreshController
+import app.kobuggi.hyuabot.ui.common.compose.AutoRefreshFab
+import app.kobuggi.hyuabot.ui.common.compose.AutoRefreshFabClearance
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentTone
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotPullToRefresh
 import app.kobuggi.hyuabot.ui.common.compose.LocalTopBarNestedScroll
 import app.kobuggi.hyuabot.ui.common.compose.ReportBarCollapsed
@@ -104,6 +108,7 @@ internal fun ShuttleScreen(
     favoritesMode: Boolean = false,
     /** 뷰모델이 화면 상태를 계산한 횟수. 읽지 않고 펼친 패널에 넘긴다(패널만 계산마다 다시 그린다). */
     stateRuns: State<Long>? = null,
+    autoRefresh: AutoRefreshController? = null,
 ) {
     val ready = state as? ShuttleUiState.Ready
     // 칩과 본문이 같은 값을 보도록 Ready면 본문 상태(favorites)를, 불러오는 중이면 뷰모델 값을 쓴다.
@@ -185,6 +190,9 @@ internal fun ShuttleScreen(
         modifier = modifier,
         containerColor = scheme.surface,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        floatingActionButton = {
+            if (autoRefresh != null) AutoRefreshFab(autoRefresh, HyuabotSegmentTone.Brand, onClick = actions.onRefresh)
+        },
         topBar = {
             LargeTopAppBar(
                 title = {
@@ -222,7 +230,7 @@ internal fun ShuttleScreen(
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 24.dp),
+                    contentPadding = PaddingValues(bottom = if (autoRefresh != null) AutoRefreshFabClearance else 24.dp),
                 ) {
                     if (showNotices) {
                         item(key = "notice", contentType = ShuttleItem.Notice) {

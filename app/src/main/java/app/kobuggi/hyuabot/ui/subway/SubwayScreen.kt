@@ -47,6 +47,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.AutoRefreshController
+import app.kobuggi.hyuabot.ui.common.compose.AutoRefreshFab
+import app.kobuggi.hyuabot.ui.common.compose.AutoRefreshFabClearance
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotPullToRefresh
 import app.kobuggi.hyuabot.ui.common.compose.LocalTopBarNestedScroll
 import app.kobuggi.hyuabot.ui.common.compose.ReportBarCollapsed
@@ -87,6 +90,7 @@ fun SubwayScreen(
     actions: SubwayActions,
     modifier: Modifier = Modifier,
     initialTab: SubwayTab = SubwayTab.Line4,
+    autoRefresh: AutoRefreshController? = null,
 ) {
     var tab by rememberSaveable(key = "subway-tab-$initialTab") { mutableStateOf(initialTab) }
     val scheme = MaterialTheme.colorScheme
@@ -108,6 +112,10 @@ fun SubwayScreen(
         modifier = modifier,
         containerColor = scheme.surface,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        floatingActionButton = {
+            // 색은 위 세그먼트와 같은 탭 상태에서 정한다.
+            if (autoRefresh != null) AutoRefreshFab(autoRefresh, tab.tone, onClick = actions.onRefresh)
+        },
         topBar = {
             LargeTopAppBar(
                 title = {
@@ -140,7 +148,7 @@ fun SubwayScreen(
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 24.dp),
+                    contentPadding = PaddingValues(bottom = if (autoRefresh != null) AutoRefreshFabClearance else 24.dp),
                 ) {
                     item(key = "segments", contentType = SubwayItem.Segments) {
                         SubwayLineSegmentedRow(
@@ -162,6 +170,14 @@ fun SubwayScreen(
         }
     }
 }
+
+/** 탭의 페이지 색조. 세그먼트와 새로고침 FAB가 같이 쓴다. */
+private val SubwayTab.tone: HyuabotSegmentTone
+    get() = when (this) {
+        SubwayTab.Line4 -> HyuabotSegmentTone.Line4
+        SubwayTab.Suin -> HyuabotSegmentTone.Suin
+        SubwayTab.Transfer -> HyuabotSegmentTone.Brand
+    }
 
 /** 노선 탭이 그리는 노선. 빠른 환승 탭은 null. */
 private val SubwayTab.line: SubwayLine?
@@ -271,11 +287,7 @@ private fun TransferCard(direction: TransferDirection, routes: List<SubwayTransf
  */
 @Composable
 private fun SubwayLineSegmentedRow(selected: SubwayTab, enabled: Boolean, onSelect: (SubwayTab) -> Unit, onBounds: (Rect) -> Unit) {
-    val tone = when (selected) {
-        SubwayTab.Line4 -> HyuabotSegmentTone.Line4
-        SubwayTab.Suin -> HyuabotSegmentTone.Suin
-        SubwayTab.Transfer -> HyuabotSegmentTone.Brand
-    }
+    val tone = selected.tone
     val colors = hyuabotSegmentedButtonColors(tone)
     val groupLabel = stringResource(R.string.subway_segment_group)
     val large = isLargeFont()

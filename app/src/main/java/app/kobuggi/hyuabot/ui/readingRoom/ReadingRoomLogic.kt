@@ -12,7 +12,8 @@ enum class SeatLevel { Good, Mid, Busy, Full }
 object ReadingRoomLogic {
     val ZONE: ZoneId = ZoneId.of("Asia/Seoul")
     const val DEFAULT_CAMPUS = 2
-    const val AUTO_REFRESH_MS = 15_000L
+    /** 원본(열람실 수집)이 1분마다 바뀌므로 그 절반 주기로 받는다. */
+    const val AUTO_REFRESH_MS = 30_000L
     /** 이용 종료 몇 분 전에 알릴지. */
     const val ALARM_LEAD_MINUTES = 10L
 
