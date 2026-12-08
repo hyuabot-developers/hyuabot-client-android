@@ -43,9 +43,10 @@ private const val FONT_SCALE_LARGE = 1.3f
 /**
  * 식당 하나의 한 끼 메뉴 카드: 이름 · 운영 시간 · 상태 배지 머리 + 메뉴 행.
  * 머리는 TalkBack 제목으로 '식당 식사, 시간, 상태'를 한 번에 읽는다.
+ * [onInfo]는 식당 번호를 받는다: 목록이 카드마다 새 람다를 만들지 않아 1분 시계가 돌아도 같은 카드는 다시 그리지 않는다.
  */
 @Composable
-internal fun CafeteriaMenuCard(card: CafeteriaCard, mealTitle: String, topGap: Dp, onInfo: () -> Unit, modifier: Modifier = Modifier) {
+internal fun CafeteriaMenuCard(card: CafeteriaCard, mealTitle: String, topGap: Dp, onInfo: (Int) -> Unit, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     val name = stringResource(cafeteriaNameRes(card.seq))
     val title = stringResource(R.string.cafeteria_card_title_a11y, name, mealTitle)
@@ -82,7 +83,7 @@ internal fun CafeteriaMenuCard(card: CafeteriaCard, mealTitle: String, topGap: D
                 )
                 TimeLine(timeText, card.status)
             }
-            IconButton(onClick = onInfo, modifier = Modifier.requiredSize(CafeteriaTouch).semantics { contentDescription = infoLabel }) {
+            IconButton(onClick = { onInfo(card.seq) }, modifier = Modifier.requiredSize(CafeteriaTouch).semantics { contentDescription = infoLabel }) {
                 Icon(CafeteriaIcons.Info, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
             }
         }

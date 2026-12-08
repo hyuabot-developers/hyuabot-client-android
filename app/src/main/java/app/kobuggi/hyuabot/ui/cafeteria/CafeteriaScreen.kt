@@ -187,7 +187,7 @@ fun CafeteriaScreen(state: CafeteriaUiState, actions: CafeteriaActions, modifier
                     }
                 } else {
                     itemsIndexed(cards, key = { _, card -> card.seq }, contentType = { _, _ -> CafeteriaItem.Card }) { index, card ->
-                        CafeteriaMenuCard(card, mealTitle, topGap = if (index == 0) 8.dp else 16.dp, onInfo = { actions.onInfo(card.seq) })
+                        CafeteriaMenuCard(card, mealTitle, topGap = if (index == 0) 8.dp else 16.dp, onInfo = actions.onInfo)
                     }
                 }
             }
