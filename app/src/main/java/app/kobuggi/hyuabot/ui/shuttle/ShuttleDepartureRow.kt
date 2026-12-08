@@ -42,6 +42,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,35 +71,44 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.service.time.CampusTime
 import app.kobuggi.hyuabot.ui.bus.BusRowDivider
 import app.kobuggi.hyuabot.ui.bus.clock
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
 import app.kobuggi.hyuabot.ui.common.compose.animationsEnabled
 import app.kobuggi.hyuabot.util.TransitRow
+import java.time.LocalDateTime
 
 // 방면 · 출발 순서 카드의 출발 행과 펼침 패널(갈아타기 · 알림 · 모든 정류장).
 
 // ───────────────────────── 출발 행 ─────────────────────────
 
-/** 행이 그릴 때 함께 필요한 값. */
+/**
+ * 행 · 카드가 함께 쓰는 값. 화면이 설정 · 동작이 바뀔 때만 새로 만들어(remember) 같은 인스턴스를 넘기므로,
+ * 데이터 갱신이 와도 이 값 때문에 카드 · 행이 다시 그려지지 않는다.
+ * 갱신마다 바뀌는 갈아타기 원본과 좌표는 [transfer] · [locations]로 읽을 때 꺼낸다(펼친 패널 · 누른 순간만 읽는다).
+ */
+@Stable
 internal class ShuttleRowEnv(
-    val model: ShuttleStopModel,
     val showDeparture: Boolean,
-    val expandedKey: String?,
     val onToggle: (String) -> Unit,
-    val transfer: ShuttleTransferSource?,
-    val locations: Map<String, ShuttleLatLng>,
+    val transfer: () -> ShuttleTransferSource?,
+    val locations: () -> Map<String, ShuttleLatLng>,
+    /** 화면 상태 계산 횟수. 펼친 패널이 읽어 갈아타기 줄을 예전처럼 계산마다 다시 만든다. */
+    val stateRuns: () -> Long?,
     val actions: ShuttleActions,
-) {
-    /** 즐겨찾기 카드처럼 다른 정류장의 카드를 그릴 때: 정류장 모델만 바꾼다. */
-    fun withModel(model: ShuttleStopModel) = ShuttleRowEnv(model, showDeparture, expandedKey, onToggle, transfer, locations, actions)
-}
+)
+
+/** 행 · 카드가 정류장에 대해 아는 값(정류장 화면은 선택한 정류장, 즐겨찾기 카드는 그 카드의 정류장). */
+@Immutable
+internal data class ShuttleStopRef(val stop: ShuttleStop, val latitude: Double, val longitude: Double, val isWeekend: Boolean)
+
+internal fun ShuttleStopModel.ref() = ShuttleStopRef(stop, latitude, longitude, isWeekend)
 
 /** 출발 행 + 펼침 패널. 위에 x16부터 구분선. */
 @Composable
-internal fun ShuttleDepartureRow(row: ShuttleRow, env: ShuttleRowEnv) {
-    val expanded = env.expandedKey == row.key
+internal fun ShuttleDepartureRow(row: ShuttleRow, env: ShuttleRowEnv, expanded: Boolean) {
     BusRowDivider()
     ShuttleDepartureLine(row, env, expanded)
     val enter = if (animationsEnabled()) expandVertically(tween(200)) + fadeIn(tween(200)) else EnterTransition.None
@@ -231,10 +242,15 @@ private fun ShuttleExpandIndicator(expanded: Boolean) {
 @Composable
 private fun ShuttleExpandedPanel(row: ShuttleRow, env: ShuttleRowEnv) {
     val context = LocalContext.current
-    val transferRows = remember(row, env.transfer) {
-        if (row.stop.isCampusOut) env.transfer?.rows(context, row).orEmpty() else emptyList()
+    val transfer = env.transfer()
+    // 갈아타기 줄은 계산할 때의 시계로 대기 시간을 정한다: 예전처럼 화면 상태를 계산할 때마다(틱 · 폴링) 다시 만든다.
+    val run = env.stateRuns()
+    val transferRows = remember(row, transfer, run) {
+        if (row.stop.isCampusOut) transfer?.rows(context, row).orEmpty() else emptyList()
     }
-    val alarm = remember(row, env.locations, env.model.now) { ShuttleDisplayLogic.alarmSpec(row, env.locations, env.model.now) }
+    // 알림 · 경유 시트의 출발 시각은 행이 가진 값(행을 만든 틱 기준)이다.
+    val hasAlarm = remember(row) { row.trip.stops.any { it.stop == row.stop.id } }
+    val alarmNow = { ShuttleDisplayLogic.alarmSpec(row, env.locations(), CampusTime.now().toLocalDateTime()) }
     val clock = row.trip.time.clock()
     Column(
         modifier = Modifier
@@ -244,12 +260,12 @@ private fun ShuttleExpandedPanel(row: ShuttleRow, env: ShuttleRowEnv) {
     ) {
         if (transferRows.isNotEmpty()) ShuttleTransferBox(transferRows)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (alarm != null) {
+            if (hasAlarm) {
                 ShuttleExpandButton(
                     label = stringResource(if (row.isAlarmOn) R.string.shuttle_c_alarm_on else R.string.shuttle_c_alarm),
                     description = stringResource(if (row.isAlarmOn) R.string.shuttle_c_alarm_on_a11y else R.string.shuttle_c_alarm_a11y, clock),
                     icon = if (row.isAlarmOn) HyuabotIcons.BellFilled else HyuabotIcons.Bell,
-                    onClick = { env.actions.onAlarm(alarm) },
+                    onClick = { alarmNow()?.let(env.actions.onAlarm) },
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -257,7 +273,7 @@ private fun ShuttleExpandedPanel(row: ShuttleRow, env: ShuttleRowEnv) {
                 label = stringResource(R.string.shuttle_c_all_stops),
                 description = stringResource(R.string.shuttle_c_all_stops_a11y, clock),
                 icon = ShuttleIcons.ListBullet,
-                onClick = { env.actions.onVia(ShuttleDisplayLogic.viaSpec(row, alarm)) },
+                onClick = { env.actions.onVia(ShuttleDisplayLogic.viaSpec(row, alarmNow())) },
                 modifier = Modifier.weight(1f),
             )
         }

@@ -109,6 +109,8 @@ fun ShuttleRealtimeDestination(
     val focusDirection by viewModel.focusDirection.collectAsStateWithLifecycle()
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
     val favoritesMode by viewModel.favoritesMode.collectAsStateWithLifecycle()
+    // 읽지 않고 State째 넘긴다: 틱마다 펼친 패널만 다시 그린다.
+    val stateRuns = viewModel.stateRuns.collectAsStateWithLifecycle()
     var sheet by rememberSaveable(stateSaver = ShuttleStateSavers.OpenSheetSaver) { mutableStateOf<OpenSheet?>(fixtureData?.sheet) }
     val anchors = rememberCoachmarkAnchors(1)
     val toastText = stringResource(R.string.shuttle_realtime_toast)
@@ -204,6 +206,7 @@ fun ShuttleRealtimeDestination(
             initialDiagram = fixtureData?.diagram.orEmpty(),
             favorites = if (fixtureData == null) favorites else emptyList(),
             favoritesMode = fixtureData == null && favoritesMode,
+            stateRuns = stateRuns,
         )
         CoachmarkAnchorLayer(anchors)
     }

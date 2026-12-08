@@ -18,6 +18,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -70,6 +71,28 @@ class ShuttleViewModelTest {
             repository.realtimeCalls.single().first.shuttleStops.map { it.name },
         )
         assertEquals(0, repository.departuresCalls)
+    }
+
+    @Test
+    fun identicalPollAndClockTicksDoNotPublishNewState() = runTest {
+        val repository = FakeShuttleRepository()
+        val data = realtimeData("a")
+        repeat(2) { repository.responses.add(CompletableDeferred(Result.success(data.copy()))) }
+        val viewModel = createViewModel(this, repository)
+        val published = mutableListOf<ShuttleUiState>()
+        backgroundScope.launch { viewModel.state.collect { published += it } }
+        runCurrent()
+
+        viewModel.fetch()
+        runCurrent()
+        val afterFirst = published.size
+        // 같은 응답을 다시 받고, 10초 시계가 세 번 돈다(표시는 그대로).
+        viewModel.fetch()
+        advanceTimeBy(30_001)
+        runCurrent()
+
+        assertTrue(published.last() is ShuttleUiState.Ready)
+        assertEquals(afterFirst, published.size)
     }
 
     @Test

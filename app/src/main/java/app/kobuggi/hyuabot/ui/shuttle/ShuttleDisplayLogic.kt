@@ -187,9 +187,10 @@ internal object ShuttleDisplayLogic {
         direction: ShuttleDirection?,
         upcoming: List<ShuttleTrip>,
         limit: Int,
-        nowSeconds: Int,
+        now: LocalDateTime,
         isAlarmOn: (ShuttleStop, ShuttleTrip) -> Boolean,
     ): List<ShuttleRow> {
+        val nowSeconds = serviceSeconds(now.toLocalTime())
         // 막차는 화면에 줄인 행이 아니라 그 카드에 남은 전체 목록의 마지막 편이다.
         val last = upcoming.lastOrNull()
         return upcoming.take(limit).map { trip ->
@@ -204,6 +205,7 @@ internal object ShuttleDisplayLogic {
                 isLast = trip == last,
                 needsBoardingCheck = stop == ShuttleStop.ShuttlecockOut && trip.routeTag == "DY",
                 isAlarmOn = isAlarmOn(stop, trip),
+                departureMillis = departureMillis(trip.time, now),
             )
         }
     }
@@ -217,18 +219,19 @@ internal object ShuttleDisplayLogic {
         direction: ShuttleDirection,
         settings: ShuttleSettings,
         alts: Map<ShuttleAltSlot, List<ShuttleAltRow>>,
-        nowSeconds: Int,
+        now: LocalDateTime,
         halted: Boolean,
         isAlarmOn: (ShuttleStop, ShuttleTrip) -> Boolean,
     ): ShuttleDirectionCard {
         val stop = feed.stop
+        val nowSeconds = serviceSeconds(now.toLocalTime())
         val trips = boardable(stop, feed.destinations[direction].orEmpty())
         val upcoming = upcoming(trips, nowSeconds)
         val status = if (halted) ShuttleDirectionStatus.NoService else statusOf(trips, upcoming)
         return ShuttleDirectionCard(
             direction = direction,
             status = status,
-            rows = if (halted) emptyList() else rows(stop, direction, upcoming, direction.rowLimit(stop), nowSeconds, isAlarmOn),
+            rows = if (halted) emptyList() else rows(stop, direction, upcoming, direction.rowLimit(stop), now, isAlarmOn),
             matrix = matrix(stop, direction, trips),
             alts = altRows(stop, direction, alts, settings.showAlt),
         )
@@ -250,11 +253,11 @@ internal object ShuttleDisplayLogic {
         val stop = feed.stop
         val nowSeconds = serviceSeconds(now.toLocalTime())
         val weekend = isWeekend(now)
-        val cards = stop.directions.map { directionCard(feed, it, settings, alts, nowSeconds, halted = false, isAlarmOn) }
+        val cards = stop.directions.map { directionCard(feed, it, settings, alts, now, halted = false, isAlarmOn) }
         val late = cards.none { it.status == ShuttleDirectionStatus.Running } &&
             cards.any { it.status == ShuttleDirectionStatus.Ended }
         val model = { hero: List<ShuttleHeroCell>, content: ShuttleContent ->
-            ShuttleStopModel(stop, feed.latitude, feed.longitude, now, hero, content, weekend)
+            ShuttleStopModel(stop, feed.latitude, feed.longitude, hero, content, weekend)
         }
         if (late || halted) {
             return model(emptyList(), ShuttleContent.OtherTransitOnly(halted, allAltRows(stop, alts, settings.showAlt)))
@@ -262,7 +265,7 @@ internal object ShuttleDisplayLogic {
         if (settings.orderMode) {
             val order = boardable(stop, feed.order)
             val upcomingOrder = upcoming(order, nowSeconds)
-            val orderRows = rows(stop, null, upcomingOrder, ORDER_ROW_LIMIT, nowSeconds, isAlarmOn)
+            val orderRows = rows(stop, null, upcomingOrder, ORDER_ROW_LIMIT, now, isAlarmOn)
             val card = ShuttleOrderCard(statusOf(order, upcomingOrder), orderRows, orderLinks(stop))
             val hero = orderRows.firstOrNull()?.let { listOf(ShuttleHeroCell(null, it)) }.orEmpty()
             return model(hero, ShuttleContent.Order(card))
@@ -291,9 +294,9 @@ internal object ShuttleDisplayLogic {
         val weekend = isWeekend(now)
         return favorites.mapNotNull { favorite ->
             val feed = feeds[favorite.stop] ?: return@mapNotNull null
-            val card = directionCard(feed, favorite.direction, settings, alts, nowSeconds, halted, isAlarmOn)
+            val card = directionCard(feed, favorite.direction, settings, alts, now, halted, isAlarmOn)
             val model = ShuttleStopModel(
-                favorite.stop, feed.latitude, feed.longitude, now, emptyList(), ShuttleContent.Directions(listOf(card)), weekend,
+                favorite.stop, feed.latitude, feed.longitude, emptyList(), ShuttleContent.Directions(listOf(card)), weekend,
             )
             ShuttleFavoriteCard(favorite, model, card)
         }
@@ -305,17 +308,24 @@ internal object ShuttleDisplayLogic {
     // ───────────────────────── 알림 ─────────────────────────
 
     /**
-     * 알림 시트에 넘길 값. 승차 정류장이 경유에 없으면 null.
-     * 출발 시각은 오늘 그 시각이고, 이미 지났으면 다음 날이다(자정 넘은 편).
+     * 편의 출발 시각(epoch ms). 오늘 그 시각이고, 이미 지났으면 다음 날이다(자정 넘은 편).
+     * 행을 만든 틱의 시계로 정하므로, 화면에 남은 행은 누른 순간 시계가 출발을 몇 초 넘었어도 오늘 편이다.
+     * 보이는 동안(출발 시각 ≥ 틱 시각) 값이 바뀌지 않아 행이 틱마다 새로 그려지지 않는다.
      */
+    private fun departureMillis(time: LocalTime, now: LocalDateTime): Long {
+        val zoned = now.atZone(CampusTime.ZONE)
+        var departure = zoned.toLocalDate().atTime(time).atZone(CampusTime.ZONE)
+        if (departure.isBefore(zoned)) departure = departure.plusDays(1)
+        return departure.toInstant().toEpochMilli()
+    }
+
+    /** 알림 시트에 넘길 값. 승차 정류장이 경유에 없으면 null. 출발 시각은 행이 가진 [ShuttleRow.departureMillis]. */
     fun alarmSpec(row: ShuttleRow, locations: Map<String, ShuttleLatLng>, now: LocalDateTime): ShuttleAlarmSpec? {
         val trip = row.trip
         if (trip.stops.none { it.stop == row.stop.id }) return null
-        val zoned = now.atZone(CampusTime.ZONE)
-        var departure = zoned.toLocalDate().atTime(trip.time).atZone(CampusTime.ZONE)
-        if (departure.isBefore(zoned)) departure = departure.plusDays(1)
-        val millis = departure.toInstant().toEpochMilli()
-        val minutes = ceil(Duration.between(zoned, departure).toMillis() / 60_000.0).toInt().coerceAtLeast(0)
+        val millis = row.departureMillis
+        val nowMillis = now.atZone(CampusTime.ZONE).toInstant().toEpochMilli()
+        val minutes = ceil((millis - nowMillis) / 60_000.0).toInt().coerceAtLeast(0)
         val stopLocations = trip.stops.mapNotNull { via ->
             locations[shuttleAlarmLocationStopId(via.stop)]?.let { via.stop to it }
         }.toMap()

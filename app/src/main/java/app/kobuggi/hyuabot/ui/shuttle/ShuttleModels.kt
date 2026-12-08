@@ -4,7 +4,6 @@ import android.content.Context
 import app.kobuggi.hyuabot.ui.home.HomeSubwayTransferDestination
 import app.kobuggi.hyuabot.util.TransitRow
 import java.io.Serializable
-import java.time.LocalDateTime
 import java.time.LocalTime
 
 // 셔틀 실시간 화면이 쓰는 값(DevShuttle2 · 3). 표시 규칙은 [ShuttleDisplayLogic]이 계산하고,
@@ -181,6 +180,8 @@ internal data class ShuttleRow(
     /** 셔틀콕 정류장 + DY: '탑승 위치 확인'. */
     val needsBoardingCheck: Boolean,
     val isAlarmOn: Boolean,
+    /** 출발 시각(epoch ms): 알림 시트가 쓴다. 행을 만든 틱의 시계로 정해 보이는 동안 바뀌지 않는다. */
+    val departureMillis: Long,
 ) {
     val key: String get() = "${stop.id}|${direction?.key ?: "order"}|${trip.seq}|${trip.time}"
 }
@@ -230,11 +231,14 @@ internal sealed interface ShuttleContent {
     data class OtherTransitOnly(val halted: Boolean, val alts: List<ShuttleAltRow>) : ShuttleContent
 }
 
+/**
+ * 한 정류장 화면. 현재 시각은 담지 않는다: 10초 시계가 돌아도 남은 분 · 행이 같으면 같은 값이라
+ * 상태가 다시 나가지 않고 화면도 다시 그리지 않는다. 시각이 필요한 알림 시트는 누를 때 시계를 읽는다.
+ */
 internal data class ShuttleStopModel(
     val stop: ShuttleStop,
     val latitude: Double,
     val longitude: Double,
-    val now: LocalDateTime,
     val hero: List<ShuttleHeroCell>,
     val content: ShuttleContent,
     val isWeekend: Boolean,

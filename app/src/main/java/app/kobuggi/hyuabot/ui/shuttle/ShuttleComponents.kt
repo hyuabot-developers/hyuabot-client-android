@@ -430,7 +430,7 @@ internal class ShuttleDiagramToggle(val open: Boolean, val directionName: String
 internal class ShuttleFavoriteToggle(val on: Boolean, val directionName: String, val onToggle: () -> Unit)
 
 /** 정류장 칩 위 즐겨찾기 탭. */
-internal class ShuttleFavoritesTab(val selected: Boolean, val onSelect: () -> Unit)
+internal data class ShuttleFavoritesTab(val selected: Boolean, val onSelect: () -> Unit)
 
 /** 카드 바닥 링크: 위 전폭 선 + 시계 16 + '전체 시간표' 14/20 B brand. 보이는 44 · 터치 48. */
 @Composable
@@ -694,12 +694,12 @@ internal fun ShuttleErrorBlock(onRetry: () -> Unit, onTimetable: () -> Unit, mod
 
 /** 모든 다른 교통편 행의 배지 글자 중 가장 넓은 것에 맞춘 너비(섹션이 달라도 정류장 · 방면 글자가 같은 x에서 시작한다). */
 @Composable
-internal fun rememberAltBadgeWidth(alts: List<ShuttleAltRow>): Dp {
+internal fun rememberAltBadgeWidth(badges: List<String>): Dp {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val style = shuttleRouteLabelStyle()
-    return remember(alts.map { it.badge }, style, density) {
-        val widest = alts.maxOfOrNull { measurer.measure(it.badge, style).size.width } ?: 0
+    return remember(badges, style, density) {
+        val widest = badges.maxOfOrNull { measurer.measure(it, style).size.width } ?: 0
         with(density) { widest.toDp() }
     }
 }

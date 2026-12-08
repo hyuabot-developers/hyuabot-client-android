@@ -21,9 +21,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
@@ -41,11 +39,9 @@ import app.kobuggi.hyuabot.ui.common.compose.HyuabotPullToRefresh
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentTone
 import app.kobuggi.hyuabot.ui.common.compose.LocalTopBarNestedScroll
 import app.kobuggi.hyuabot.ui.common.compose.ReportBarCollapsed
-import app.kobuggi.hyuabot.ui.common.compose.animationsEnabled
 import app.kobuggi.hyuabot.ui.navigation.TabReselect
 import app.kobuggi.hyuabot.ui.navigation.TopLevelTab
 import kotlin.math.roundToInt
-import kotlinx.coroutines.delay
 
 /** 버스 화면의 동작. 이동 · 시트 · 로그는 호스트가 맡고, 화면은 람다로만 알린다. */
 data class BusActions(
@@ -61,8 +57,6 @@ data class BusActions(
 )
 
 private enum class BusItem { Segments, Notice, Hero, Card, Error }
-
-private const val NOTICE_INTERVAL_MILLIS = 5_000L
 
 @Composable
 private fun BusTab.label(): String = stringResource(
@@ -100,16 +94,7 @@ fun BusScreen(
             }
         }
     }
-    val notices = (state as? BusUiState.Ready)?.model?.notices.orEmpty()
-    var noticeIndex by rememberSaveable { mutableIntStateOf(0) }
-    val animated = animationsEnabled()
-    // 공지는 5초마다 자동으로 넘어간다. 애니메이션을 끄면(배율 0) 멈추고 누를 때만 넘어간다.
-    LaunchedEffect(notices.size, noticeIndex, animated) {
-        if (notices.size > 1 && animated) {
-            delay(NOTICE_INTERVAL_MILLIS)
-            noticeIndex = (noticeIndex + 1) % notices.size
-        }
-    }
+    val noticeRotation = rememberNoticeRotation((state as? BusUiState.Ready)?.model?.notices.orEmpty().size)
 
     Scaffold(
         modifier = modifier,
@@ -184,8 +169,7 @@ fun BusScreen(
                         is BusUiState.Ready -> busReadyItems(
                             tab = selectedTab,
                             model = state.model,
-                            noticeIndex = noticeIndex,
-                            onNextNotice = { noticeIndex = (noticeIndex + 1) % state.model.notices.size.coerceAtLeast(1) },
+                            noticeRotation = noticeRotation,
                             actions = actions,
                         )
                     }
@@ -198,13 +182,13 @@ fun BusScreen(
 private fun LazyListScope.busReadyItems(
     tab: BusTab,
     model: BusScreenModel,
-    noticeIndex: Int,
-    onNextNotice: () -> Unit,
+    noticeRotation: NoticeRotation,
     actions: BusActions,
 ) {
     val tabModel = model.tab(tab)
     if (model.notices.isNotEmpty()) {
-        item(key = "notice", contentType = BusItem.Notice) { BusNoticeRow(model.notices, noticeIndex, onNextNotice, actions.onNotice) }
+        // 5초 공지 넘김은 이 행 안에서만 다시 그린다.
+        item(key = "notice", contentType = BusItem.Notice) { RotatingNoticeRow(model.notices, noticeRotation, actions.onNotice) }
     }
     if (tabModel.hero.isNotEmpty()) {
         item(key = "hero-$tab", contentType = BusItem.Hero) { BusHero(tabModel.hero, tabModel.cards) }
