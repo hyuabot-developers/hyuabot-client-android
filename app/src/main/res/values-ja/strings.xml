@@ -276,6 +276,9 @@
     <string name="subway_position_arrived">%1$sに到着</string>
     <string name="subway_position_departed">%1$sを出発</string>
     <string name="subway_scheduled">時刻表基準</string>
+    <string name="subway_delay_badge">%1$d分遅れ</string>
+    <string name="subway_delay_a11y">時刻表より%1$d分遅れ</string>
+    <string name="subway_a11y_timetable_cell_delay">%1$d分遅れ、時刻表%2$s</string>
     <string name="subway_last">終電</string>
     <string name="subway_first">始発</string>
     <string name="subway_service_ended">運行終了</string>

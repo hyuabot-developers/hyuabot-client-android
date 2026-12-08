@@ -1,6 +1,7 @@
 package app.kobuggi.hyuabot.ui.subway
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -8,6 +9,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentTone
+import app.kobuggi.hyuabot.ui.common.compose.hyuabotSegmentPalette
 
 // 전철 화면 · 시간표가 함께 쓰는 색과 치수 (DevSubway1 · 공통: 전철 색). 노선색은 라이트 · 다크가 같다.
 
@@ -29,6 +32,42 @@ internal object SubwayColors {
 
     /** 히어로 안 막차 배지 글자(다크도 같음). */
     val HeroLastInk = Color(0xFFD70015)
+}
+
+/** 노선의 세그먼트 색조. 시간표 요일 칩과 다음 열차 칸이 같은 색 한 쌍을 쓴다. */
+internal val SubwayLine.segmentTone: HyuabotSegmentTone
+    get() = if (this == SubwayLine.Suin) HyuabotSegmentTone.Suin else HyuabotSegmentTone.Line4
+
+/** 시간표 다음 열차 칸: 요일 칩의 선택 칸 바탕 · 글자(라이트 · 다크 모두 칩과 같다). */
+@Composable
+internal fun SubwayLine.nextFill(): Color = hyuabotSegmentPalette(segmentTone).selected
+
+@Composable
+internal fun SubwayLine.nextInk(): Color = hyuabotSegmentPalette(segmentTone).onSelected
+
+/** 페이지 바탕 위의 노선 글자색(링크 · 다음 시간대). 노랑 그대로는 흰 바탕에서 읽기 어려워 라이트에서는 짙은 갈색을 쓴다. */
+@Composable
+@ReadOnlyComposable
+internal fun SubwayLine.ink(): Color {
+    val dark = isSystemInDarkTheme()
+    return when (this) {
+        SubwayLine.Line4 -> if (dark) Color(0xFF4FB8E6) else Color(0xFF0078A8)
+        SubwayLine.Suin -> if (dark) Color(0xFFFABE00) else Color(0xFF8A5A00)
+    }
+}
+
+/** 지연 배지(방면 카드 행): 연한 주황 바탕 + 짙은 갈색 글자(다크는 어두운 갈색 + 밝은 주황). 막차 알약 · '곧 도착'과 구분된다. */
+internal object SubwayDelayColors {
+    @Composable
+    @ReadOnlyComposable
+    fun badgeBackground(): Color = if (isSystemInDarkTheme()) Color(0xFF4A2A12) else Color(0xFFFFE3CC)
+
+    @Composable
+    @ReadOnlyComposable
+    fun badgeInk(): Color = if (isSystemInDarkTheme()) Color(0xFFFFC999) else Color(0xFF7A3300)
+
+    /** 히어로 안 지연 배지 글자(바탕은 흰). */
+    val HeroInk = Color(0xFF8F4A00)
 }
 
 /** 히어로 한 장이 쓰는 색 묶음. */

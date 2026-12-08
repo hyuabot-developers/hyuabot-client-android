@@ -30,13 +30,26 @@ internal object SubwayFixture {
 
     fun timetable(name: String): SubwayTimetableUiState? {
         fun at(hour: Int, minute: Int) = LocalDateTime.of(Today, LocalTime.of(hour, minute))
-        fun state(line: SubwayLine, heading: SubwayHeading, now: LocalDateTime, day: SubwayDayType? = null, load: SubwayTimetableLoad? = null): SubwayTimetableUiState {
+        fun state(
+            line: SubwayLine,
+            heading: SubwayHeading,
+            now: LocalDateTime,
+            day: SubwayDayType? = null,
+            load: SubwayTimetableLoad? = null,
+            delayed: Boolean = false,
+        ): SubwayTimetableUiState {
             val today = SubwayDayType.Weekdays
             val merged = SubwayDisplayLogic.isMerged(line, heading)
             fun list(type: SubwayDayType): List<SubwayDeparture> {
                 val primary = departures(line, heading, type)
-                return if (merged) SubwayDisplayLogic.merged(listOf(primary, departures(SubwayLine.Suin, SubwayHeading.Down, type))) else primary
+                val all = if (merged) SubwayDisplayLogic.merged(listOf(primary, departures(SubwayLine.Suin, SubwayHeading.Down, type))) else primary
+                // 지연 고정 화면이 칸을 찾도록 열차번호를 "F<분>"으로 단다.
+                return all.map { it.copy(trainNumber = "F${it.minutes}") }
             }
+            // 지금 이후 4편: 17분 · 12분 늦음, 제시간, 시간대를 넘기는 40분 늦음.
+            val nowMinutes = SubwayDisplayLogic.nowMinutes(now)
+            val delays = if (!delayed) emptyMap() else list(today).filter { it.minutes >= nowMinutes }.take(4)
+                .zip(listOf(17, 12, 0, 40)).associate { (departure, delay) -> "F${departure.minutes}" to delay }
             return SubwayTimetableUiState(
                 line = line,
                 heading = heading,
@@ -44,12 +57,15 @@ internal object SubwayFixture {
                 today = today,
                 day = day ?: today,
                 load = load ?: SubwayTimetableLoad.Ready(list(SubwayDayType.Weekdays), list(SubwayDayType.Weekends)),
+                delays = delays,
             )
         }
         return when (name) {
             "default" -> state(SubwayLine.Line4, SubwayHeading.Up, at(14, 2))
             "weekend" -> state(SubwayLine.Line4, SubwayHeading.Up, at(14, 2), day = SubwayDayType.Weekends)
             "oido" -> state(SubwayLine.Line4, SubwayHeading.Down, at(14, 2))
+            "delay" -> state(SubwayLine.Line4, SubwayHeading.Down, at(14, 2), delayed = true)
+            "delaySuin" -> state(SubwayLine.Suin, SubwayHeading.Down, at(14, 2), delayed = true)
             "last" -> state(SubwayLine.Suin, SubwayHeading.Down, at(23, 40))
             "loading" -> state(SubwayLine.Line4, SubwayHeading.Up, at(14, 2), load = SubwayTimetableLoad.Loading)
             "error" -> state(SubwayLine.Line4, SubwayHeading.Up, at(14, 2), load = SubwayTimetableLoad.Failed)
@@ -57,7 +73,15 @@ internal object SubwayFixture {
         }
     }
 
-    private fun arrival(terminal: String, minutes: Int, realtime: Boolean, status: Int? = null, location: String? = null, isLast: Boolean = false) =
+    private fun arrival(
+        terminal: String,
+        minutes: Int,
+        realtime: Boolean,
+        status: Int? = null,
+        location: String? = null,
+        isLast: Boolean = false,
+        delay: Int? = null,
+    ) =
         SubwayArrival(
             terminalId = "",
             terminalName = terminal,
@@ -67,6 +91,7 @@ internal object SubwayFixture {
             isLast = isLast,
             status = status,
             location = location,
+            delayMinutes = delay,
         )
 
     private fun model(late: Boolean): SubwayScreenModel {
@@ -75,7 +100,7 @@ internal object SubwayFixture {
         if (late) {
             return SubwayScreenModel(
                 line4Up = emptyList(),
-                line4Down = rows(arrival("안산", 6, true, 1, "반월", isLast = true)),
+                line4Down = rows(arrival("안산", 6, true, 1, "반월", isLast = true, delay = 9)),
                 suinUp = emptyList(),
                 suinDown = emptyList(),
                 toIncheon = emptyList(),
@@ -85,15 +110,15 @@ internal object SubwayFixture {
         }
         return SubwayScreenModel(
             line4Up = rows(
-                arrival("당고개", 2, true, 2, "중앙"),
+                arrival("당고개", 2, true, 2, "중앙", isLast = true, delay = 17),
                 arrival("진접", 7, true, 1, "고잔"),
-                arrival("당고개", 12, true, 0, "초지"),
+                arrival("당고개", 12, true, 0, "초지", delay = 12),
                 arrival("사당", 19, false),
             ),
             line4Down = rows(
                 arrival("오이도", 1, true, 3, "상록수"),
-                arrival("안산", 6, true, 1, "반월"),
-                arrival("오이도", 13, true, 2, "수리산"),
+                arrival("안산", 6, true, 1, "반월", delay = 9),
+                arrival("오이도", 13, true, 2, "수리산", delay = 2),
                 arrival("오이도", 22, false),
             ),
             suinUp = rows(arrival("왕십리", 4, true, 2, "중앙"), arrival("고색", 15, true, 1, "초지"), arrival("왕십리", 27, false)),

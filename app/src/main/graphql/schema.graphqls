@@ -938,6 +938,9 @@ type SubwayArrival {
   isLast: Boolean
 
   status: Int
+
+  """Minutes behind the timetable at the train's current station (negative: ahead). Null when unknown."""
+  delayMinutes: Int
 }
 
 type SubwayArrivalGroup {
@@ -1030,6 +1033,9 @@ type SubwayTimetable {
   origin: SubwayOriginTerminal!
 
   terminal: SubwayOriginTerminal!
+
+  """Train number of this run (the Excel row's 열차번호); null for rows imported without one."""
+  trainNumber: String
 }
 
 scalar _FieldSet
