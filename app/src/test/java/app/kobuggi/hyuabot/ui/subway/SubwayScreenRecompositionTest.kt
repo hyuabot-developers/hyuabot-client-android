@@ -15,7 +15,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** How much of the subway screen recomposes when the 15 s poll publishes. */
+/** How much of the subway screen recomposes when the 20 s poll publishes. */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h2400dp")
 class SubwayScreenRecompositionTest {
@@ -52,7 +52,7 @@ class SubwayScreenRecompositionTest {
 
         emit(SubwayUiState.Ready(model.repolled()))
 
-        println(counter.report("subway line4: 15 s poll, same trains"))
+        println(counter.report("subway line4: 20 s poll, same trains"))
         assertEquals(0, counter.of("SubwayScreen"))
         assertEquals(0, counter.of("SubwayTrainRow"))
     }
@@ -63,7 +63,7 @@ class SubwayScreenRecompositionTest {
 
         emit(SubwayUiState.Ready(model.repolled()))
 
-        println(counter.report("subway transfer: 15 s poll, same trains"))
+        println(counter.report("subway transfer: 20 s poll, same trains"))
         assertEquals(0, counter.of("SubwayTransferRouteRow"))
     }
 

@@ -18,7 +18,8 @@ import app.kobuggi.hyuabot.ui.subway.SubwayTimetableScreen
 import app.kobuggi.hyuabot.ui.subway.SubwayTimetableViewModel
 import kotlinx.coroutines.delay
 
-private const val POLL_MILLIS = 15_000L
+/** 늦은 열차는 전철 실시간 응답에 실린다. 원본(전철 실시간 수집)이 20초마다 바뀌므로 같은 주기로 받는다. */
+private const val POLL_MILLIS = 20_000L
 
 /** 전철 시간표(방면 카드의 '시간표 ›'). 화면은 [SubwayTimetableScreen]이 그리고 이 함수는 호스트(시작 · 뒤로)만 맡는다. */
 @Composable
@@ -39,7 +40,7 @@ fun SubwayTimetableDestination(
     }
     val state by stateFlow.collectAsStateWithLifecycle()
     if (!isFixture) {
-        // 보이는 동안(STARTED)만 15초마다 늦은 열차를 새로 받는다. 화면을 떠나면 멈추고, 돌아오면 바로 한 번 받는다.
+        // 보이는 동안(STARTED)만 20초마다 늦은 열차를 새로 받는다. 화면을 떠나면 멈추고, 돌아오면 바로 한 번 받는다.
         val lifecycle = LocalLifecycleOwner.current.lifecycle
         LaunchedEffect(lifecycle, viewModel) {
             lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {

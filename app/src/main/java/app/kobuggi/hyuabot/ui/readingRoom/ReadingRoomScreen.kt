@@ -103,6 +103,10 @@ import app.kobuggi.hyuabot.ui.common.compose.rememberSkeletonPulse
 import app.kobuggi.hyuabot.ui.common.compose.skeletonPulse
 import app.kobuggi.hyuabot.ui.common.compose.ReportBarCollapsed
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
+import app.kobuggi.hyuabot.ui.common.compose.AutoRefreshController
+import app.kobuggi.hyuabot.ui.common.compose.AutoRefreshFab
+import app.kobuggi.hyuabot.ui.common.compose.AutoRefreshFabClearance
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentTone
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotPullToRefresh
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
 import app.kobuggi.hyuabot.ui.common.compose.LocalTopBarNestedScroll
@@ -154,7 +158,7 @@ private object RoomDimens {
 /** 열람실: 큰 제목 → (알림이 켜져 있으면) 이용 종료 알림 카드 → 좌석 목록 카드 → 안내 문구 → (꺼져 있으면) 알림 카드. 결과는 Snackbar로 알린다. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ReadingRoomScreen(state: ReadingRoomUiState, actions: ReadingRoomActions) {
+fun ReadingRoomScreen(state: ReadingRoomUiState, actions: ReadingRoomActions, autoRefresh: AutoRefreshController? = null) {
     val scheme = MaterialTheme.colorScheme
     val snackbar = remember { SnackbarHostState() }
     val message = state.message?.let { messageText(it, state) }
@@ -177,12 +181,23 @@ fun ReadingRoomScreen(state: ReadingRoomUiState, actions: ReadingRoomActions) {
         containerColor = scheme.surface,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = { RoomTopBar(onBack = actions.onBack, scrollBehavior = scrollBehavior) },
+        floatingActionButton = {
+            // 하단 탭이 없는 화면이라 스낵바처럼 내비게이션 바 위로 올린다. 위에 탭 · 칩이 없어 기본 브랜드 색을 쓴다.
+            if (autoRefresh != null) {
+                AutoRefreshFab(autoRefresh, HyuabotSegmentTone.Brand, onClick = actions.onRefresh, modifier = Modifier.navigationBarsPadding())
+            }
+        },
         snackbarHost = {
             SnackbarHost(
                 hostState = snackbar,
-                modifier = Modifier
-                    .navigationBarsPadding()
-                    .padding(start = RoomDimens.Gutter, end = RoomDimens.Gutter, bottom = RoomDimens.SnackbarBottom),
+                // FAB가 있으면 Scaffold가 스낵바를 FAB(이미 내비게이션 바 위) 위에 놓으므로 아래 여백을 더하지 않는다.
+                modifier = if (autoRefresh != null) {
+                    Modifier.padding(horizontal = RoomDimens.Gutter)
+                } else {
+                    Modifier
+                        .navigationBarsPadding()
+                        .padding(start = RoomDimens.Gutter, end = RoomDimens.Gutter, bottom = RoomDimens.SnackbarBottom)
+                },
             ) { data -> RoomSnackbar(data) }
         },
     ) { padding ->
@@ -193,7 +208,7 @@ fun ReadingRoomScreen(state: ReadingRoomUiState, actions: ReadingRoomActions) {
                 loadingLabel = stringResource(R.string.commuter_loading_a11y),
                 modifier = Modifier.padding(padding).fillMaxSize(),
             ) {
-                RoomBody(state, actions)
+                RoomBody(state, actions, fabClearance = autoRefresh != null)
             }
         }
     }
@@ -261,8 +276,9 @@ private fun RoomTopBar(onBack: () -> Unit, scrollBehavior: TopAppBarScrollBehavi
 // ───────────────────────── 본문 ─────────────────────────
 
 @Composable
-private fun RoomBody(state: ReadingRoomUiState, actions: ReadingRoomActions) {
-    val bottom = RoomDimens.SnackbarBottom + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+private fun RoomBody(state: ReadingRoomUiState, actions: ReadingRoomActions, fabClearance: Boolean = false) {
+    val bottom = (if (fabClearance) AutoRefreshFabClearance else RoomDimens.SnackbarBottom) +
+        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val bigText = LocalDensity.current.fontScale >= RoomDimens.LARGE_FONT_SCALE
     val rowBounds = remember { mutableMapOf<Int, Rect>() }
     LazyColumn(

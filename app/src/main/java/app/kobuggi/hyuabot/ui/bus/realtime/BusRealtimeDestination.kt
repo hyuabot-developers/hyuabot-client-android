@@ -31,7 +31,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import app.kobuggi.hyuabot.BuildConfig
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.ui.MainActivity
@@ -61,8 +60,8 @@ import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import app.kobuggi.hyuabot.ui.common.compose.rememberAutoRefresh
 
 /** 열려 있는 시트. 같은 종류가 둘 열리지 않는다. */
 private sealed interface BusOpenSheet {
@@ -138,17 +137,10 @@ fun BusRealtimeDestination(
         )
     }
 
-    if (fixture == null) {
-        // 보이는 동안(STARTED)만 15초마다 갱신한다. 화면을 떠나면 반복이 멈추고, 돌아오면 바로 한 번 받는다.
-        val lifecycle = lifecycleOwner.lifecycle
-        LaunchedEffect(lifecycle) {
-            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                while (true) {
-                    viewModel.fetch()
-                    delay(POLL_MILLIS)
-                }
-            }
-        }
+    // 보이는 동안(STARTED)만 15초마다 갱신한다. 화면을 떠나면 반복이 멈추고, 돌아오면 바로 한 번 받는다.
+    // 당겨서 새로고침 · 다시 시도 · FAB도 이 반복을 거쳐 받고 카운트다운을 처음부터 다시 잰다.
+    val autoRefresh = rememberAutoRefresh(POLL_MILLIS, enabled = fixture == null) { manual ->
+        if (manual) viewModel.manualFetch() else viewModel.fetch()
     }
 
     // 위치 → 위치 그룹. 돌아올 때마다 다시 잡는다.
@@ -174,7 +166,7 @@ fun BusRealtimeDestination(
     Box(Modifier.fillMaxSize()) {
         CoachmarkAnchorLayer(anchors)
         val onSegmentBounds = { bounds: Rect -> anchors.place(0, bounds) }
-        val actions = remember(viewModel) {
+        val actions = remember(viewModel, autoRefresh) {
             BusActions(
                 onSelectTab = { tab -> if (fixture == null) viewModel.selectTab(tab) else fixtureTab = tab },
                 onSettings = { sheet = BusOpenSheet.Settings },
@@ -199,8 +191,8 @@ fun BusRealtimeDestination(
                     logSheetViewModel.load(spec.stopId, spec.routeIds)
                     sheet = BusOpenSheet.Log(spec)
                 },
-                onRefresh = viewModel::refresh,
-                onRetry = viewModel::refresh,
+                onRefresh = { autoRefresh.requestRefresh() },
+                onRetry = { autoRefresh.requestRefresh(ignoreGap = true) },
                 onNotice = { url ->
                     AnalyticsManager.logSelect(AnalyticsItem.NOTICE_OPEN)
                     sheet = BusOpenSheet.Notice(url)
@@ -214,6 +206,7 @@ fun BusRealtimeDestination(
             selectedTab = if (fixture != null) fixtureTab ?: fixture.tab else liveTab,
             isRefreshing = fixture == null && isRefreshing,
             actions = actions,
+            autoRefresh = autoRefresh.takeIf { fixture == null },
         )
     }
 

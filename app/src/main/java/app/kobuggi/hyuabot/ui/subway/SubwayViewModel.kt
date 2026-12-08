@@ -34,7 +34,7 @@ data class SubwayScreenModel(
     val toHanyang: List<SubwayTransferRoute>,
     /**
      * 이 값을 받은 시각(분 단위로 자름). 환승 둘째 열차의 출발 시각 = 받은 시각 + 남은 분이고 화면은 HH:mm만 보인다.
-     * 초를 버려 두면 같은 분 안의 15초 갱신이 같은 열차를 주었을 때 같은 값이라 화면을 다시 그리지 않는다.
+     * 초를 버려 두면 같은 분 안의 20초 갱신이 같은 열차를 주었을 때 같은 값이라 화면을 다시 그리지 않는다.
      */
     val loadedAt: LocalDateTime,
 )
@@ -60,7 +60,7 @@ class SubwayViewModel @Inject constructor(private val apolloClient: ApolloClient
     private var requestGeneration = 0
     private var lastAppliedGeneration = 0
 
-    /** 화면이 보이는 동안 15초마다 부른다. 늦게 온 이전 응답 · 언어가 바뀐 응답은 버린다. */
+    /** 화면이 보이는 동안 주기적으로 부른다. 늦게 온 이전 응답 · 언어가 바뀐 응답은 버린다. */
     suspend fun fetch() {
         val language = DynamicTextTranslator.currentAppLanguageTag()
         if (loadedLanguage != language) {
@@ -91,16 +91,14 @@ class SubwayViewModel @Inject constructor(private val apolloClient: ApolloClient
         }
     }
 
-    /** 당겨서 새로고침 · 다시 시도. */
-    fun refresh() {
+    /** 당겨서 새로고침 · 다시 시도 · 새로고침 FAB. 화면의 갱신 반복(AutoRefreshController)이 수동 요청을 받으면 부른다. */
+    suspend fun manualFetch() {
         if (_state.value is SubwayUiState.Failed) _state.value = SubwayUiState.Loading
-        viewModelScope.launch {
-            _isRefreshing.value = true
-            try {
-                fetch()
-            } finally {
-                _isRefreshing.value = false
-            }
+        _isRefreshing.value = true
+        try {
+            fetch()
+        } finally {
+            _isRefreshing.value = false
         }
     }
 

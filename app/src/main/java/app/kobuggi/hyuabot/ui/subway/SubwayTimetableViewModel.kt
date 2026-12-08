@@ -31,7 +31,7 @@ sealed interface SubwayTimetableLoad {
 }
 
 /**
- * 전철 시간표 화면 상태. [today]는 운행일(04시 전은 전날) 요일이다. [delays](열차번호 → 지연 분)는 보이는 동안 15초마다 받는
+ * 전철 시간표 화면 상태. [today]는 운행일(04시 전은 전날) 요일이다. [delays](열차번호 → 지연 분)는 보이는 동안 20초마다 받는
  * 실시간 도착에서 오고, 갱신할 때 [now] · [today]도 함께 새로 잡는다. 요일을 바꾸면 접기를 초기화한다.
  */
 data class SubwayTimetableUiState(
@@ -99,7 +99,7 @@ class SubwayTimetableViewModel @Inject constructor(private val apolloClient: Apo
     }
 
     /**
-     * 늦은 열차를 새로 받는다(화면이 보이는 동안 15초마다). 실패하면 오래된 지연을 지우고, 시계와 운행일(04시 경계)은 계속 움직인다.
+     * 늦은 열차를 새로 받는다(화면이 보이는 동안 20초마다). 실패하면 오래된 지연을 지우고, 시계와 운행일(04시 경계)은 계속 움직인다.
      * 바뀐 것이 없으면 상태를 그대로 둔다.
      */
     suspend fun refreshDelays() {

@@ -1194,4 +1194,5 @@
     <string name="service_ended_body">始発は時刻表で確認してください</string>
     <string name="shuttle_halt_title">本日はシャトルの運行がありません</string>
     <string name="shuttle_halt_body">近くのバスや電車をご利用ください</string>
+    <string name="auto_refresh_fab">更新</string>
 </resources>

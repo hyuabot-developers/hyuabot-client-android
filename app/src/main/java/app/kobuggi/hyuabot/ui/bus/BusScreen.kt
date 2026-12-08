@@ -35,6 +35,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.ui.common.compose.ServiceEndedCard
+import app.kobuggi.hyuabot.ui.common.compose.AutoRefreshController
+import app.kobuggi.hyuabot.ui.common.compose.AutoRefreshFab
+import app.kobuggi.hyuabot.ui.common.compose.AutoRefreshFabClearance
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotPullToRefresh
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentTone
 import app.kobuggi.hyuabot.ui.common.compose.LocalTopBarNestedScroll
@@ -58,6 +61,10 @@ data class BusActions(
 
 private enum class BusItem { Segments, Notice, Hero, Card, Error }
 
+/** 탭의 페이지 색조. 세그먼트와 새로고침 FAB가 같이 쓴다. */
+private val BusTab.tone: HyuabotSegmentTone
+    get() = if (this == BusTab.City) HyuabotSegmentTone.BusGreen else HyuabotSegmentTone.BusRed
+
 @Composable
 private fun BusTab.label(): String = stringResource(
     when (this) {
@@ -80,6 +87,7 @@ fun BusScreen(
     isRefreshing: Boolean,
     actions: BusActions,
     modifier: Modifier = Modifier,
+    autoRefresh: AutoRefreshController? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -100,6 +108,10 @@ fun BusScreen(
         modifier = modifier,
         containerColor = scheme.surface,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        floatingActionButton = {
+            // 색은 위 세그먼트와 같은 탭 상태에서 정한다(시내 초록, 그 밖 빨강).
+            if (autoRefresh != null) AutoRefreshFab(autoRefresh, selectedTab.tone, onClick = actions.onRefresh)
+        },
         topBar = {
             LargeTopAppBar(
                 title = {
@@ -141,7 +153,7 @@ fun BusScreen(
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 24.dp),
+                    contentPadding = PaddingValues(bottom = if (autoRefresh != null) AutoRefreshFabClearance else 24.dp),
                 ) {
                     item(key = "segments", contentType = BusItem.Segments) {
                         BusSegmentedRow(
@@ -152,7 +164,7 @@ fun BusScreen(
                             groupLabel = stringResource(R.string.bus_segment_group),
                             enabled = state !is BusUiState.Loading,
                             onBounds = actions.onSegmentBounds,
-                            tone = if (selectedTab == BusTab.City) HyuabotSegmentTone.BusGreen else HyuabotSegmentTone.BusRed,
+                            tone = selectedTab.tone,
                         )
                     }
                     when (state) {

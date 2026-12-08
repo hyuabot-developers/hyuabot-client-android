@@ -1219,4 +1219,5 @@
     <string name="service_ended_body">Check the timetable for the first departure</string>
     <string name="shuttle_halt_title">No shuttle service today</string>
     <string name="shuttle_halt_body">Please use a nearby bus or subway</string>
+    <string name="auto_refresh_fab">Refresh</string>
 </resources>

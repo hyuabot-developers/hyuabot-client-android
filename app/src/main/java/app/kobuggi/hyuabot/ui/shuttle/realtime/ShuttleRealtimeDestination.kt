@@ -69,8 +69,8 @@ import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
 import java.time.LocalDateTime
 import java.util.concurrent.atomic.AtomicBoolean
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import app.kobuggi.hyuabot.ui.common.compose.rememberAutoRefresh
 
 private const val TAG = "ShuttleRealtimeDestination"
 private const val POLL_MILLIS = 10_000L
@@ -115,18 +115,17 @@ fun ShuttleRealtimeDestination(
     val anchors = rememberCoachmarkAnchors(1)
     val toastText = stringResource(R.string.shuttle_realtime_toast)
 
+    // 보이는 동안(STARTED)만 10초마다 갱신한다. 화면을 떠나면 멈추고, 돌아오면 바로 한 번 받는다.
+    // 당겨서 새로고침 · 다시 시도 · FAB도 이 반복을 거쳐 받고 카운트다운을 처음부터 다시 잰다.
+    val autoRefresh = rememberAutoRefresh(POLL_MILLIS, enabled = fixtureName == null) { manual ->
+        if (manual) viewModel.manualFetch() else viewModel.fetch()
+    }
     if (fixtureName == null) {
-        // 보이는 동안(STARTED)만 10초마다 갱신하고 presence를 보낸다. 화면을 떠나면 모두 멈추고, 돌아오면 바로 한 번 받는다.
+        // 보이는 동안(STARTED)만 presence를 보낸다. 화면을 떠나면 멈춘다. (10초 갱신은 위 autoRefresh가 맡는다.)
         val lifecycle = LocalLifecycleOwner.current.lifecycle
         LaunchedEffect(lifecycle) {
             lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                launch {
-                    while (true) {
-                        viewModel.fetch()
-                        delay(POLL_MILLIS)
-                    }
-                }
-                launch { viewModel.trackPresence() }
+                viewModel.trackPresence()
             }
         }
         LaunchedEffect(Unit) {
@@ -158,7 +157,7 @@ fun ShuttleRealtimeDestination(
         AnalyticsManager.logSelect(AnalyticsItem.SHUTTLE_SHOW_ENTIRE_TIMETABLE)
         onOpenTimetable(ShuttleTimetableRoute(from = shuttleStop.id, to = direction.key))
     }
-    val actions = remember(viewModel) {
+    val actions = remember(viewModel, autoRefresh) {
         ShuttleActions(
             onSelectStop = { selected -> if (fixtureName == null) viewModel.selectStop(selected) },
             onSettings = { sheet = OpenSheet.Settings },
@@ -179,8 +178,8 @@ fun ShuttleRealtimeDestination(
             },
             onAlarm = { spec -> sheet = OpenSheet.Alarm(spec) },
             onAltStop = { spec -> sheet = OpenSheet.AltStop(spec) },
-            onRefresh = viewModel::refresh,
-            onRetry = viewModel::refresh,
+            onRefresh = { autoRefresh.requestRefresh() },
+            onRetry = { autoRefresh.requestRefresh(ignoreGap = true) },
             onNotice = { url ->
                 AnalyticsManager.logSelect(AnalyticsItem.NOTICE_OPEN)
                 sheet = OpenSheet.Notice(url)
@@ -207,6 +206,7 @@ fun ShuttleRealtimeDestination(
             favorites = if (fixtureData == null) favorites else emptyList(),
             favoritesMode = fixtureData == null && favoritesMode,
             stateRuns = stateRuns,
+            autoRefresh = autoRefresh.takeIf { fixtureName == null },
         )
         CoachmarkAnchorLayer(anchors)
     }

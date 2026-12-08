@@ -29,7 +29,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import app.kobuggi.hyuabot.BuildConfig
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.ui.common.coachmark.CoachmarkAnchorLayer
@@ -40,7 +39,7 @@ import app.kobuggi.hyuabot.ui.common.coachmark.rememberCoachmarkAnchors
 import app.kobuggi.hyuabot.util.AnalyticsContentType
 import app.kobuggi.hyuabot.util.AnalyticsItem
 import app.kobuggi.hyuabot.util.AnalyticsManager
-import kotlinx.coroutines.delay
+import app.kobuggi.hyuabot.ui.common.compose.rememberAutoRefresh
 import kotlinx.coroutines.flow.first
 
 private const val PREFS = "reading_room"
@@ -49,7 +48,7 @@ private const val COACHMARK_DELAY_MS = 400L
 
 private enum class NotificationAccess { Granted, Ask, Denied }
 
-/** 열람실: 좌석 현황(15초마다 자동 갱신), 빈자리 알림(FCM 토픽), 이용 종료 알림(알람). 알림 권한은 필요한 순간에 안내한다. */
+/** 열람실: 좌석 현황(30초마다 자동 갱신), 빈자리 알림(FCM 토픽), 이용 종료 알림(알람). 알림 권한은 필요한 순간에 안내한다. */
 @Composable
 fun ReadingRoomDestination(
     onBack: () -> Unit,
@@ -166,18 +165,14 @@ fun ReadingRoomDestination(
     }
 
     LaunchedEffect(viewModel) {
-        viewModel.start(fixture.takeIf { BuildConfig.DEBUG }, BuildConfig.DEBUG)
+        viewModel.start(fixture.takeIf { BuildConfig.DEBUG && it.isNotEmpty() }, BuildConfig.DEBUG)
     }
 
-    // 화면이 보이는 동안 15초마다 조용히 다시 불러온다. 다시 앞으로 오면(STARTED 진입) 즉시 한 번 부르고 다시 시작한다.
-    LaunchedEffect(lifecycleOwner, viewModel) {
-        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            viewModel.refresh(manual = false)
-            while (true) {
-                delay(ReadingRoomLogic.AUTO_REFRESH_MS)
-                viewModel.refresh(manual = false)
-            }
-        }
+    // 화면이 보이는 동안 30초마다 조용히 다시 불러온다. 다시 앞으로 오면(STARTED 진입) 즉시 한 번 부르고 다시 시작한다.
+    // 당겨서 새로고침 · 다시 시도 · FAB도 이 반복을 거쳐 받고 카운트다운을 처음부터 다시 잰다.
+    val isFixture = BuildConfig.DEBUG && fixture.isNotEmpty()
+    val autoRefresh = rememberAutoRefresh(ReadingRoomLogic.AUTO_REFRESH_MS, enabled = !isFixture) { manual ->
+        viewModel.reload(manual)
     }
 
     // 목록이 처음 보인 뒤 한 번만: 좌석 목록 → 첫 행 벨 → 이용 종료 알림 카드.
@@ -204,17 +199,17 @@ fun ReadingRoomDestination(
     }
 
     val onAnchor = remember(anchors) { { anchor: ReadingRoomAnchor, bounds: Rect -> anchors.place(anchor.ordinal, bounds) } }
-    val actions = remember(viewModel, onBack, onAnchor) {
+    val actions = remember(viewModel, onBack, onAnchor, autoRefresh) {
         ReadingRoomActions(
             onBack = onBack,
             onRefresh = {
                 AnalyticsManager.logSelect(AnalyticsItem.READING_ROOM_REFRESH)
-                viewModel.refresh(manual = true)
+                autoRefresh.requestRefresh()
             },
             onOpenSettings = {
                 openSettings(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
             },
-            onRetry = { viewModel.refresh(manual = true) },
+            onRetry = { autoRefresh.requestRefresh(ignoreGap = true) },
             onBell = ::onBell,
             onAlarm = { hours ->
                 AnalyticsManager.logSelect(AnalyticsItem.READING_ROOM_ALARM_TOGGLE, type = AnalyticsContentType.TOGGLE, name = "${hours}hour")
@@ -234,6 +229,6 @@ fun ReadingRoomDestination(
     // 디버그 픽스처가 열어 둔 시트도 분석 이벤트를 남기지 않도록 사용자가 연 시트만 기록한다 (request에서 기록).
     Box(Modifier.fillMaxSize()) {
         CoachmarkAnchorLayer(anchors)
-        ReadingRoomScreen(state, actions)
+        ReadingRoomScreen(state, actions, autoRefresh = autoRefresh.takeIf { !isFixture })
     }
 }

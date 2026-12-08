@@ -122,6 +122,12 @@ class ReadingRoomViewModel @Inject constructor(
 
     private data class Stored(val campus: Int, val subscribed: Set<Int>, val alarmTime: String, val hours: Int)
 
+    /** [refresh]를 부르고 그 받기(이미 받는 중이면 그 받기)가 끝날 때까지 기다린다. 화면의 갱신 반복이 부른다. */
+    suspend fun reload(manual: Boolean) {
+        refresh(manual)
+        loadJob?.join()
+    }
+
     /** 이미 불러오는 중이면 무시한다. 목록이 있으면 스켈레톤 없이 조용히 바꾸고, 수동이면 표시기를 보여 준다. */
     fun refresh(manual: Boolean) {
         if (fixture || loadJob?.isActive == true) return
