@@ -25,9 +25,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -41,19 +41,19 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.bus.RotatingNoticeRow
+import app.kobuggi.hyuabot.ui.bus.rememberNoticeRotation
 import app.kobuggi.hyuabot.ui.bus.BusIcons
 import app.kobuggi.hyuabot.ui.bus.BusNotice
-import app.kobuggi.hyuabot.ui.bus.BusNoticeRow
 import app.kobuggi.hyuabot.ui.bus.BusRowDivider
 import app.kobuggi.hyuabot.ui.common.compose.ServiceEndedCard
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotPullToRefresh
 import app.kobuggi.hyuabot.ui.common.compose.LocalTopBarNestedScroll
 import app.kobuggi.hyuabot.ui.common.compose.ReportBarCollapsed
-import app.kobuggi.hyuabot.ui.common.compose.animationsEnabled
 import app.kobuggi.hyuabot.ui.navigation.TabReselect
 import app.kobuggi.hyuabot.ui.navigation.TopLevelTab
 import kotlin.math.roundToInt
-import kotlinx.coroutines.delay
+import androidx.compose.runtime.State
 
 /** 셔틀 화면의 동작. 이동 · 시트 · 알림은 호스트가 맡고, 화면은 람다로만 알린다. */
 internal data class ShuttleActions(
@@ -75,8 +75,6 @@ internal data class ShuttleActions(
 )
 
 private enum class ShuttleItem { Notice, Chips, Location, Stale, Hero, Card, Error }
-
-private const val NOTICE_INTERVAL_MILLIS = 5_000L
 
 /**
  * 셔틀 탭 화면: 큰 제목 + 설정 · 공지 · 정류장 칩 · 위치 줄 · 히어로 · 방면 카드.
@@ -104,6 +102,8 @@ internal fun ShuttleScreen(
     initialDiagram: Set<ShuttleDirection> = emptySet(),
     favorites: List<ShuttleFavorite> = emptyList(),
     favoritesMode: Boolean = false,
+    /** 뷰모델이 화면 상태를 계산한 횟수. 읽지 않고 펼친 패널에 넘긴다(패널만 계산마다 다시 그린다). */
+    stateRuns: State<Long>? = null,
 ) {
     val ready = state as? ShuttleUiState.Ready
     // 칩과 본문이 같은 값을 보도록 Ready면 본문 상태(favorites)를, 불러오는 중이면 뷰모델 값을 쓴다.
@@ -122,21 +122,34 @@ internal fun ShuttleScreen(
         }
     }
     val notices = remember(ready?.notices) { ready?.notices.orEmpty().map { BusNotice(it.title, it.url) } }
-    var noticeIndex by rememberSaveable { mutableIntStateOf(0) }
-    val animated = animationsEnabled()
-    // 공지는 5초마다 자동으로 넘어간다. 애니메이션을 끄면(배율 0) 멈추고 누를 때만 넘어간다.
-    LaunchedEffect(notices.size, noticeIndex, animated) {
-        if (notices.size > 1 && animated) {
-            delay(NOTICE_INTERVAL_MILLIS)
-            noticeIndex = (noticeIndex + 1) % notices.size
-        }
-    }
+    val noticeRotation = rememberNoticeRotation(notices.size)
     // 정류장 · 즐겨찾기 탭 · 정렬을 바꾸면 펼침과 노선도를 닫는다.
     val resetToken = (if (inFavorites) "favorites" else selectedStop.id) + settings.orderMode
     var expandedKey by rememberSaveable { mutableStateOf(initialExpandedKey) }
     var diagrams by rememberSaveable(stateSaver = ShuttleStateSavers.DirectionSetSaver) { mutableStateOf(initialDiagram) }
     var favoriteDiagrams by rememberSaveable(stateSaver = ShuttleStateSavers.KeySetSaver) { mutableStateOf(emptySet<String>()) }
     var token by rememberSaveable { mutableStateOf(resetToken) }
+    // 카드 · 행이 받는 값은 설정 · 동작이 바뀔 때만 새로 만든다. 갱신마다 바뀌는 갈아타기 원본 · 좌표는
+    // 펼친 패널이 읽을 때 꺼내도록 State로 넘겨, 갱신이 와도 바뀐 카드 · 행만 다시 그린다.
+    val transferState = rememberUpdatedState(ready?.transfer)
+    val locationsState = rememberUpdatedState(ready?.locations.orEmpty())
+    // LazyColumn 안(컴포저블이 아닌 곳)에서 만든 람다는 매번 새 값이라 카드가 다시 그려진다. 여기서 한 번만 만든다.
+    val onToggleDiagram = remember { { direction: ShuttleDirection -> diagrams = diagrams.toggled(direction) } }
+    val onToggleFavoriteDiagram = remember { { key: String -> favoriteDiagrams = favoriteDiagrams.toggled(key) } }
+    val modelState = rememberUpdatedState(ready?.model)
+    val onStopInfo = remember(actions) {
+        { modelState.value?.let { actions.onStopInfo(ShuttleStopSpec(it.stop, it.latitude, it.longitude)) } ?: Unit }
+    }
+    val env = remember(settings.showDeparture, actions, stateRuns) {
+        ShuttleRowEnv(
+            showDeparture = settings.showDeparture,
+            onToggle = { key -> expandedKey = if (expandedKey == key) null else key },
+            transfer = { transferState.value },
+            locations = { locationsState.value },
+            stateRuns = { stateRuns?.value },
+            actions = actions,
+        )
+    }
     LaunchedEffect(resetToken) {
         if (token != resetToken) {
             token = resetToken
@@ -213,10 +226,10 @@ internal fun ShuttleScreen(
                 ) {
                     if (showNotices) {
                         item(key = "notice", contentType = ShuttleItem.Notice) {
-                            BusNoticeRow(
+                            // 5초 공지 넘김은 이 행 안에서만 다시 그린다.
+                            RotatingNoticeRow(
                                 notices = notices,
-                                index = noticeIndex,
-                                onNext = { noticeIndex = (noticeIndex + 1) % notices.size },
+                                rotation = noticeRotation,
                                 onOpen = actions.onNotice,
                                 descriptionRes = R.string.shuttle_c_notice_a11y,
                             )
@@ -240,7 +253,7 @@ internal fun ShuttleScreen(
                             stop = selectedStop,
                             infoEnabled = ready != null,
                             onNearest = actions.onNearest,
-                            onInfo = { ready?.model?.let { actions.onStopInfo(ShuttleStopSpec(it.stop, it.latitude, it.longitude)) } },
+                            onInfo = onStopInfo,
                             favoritesMode = inFavorites,
                         )
                     }
@@ -255,20 +268,13 @@ internal fun ShuttleScreen(
                         is ShuttleUiState.Ready -> shuttleReadyItems(
                             ready = state,
                             settings = settings,
-                            env = ShuttleRowEnv(
-                                model = state.model,
-                                showDeparture = settings.showDeparture,
-                                expandedKey = expandedKey,
-                                onToggle = { key -> expandedKey = if (expandedKey == key) null else key },
-                                transfer = state.transfer,
-                                locations = state.locations,
-                                actions = actions,
-                            ),
+                            env = env,
+                            expandedKey = expandedKey,
                             diagrams = diagrams,
-                            onToggleDiagram = { direction -> diagrams = diagrams.toggled(direction) },
+                            onToggleDiagram = onToggleDiagram,
                             favorites = favorites,
                             favoriteDiagrams = favoriteDiagrams,
-                            onToggleFavoriteDiagram = { key -> favoriteDiagrams = favoriteDiagrams.toggled(key) },
+                            onToggleFavoriteDiagram = onToggleFavoriteDiagram,
                         )
                     }
                 }
@@ -281,6 +287,7 @@ private fun LazyListScope.shuttleReadyItems(
     ready: ShuttleUiState.Ready,
     settings: ShuttleSettings,
     env: ShuttleRowEnv,
+    expandedKey: String?,
     diagrams: Set<ShuttleDirection>,
     onToggleDiagram: (ShuttleDirection) -> Unit,
     favorites: List<ShuttleFavorite>,
@@ -296,9 +303,12 @@ private fun LazyListScope.shuttleReadyItems(
     }
     // 즐겨찾기 탭은 여러 정류장을 섞어 보여 주므로 한 정류장 기준인 히어로를 두지 않는다.
     if (ready.favorites != null) {
-        shuttleFavoriteItems(ready.favorites, env, dim, ready.isStale, favoriteDiagrams, onToggleFavoriteDiagram)
+        shuttleFavoriteItems(ready.favorites, env, expandedKey, dim, ready.isStale, favoriteDiagrams, onToggleFavoriteDiagram)
         return
     }
+    val stopRef = model.ref()
+    // 배지 너비는 화면 전체 배지 글자로 정한다. 도착 분만 바뀌면 같은 목록이라 다른 카드는 다시 그리지 않는다.
+    val badges = model.allAlts().map { it.badge }
     if (model.hero.isNotEmpty()) {
         item(key = "hero", contentType = ShuttleItem.Hero) { ShuttleHero(model.hero, env.showDeparture, dim) }
     }
@@ -308,7 +318,10 @@ private fun LazyListScope.shuttleReadyItems(
                 val open = card.direction in diagrams
                 ShuttleDirectionCardView(
                     card = card,
+                    stop = stopRef,
                     env = env,
+                    expandedKey = expandedKey.takeIf { key -> card.rows.any { it.key == key } },
+                    badges = badges,
                     diagramOpen = open,
                     onToggleDiagram = { onToggleDiagram(card.direction) },
                     modifier = dim,
@@ -317,7 +330,7 @@ private fun LazyListScope.shuttleReadyItems(
             }
         }
         is ShuttleContent.Order -> item(key = "card-order", contentType = ShuttleItem.Card) {
-            ShuttleOrderCardView(content.card, env, dim)
+            ShuttleOrderCardView(content.card, stopRef, env, expandedKey, dim)
         }
         is ShuttleContent.OtherTransitOnly -> {
             // 히어로 자리: 모든 방면이 끝났거나(Late) 운휴(Halt)일 때 가운데 정렬 안내.
@@ -329,7 +342,7 @@ private fun LazyListScope.shuttleReadyItems(
                 )
             }
             item(key = "card-other", contentType = ShuttleItem.Card) {
-                ShuttleOtherTransitCard(content, env, settings.showAlt, dim)
+                ShuttleOtherTransitCard(content, stopRef, env, badges, settings.showAlt, dim)
             }
         }
     }
@@ -342,24 +355,27 @@ private fun LazyListScope.shuttleReadyItems(
 private fun LazyListScope.shuttleFavoriteItems(
     cards: List<ShuttleFavoriteCard>,
     env: ShuttleRowEnv,
+    expandedKey: String?,
     dim: Modifier,
     isStale: Boolean,
     diagrams: Set<String>,
     onToggleDiagram: (String) -> Unit,
 ) {
-    val badgeAlts = cards.flatMap { it.card.alts }
+    val badges = cards.flatMap { it.card.alts }.map { it.badge }
     cards.forEachIndexed { index, favoriteCard ->
         val key = favoriteCard.favorite.key
         item(key = "favorite-$key", contentType = ShuttleItem.Card) {
             ShuttleDirectionCardView(
                 card = favoriteCard.card,
-                env = env.withModel(favoriteCard.model),
+                stop = favoriteCard.model.ref(),
+                env = env,
+                expandedKey = expandedKey.takeIf { key -> favoriteCard.card.rows.any { it.key == key } },
+                badges = badges,
                 diagramOpen = key in diagrams,
                 onToggleDiagram = { onToggleDiagram(key) },
                 modifier = dim,
                 withStopName = true,
                 favoriteOn = true,
-                badgeAlts = badgeAlts,
                 top = if (index == 0 && !isStale) 4.dp else 16.dp,
             )
         }
@@ -373,16 +389,18 @@ private fun LazyListScope.shuttleFavoriteItems(
 @Composable
 private fun ShuttleDirectionCardView(
     card: ShuttleDirectionCard,
+    stop: ShuttleStopRef,
     env: ShuttleRowEnv,
+    expandedKey: String?,
+    badges: List<String>,
     diagramOpen: Boolean,
     onToggleDiagram: () -> Unit,
     modifier: Modifier = Modifier,
     withStopName: Boolean = false,
     favoriteOn: Boolean = false,
-    badgeAlts: List<ShuttleAltRow> = env.model.allAlts(),
     top: Dp = 16.dp,
 ) {
-    val model = env.model
+    val model = stop
     val directionName = card.direction.displayName()
     // 즐겨찾기 탭은 같은 방면이 여러 정류장에 있을 수 있어 낭독 이름에 정류장을 붙인다.
     val stopName = if (withStopName) model.stop.displayName() else null
@@ -401,9 +419,9 @@ private fun ShuttleDirectionCardView(
             favorite = ShuttleFavoriteToggle(favoriteOn, spokenName) { env.actions.onToggleFavorite(model.stop, card.direction) },
         )
         if (diagramOpen && card.matrix != null) ShuttleRouteMatrix(card.matrix, spokenName)
-        ShuttleStatusRows(card.status, card.rows, env)
+        ShuttleStatusRows(card.status, card.rows, stop, env, expandedKey)
         if (card.alts.isNotEmpty()) ShuttleAltSectionLabel()
-        ShuttleAltRows(card.alts, env, badgeAlts, firstDivider = false)
+        ShuttleAltRows(card.alts, stop, env, badges, firstDivider = false)
         ShuttleCardLink(
             text = stringResource(R.string.shuttle_c_timetable),
             description = stringResource(R.string.shuttle_c_timetable_a11y, spokenName),
@@ -414,11 +432,11 @@ private fun ShuttleDirectionCardView(
 
 /** 카드 본문: 도는 방면은 출발 행, 끝난 방면은 '오늘 운행이 끝났어요', 운행이 없는 방면은 요일별 안내. */
 @Composable
-private fun ShuttleStatusRows(status: ShuttleDirectionStatus, rows: List<ShuttleRow>, env: ShuttleRowEnv) {
+private fun ShuttleStatusRows(status: ShuttleDirectionStatus, rows: List<ShuttleRow>, stop: ShuttleStopRef, env: ShuttleRowEnv, expandedKey: String?) {
     when (status) {
-        ShuttleDirectionStatus.Running -> rows.forEach { ShuttleDepartureRow(it, env) }
+        ShuttleDirectionStatus.Running -> rows.forEach { row -> ShuttleDepartureRow(row, env, expanded = row.key == expandedKey) }
         ShuttleDirectionStatus.Ended -> ShuttleEndedRow()
-        ShuttleDirectionStatus.NoService -> ShuttleNoServiceRow(env.model.isWeekend)
+        ShuttleDirectionStatus.NoService -> ShuttleNoServiceRow(stop.isWeekend)
     }
 }
 
@@ -438,12 +456,13 @@ private fun ShuttleAltSectionLabel() {
 @Composable
 private fun ShuttleAltRows(
     alts: List<ShuttleAltRow>,
+    stop: ShuttleStopRef,
     env: ShuttleRowEnv,
-    badgeAlts: List<ShuttleAltRow> = env.model.allAlts(),
+    badges: List<String>,
     firstDivider: Boolean = true,
 ) {
-    val model = env.model
-    val badgeWidth = rememberAltBadgeWidth(badgeAlts)
+    val model = stop
+    val badgeWidth = rememberAltBadgeWidth(badges)
     alts.forEachIndexed { index, alt ->
         ShuttleAltRowView(alt, badgeWidth, onInfo = {
             env.actions.onAltStop(ShuttleAltStopSpec(model.stop, model.latitude, model.longitude, alt))
@@ -455,13 +474,15 @@ private fun ShuttleAltRows(
 @Composable
 private fun ShuttleOrderCardView(
     card: ShuttleOrderCard,
+    stop: ShuttleStopRef,
     env: ShuttleRowEnv,
+    expandedKey: String?,
     modifier: Modifier = Modifier,
 ) {
-    val model = env.model
+    val model = stop
     ShuttleCard(modifier) {
         ShuttleCardHeader(title = stringResource(R.string.shuttle_c_order_title, model.stop.displayName()), subtitle = null, diagram = null)
-        ShuttleStatusRows(card.status, card.rows, env)
+        ShuttleStatusRows(card.status, card.rows, stop, env, expandedKey)
         card.links.forEach { direction ->
             val name = stringResource(R.string.shuttle_c_order_link, direction.displayName())
             ShuttleCardLink(text = name, description = name, onClick = { env.actions.onTimetable(model.stop, direction) })
@@ -473,11 +494,13 @@ private fun ShuttleOrderCardView(
 @Composable
 private fun ShuttleOtherTransitCard(
     content: ShuttleContent.OtherTransitOnly,
+    stop: ShuttleStopRef,
     env: ShuttleRowEnv,
+    badges: List<String>,
     altEnabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val model = env.model
+    val model = stop
     ShuttleCard(modifier) {
         ShuttleCardHeader(
             title = stringResource(R.string.shuttle_c_other_title),
@@ -494,7 +517,7 @@ private fun ShuttleOtherTransitCard(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp).heightIn(min = 20.dp),
             )
         }
-        ShuttleAltRows(content.alts, env)
+        ShuttleAltRows(content.alts, stop, env, badges)
         val text = stringResource(R.string.shuttle_c_other_link)
         ShuttleCardLink(text = text, description = text, onClick = { env.actions.onTimetable(model.stop, model.stop.directions.first()) })
     }

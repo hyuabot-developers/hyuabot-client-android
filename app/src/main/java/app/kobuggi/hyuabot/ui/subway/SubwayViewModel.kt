@@ -16,6 +16,7 @@ import com.apollographql.cache.normalized.fetchPolicy
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,7 +32,10 @@ data class SubwayScreenModel(
     val suinDown: List<SubwayArrivalRow>,
     val toIncheon: List<SubwayTransferRoute>,
     val toHanyang: List<SubwayTransferRoute>,
-    /** 이 값을 받은 시각. 환승 둘째 열차의 출발 시각 = 받은 시각 + 남은 분. */
+    /**
+     * 이 값을 받은 시각(분 단위로 자름). 환승 둘째 열차의 출발 시각 = 받은 시각 + 남은 분이고 화면은 HH:mm만 보인다.
+     * 초를 버려 두면 같은 분 안의 15초 갱신이 같은 열차를 주었을 때 같은 값이라 화면을 다시 그리지 않는다.
+     */
     val loadedAt: LocalDateTime,
 )
 
@@ -81,7 +85,7 @@ class SubwayViewModel @Inject constructor(private val apolloClient: ApolloClient
         val data = response?.data?.subway
         if (data != null && response.exception == null) {
             lastAppliedGeneration = generation
-            _state.value = SubwayUiState.Ready(buildModel(data, LocalDateTime.now()))
+            _state.value = SubwayUiState.Ready(buildModel(data, LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES)))
         } else if (_state.value !is SubwayUiState.Ready) {
             _state.value = SubwayUiState.Failed
         }

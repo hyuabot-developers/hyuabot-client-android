@@ -29,11 +29,13 @@ data class BusNotice(val title: String, val url: String)
 
 data class BusTabModel(val cards: List<BusCardModel>, val hero: List<BusHeroEntry>)
 
-/** 실시간 화면이 그릴 값. 세 탭을 한 번에 계산해 두어 탭을 바꿀 때 다시 받지 않는다. */
+/**
+ * 실시간 화면이 그릴 값. 세 탭을 한 번에 계산해 두어 탭을 바꿀 때 다시 받지 않는다.
+ * 받은 시각은 담지 않는다: 15초 갱신이 같은 도착 정보를 주면 같은 값이라 화면을 다시 그리지 않는다.
+ */
 data class BusScreenModel(
     val tabs: Map<BusTab, BusTabModel>,
     val notices: List<BusNotice>,
-    val loadedAt: LocalDateTime,
 ) {
     fun tab(tab: BusTab): BusTabModel = tabs.getValue(tab)
 }
@@ -219,7 +221,7 @@ class BusViewModel @Inject constructor(
             }
             BusTabModel(cards, BusDisplayLogic.heroEntries(cards))
         }
-        return BusScreenModel(tabs, notices.map { BusNotice(it.title, it.url) }, now)
+        return BusScreenModel(tabs, notices.map { BusNotice(it.title, it.url) })
     }
 
     internal fun busInput(layout: BusRealtimeLayout, showSecondary: Boolean, dates: List<LocalDate>): List<BusRouteStopInput> {

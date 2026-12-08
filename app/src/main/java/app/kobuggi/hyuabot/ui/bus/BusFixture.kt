@@ -99,7 +99,7 @@ internal object BusFixture {
         } else {
             emptyList()
         }
-        return BusScreenModel(tabs, list, LocalDateTime.of(Today, at(14, 2)))
+        return BusScreenModel(tabs, list)
     }
 
     fun realtime(name: String): Realtime? {

@@ -185,6 +185,18 @@ internal object ShuttleFixture {
         else -> emptyList()
     }
 
+    /** 평일 시간표로 [now] 시각의 화면 상태(재구성 측정 테스트가 시각만 바꿔 다시 만든다). */
+    fun weekdayReady(
+        stop: ShuttleStop,
+        now: LocalDateTime,
+        settings: ShuttleSettings = ShuttleSettings(),
+        favorites: List<ShuttleFavorite>? = null,
+    ): ShuttleUiState.Ready {
+        val feeds = feeds(weekdayRuns())
+        val ready = ready(feeds.getValue(stop), settings, now)
+        return if (favorites == null) ready else ready.copy(favorites = ShuttleDisplayLogic.favoriteCards(feeds, favorites, settings, Alts, now))
+    }
+
     fun realtime(name: String): Realtime? {
         val weekday = feeds(weekdayRuns())
         val settings = ShuttleSettings()
@@ -204,7 +216,7 @@ internal object ShuttleFixture {
         fun Realtime.sheet(sheet: Sheet): Realtime {
             val row = firstRows(state).first()
             val model = (state as ShuttleUiState.Ready).model
-            val alarm = ShuttleDisplayLogic.alarmSpec(row, Locations, model.now)
+            val alarm = ShuttleDisplayLogic.alarmSpec(row, Locations, Wednesday)
             val open = when (sheet) {
                 Sheet.Settings -> OpenSheet.Settings
                 Sheet.Help -> OpenSheet.Help

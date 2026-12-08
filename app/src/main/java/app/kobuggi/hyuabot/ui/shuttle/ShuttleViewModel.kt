@@ -55,12 +55,13 @@ private data class ShuttleView(val stop: ShuttleStop, val favorites: List<Shuttl
 private data class ShuttleStopPoint(val stop: ShuttleStop, val latitude: Double, val longitude: Double)
 
 /** 갈아타기 계산에 쓰는 응답 원본. 방면 묶음 항목을 (정류장, 방면, seq)로 찾는다. */
-private class ShuttleTransferPayload(
+private data class ShuttleTransferPayload(
     val data: ShuttleRealtimePageQuery.Data,
     val entries: Map<Triple<String, String, Int>, ShuttleRealtimePageQuery.Entry>,
 )
 
-private class ShuttleFeed(
+// data class: 같은 응답을 다시 받으면 feedState가 같은 값이라 화면 상태가 다시 나가지 않는다(Apollo 모델도 data class).
+private data class ShuttleFeed(
     val stops: Map<ShuttleStop, ShuttleStopFeed>,
     val alts: Map<ShuttleAltSlot, List<ShuttleAltRow>>,
     /** 서버가 운행일을 운휴(`holiday.type == "halt"`)로 알려 줬는가. */
@@ -79,7 +80,7 @@ private sealed interface FeedState {
 }
 
 /** 방면 묶음 항목의 Apollo 원본으로 갈아타기 행을 만든다(기존 [buildShuttleConnectionRows]). 한대앞 · 예술인 방면만 보인다. */
-private class ApolloTransferSource(
+private data class ApolloTransferSource(
     private val payload: ShuttleTransferPayload,
     private val settings: ShuttleSettings,
 ) : ShuttleTransferSource {
@@ -151,7 +152,16 @@ internal class ShuttleViewModel @Inject constructor(
         if (!loaded) null else ShuttleView(stop, favorites.takeIf { favoritesMode && it.isNotEmpty() })
     }
 
+    private val _stateRuns = MutableStateFlow(0L)
+
+    /**
+     * 화면 상태를 계산한 횟수(틱 · 폴링 · 설정 변경마다 하나씩). 화면 상태는 같은 표시면 다시 나가지 않으므로,
+     * 계산할 때마다 시계로 다시 만들어야 하는 펼친 행의 갈아타기 줄만 이 값을 읽는다(예전에는 계산마다 새 원본이었다).
+     */
+    val stateRuns: StateFlow<Long> = _stateRuns.asStateFlow()
+
     val state: StateFlow<ShuttleUiState> = combine(feedState, view, _settings, tick, alarmRevision) { feed, view, settings, now, _ ->
+        _stateRuns.update { it + 1 }
         when {
             view == null || feed == FeedState.Loading -> ShuttleUiState.Loading
             feed is FeedState.Loaded -> feed.toReady(view, settings, now)
@@ -406,7 +416,9 @@ internal class ShuttleViewModel @Inject constructor(
         if (data != null) {
             lastAppliedGeneration = generation
             loadedKey = key
-            feedState.value = FeedState.Loaded(buildFeed(data), stale = false)
+            val loaded = FeedState.Loaded(buildFeed(data), stale = false)
+            // 같은 응답이면 feedState는 그대로지만, 알림 표시(서비스가 따로 바꾸는 값)는 예전처럼 폴링마다 다시 읽는다.
+            if (feedState.value == loaded) alarmRevision.update { it + 1 } else feedState.value = loaded
         } else {
             feedState.update { if (it is FeedState.Loaded) it.copy(stale = true) else FeedState.Failed }
         }

@@ -26,7 +26,18 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import app.kobuggi.hyuabot.ui.common.compose.animationsEnabled
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import app.kobuggi.hyuabot.service.translation.DynamicTextTranslator
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -245,6 +256,59 @@ internal fun BusHeroSkeleton() {
 }
 
 // ───────────────────────── 공지 ─────────────────────────
+
+/**
+ * 공지 넘김 상태. 화면 단위로 두어(목록 항목이 화면 밖으로 나가도) 예전처럼 계속 5초마다 넘어간다.
+ * 화면은 [index]를 읽지 않고 공지 행만 읽으므로, 넘길 때 공지 행만 다시 그린다.
+ */
+@Stable
+internal class NoticeRotation(private val state: MutableIntState) {
+    val index: Int get() = state.intValue
+
+    fun next(count: Int) {
+        state.intValue = (state.intValue + 1) % count.coerceAtLeast(1)
+    }
+}
+
+/** 화면에서 한 번 부른다. 공지가 둘 이상이면 5초마다 다음 공지로 넘긴다. 애니메이션을 끄면(배율 0) 멈추고 누를 때만 넘어간다. */
+@Composable
+internal fun rememberNoticeRotation(count: Int, intervalMillis: Long = NOTICE_ROTATION_MILLIS): NoticeRotation {
+    val state = rememberSaveable { mutableIntStateOf(0) }
+    val animated = animationsEnabled()
+    // 넘김(자동 · 누름)마다 타이머를 다시 잰다. 값은 snapshotFlow로 읽어 화면이 다시 그려지지 않는다.
+    LaunchedEffect(count, animated) {
+        if (count > 1 && animated) {
+            snapshotFlow { state.intValue }.collectLatest { current ->
+                // 예전처럼 다음 넘김은 프레임이 그려진 뒤에 잰다(백그라운드에서는 프레임이 없어 멈춘다).
+                withFrameNanos { }
+                delay(intervalMillis)
+                state.intValue = (current + 1) % count
+            }
+        }
+    }
+    return remember(state) { NoticeRotation(state) }
+}
+
+/** [BusNoticeRow]에 [rotation]의 현재 공지를 넘긴다. */
+@Composable
+internal fun RotatingNoticeRow(
+    notices: List<BusNotice>,
+    rotation: NoticeRotation,
+    onOpen: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    @androidx.annotation.StringRes descriptionRes: Int = R.string.bus_notice_a11y,
+) {
+    BusNoticeRow(
+        notices = notices,
+        index = rotation.index,
+        onNext = { rotation.next(notices.size) },
+        onOpen = onOpen,
+        modifier = modifier,
+        descriptionRes = descriptionRes,
+    )
+}
+
+internal const val NOTICE_ROTATION_MILLIS = 5_000L
 
 /** 공지 행: 최소 52 · r16 · 왼쪽 타일 32 · 제목 1줄 · 'n/N'. 누르면 다음 공지. */
 @Composable
