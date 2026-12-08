@@ -211,4 +211,55 @@ class SubwayLogicTest {
         assertEquals(SubwayRouteLine.Suin, SubwayRouteLine.from("K272"))
         assertEquals(SubwayRouteLine.Suin, SubwayRouteLine.from("S16"))
     }
+
+    private fun numbered(vararg items: Pair<Int, String>) = SubwayDisplayLogic.departuresWithTrainNumbers(
+        items.map { SubwayTimetableInput(LocalTime.of(it.first / 60, it.first % 60), "오이도", it.second) },
+        SubwayLine.Line4,
+    )
+
+    @Test
+    fun `delayed train moves to its expected time and hour`() {
+        val list = numbered(13 * 60 + 50 to "A", 13 * 60 + 55 to "B", 14 * 60 + 10 to "C")
+        val layout = SubwayDisplayLogic.timetableLayout(list, 13 * 60 + 40, expanded = true, delays = mapOf("A" to 25))
+        val cells = layout.blocks.flatMap { it.cells }
+        assertEquals(listOf(55, 10, 15), cells.map { it.minute })
+        assertEquals(listOf(13, 14, 14), layout.blocks.flatMap { b -> b.cells.map { b.hour } })
+        val moved = cells.last()
+        assertEquals(25, moved.delay?.minutes)
+        assertEquals(13, moved.delay?.scheduledHour)
+        assertTrue(cells.first().isNext)
+    }
+
+    @Test
+    fun `delay follows threshold and applies only to today`() {
+        val list = numbered(14 * 60 to "A")
+        assertNull(SubwayDisplayLogic.timetableLayout(list, 13 * 60, true, mapOf("A" to 0)).blocks[0].cells[0].delay)
+        assertNull(SubwayDisplayLogic.timetableLayout(list, 13 * 60, true, mapOf("A" to -3)).blocks[0].cells[0].delay)
+        assertNull(SubwayDisplayLogic.timetableLayout(list, null, true, mapOf("A" to 5)).blocks[0].cells[0].delay)
+        assertEquals(1, SubwayDisplayLogic.timetableLayout(list, 13 * 60, true, mapOf("A" to 1)).blocks[0].cells[0].delay?.minutes)
+    }
+
+    @Test
+    fun `late train is not past until its expected time`() {
+        val list = numbered(14 * 60 to "A", 14 * 60 + 5 to "B")
+        val layout = SubwayDisplayLogic.timetableLayout(list, 14 * 60 + 3, expanded = false, delays = mapOf("A" to 10))
+        assertEquals(0, layout.hiddenPastCount)
+        assertTrue(layout.blocks[0].cells[0].isNext)
+    }
+
+    @Test
+    fun `merged arrivals sort by minutes with realtime then line4 first`() {
+        val line4 = listOf(arrival(minutes = 5), arrival(minutes = 9, realtime = false))
+        val suin = listOf(arrival(minutes = 5), arrival(minutes = 9))
+        val merged = SubwayDisplayLogic.mergedArrivals(line4, suin)
+        assertEquals(listOf(SubwayLine.Line4, SubwayLine.Suin, SubwayLine.Suin, SubwayLine.Line4), merged.map { it.line })
+    }
+
+    @Test
+    fun `row delay only for realtime trains at or over the threshold`() {
+        assertEquals(3, SubwayDisplayLogic.arrivalRow(arrival().copy(delayMinutes = 3)).delayMinutes)
+        assertNull(SubwayDisplayLogic.arrivalRow(arrival().copy(delayMinutes = 0)).delayMinutes)
+        assertNull(SubwayDisplayLogic.arrivalRow(arrival().copy(delayMinutes = -2)).delayMinutes)
+        assertNull(SubwayDisplayLogic.arrivalRow(arrival(realtime = false).copy(delayMinutes = 5)).delayMinutes)
+    }
 }

@@ -114,6 +114,7 @@ class SubwayViewModel @Inject constructor(private val apolloClient: ApolloClient
                         isLast = entry.isLast ?: false,
                         status = entry.status,
                         location = entry.location,
+                        delayMinutes = entry.delayMinutes,
                     )
                 }
 
@@ -124,7 +125,8 @@ class SubwayViewModel @Inject constructor(private val apolloClient: ApolloClient
         val hasTransferData = listOf(LINE4_STATION_ID, SUIN_STATION_ID, OIDO_STATION_ID).all { id -> subway.any { it.stationID == id } }
         return SubwayScreenModel(
             line4Up = SubwayDisplayLogic.directionRows(line4Up),
-            line4Down = SubwayDisplayLogic.directionRows(line4Down),
+            // 안산 · 오이도 방면은 수인분당선 하행(인천행)을 합친 한 목록이다(시간표 페이지와 같다). 환승 계산은 노선별 원본을 쓴다.
+            line4Down = SubwayDisplayLogic.directionRows(SubwayDisplayLogic.mergedArrivals(line4Down, suinDown)),
             suinUp = SubwayDisplayLogic.directionRows(suinUp),
             suinDown = SubwayDisplayLogic.directionRows(suinDown),
             toIncheon = if (hasTransferData) {

@@ -11,6 +11,7 @@ query SubwayTimetablePageQuery($station: String!, $direction: [String!]!, $langu
             direction
             time
             terminal { stationID, name }
+            trainNumber
         }
     }
 }

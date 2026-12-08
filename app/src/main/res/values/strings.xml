@@ -338,6 +338,9 @@
     <string name="subway_position_arrived">%1$s 도착</string>
     <string name="subway_position_departed">%1$s 출발</string>
     <string name="subway_scheduled">시간표 기준</string>
+    <string name="subway_delay_badge">%1$d분 지연</string>
+    <string name="subway_delay_a11y">시간표보다 %1$d분 지연</string>
+    <string name="subway_a11y_timetable_cell_delay">%1$d분 지연, 시간표 %2$s</string>
     <string name="subway_last">막차</string>
     <string name="subway_first">첫차</string>
     <string name="subway_service_ended">운행 종료</string>

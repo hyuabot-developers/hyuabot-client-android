@@ -18,6 +18,7 @@ query SubwayRealtimePageQuery($keys: [SubwayStationInput!]!, $language: String!)
                 isExpress
                 isLast
                 status
+                delayMinutes
             }
         }
     }

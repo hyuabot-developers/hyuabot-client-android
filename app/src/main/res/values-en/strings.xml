@@ -299,6 +299,9 @@
     <string name="subway_position_arrived">At %1$s</string>
     <string name="subway_position_departed">Left %1$s</string>
     <string name="subway_scheduled">Scheduled</string>
+    <string name="subway_delay_badge">%1$d min late</string>
+    <string name="subway_delay_a11y">%1$d min behind the timetable</string>
+    <string name="subway_a11y_timetable_cell_delay">%1$d min late, scheduled %2$s</string>
     <string name="subway_last">Last</string>
     <string name="subway_first">First</string>
     <string name="subway_service_ended">Service ended</string>

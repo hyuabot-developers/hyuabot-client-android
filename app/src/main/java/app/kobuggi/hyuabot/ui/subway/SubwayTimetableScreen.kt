@@ -34,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -70,17 +71,17 @@ private enum class TimetableItem { Segments, Legend, Fold, Hour, Skeleton, Error
 
 /**
  * 전철 시간표: 뒤로 + 큰 제목(방면) · 요일 세그먼트 · (합쳐 보기면) 범례 · 지난 열차 접기 · 시간대 격자.
- * 데이터는 열 때 한 번만 받고 폴링 · 당겨서 새로고침은 없다.
+ * 시간표는 열 때 한 번만 받고, 늦은 열차(지연)만 보이는 동안 15초마다 받는다. 당겨서 새로고침은 없다.
  */
 @Composable
 fun SubwayTimetableScreen(state: SubwayTimetableUiState, actions: SubwayTimetableActions, modifier: Modifier = Modifier) {
     val title = stringResource(subwayDirectionRes(state.line, state.heading))
     val ready = state.load as? SubwayTimetableLoad.Ready
     val departures = ready?.let { if (state.day == SubwayDayType.Weekdays) it.weekdays else it.weekends }
-    // 오늘 요일에서만 다음 열차 · 접기를 둔다. 지금 시각은 화면을 열 때 한 번만 잡는다.
+    // 오늘 요일에서만 다음 열차 · 접기 · 지연을 둔다. 지금 시각은 지연을 새로 받을 때 함께 갱신된다.
     val nowMinutes = if (state.day == state.today) SubwayDisplayLogic.nowMinutes(state.now) else null
-    val layout = remember(departures, nowMinutes, state.expanded) {
-        departures?.let { SubwayDisplayLogic.timetableLayout(it, nowMinutes, state.expanded) }
+    val layout = remember(departures, nowMinutes, state.expanded, state.delays) {
+        departures?.let { SubwayDisplayLogic.timetableLayout(it, nowMinutes, state.expanded, state.delays) }
     }
     val lineName = stringResource(if (state.merged) R.string.subway_line_name_merged else state.line.nameRes)
     val dayName = stringResource(state.day.labelRes)
@@ -113,7 +114,7 @@ fun SubwayTimetableScreen(state: SubwayTimetableUiState, actions: SubwayTimetabl
                 else -> {
                     if (state.merged) item(key = "legend", contentType = TimetableItem.Legend) { SubwayLegend() }
                     if (layout.hiddenPastCount > 0) item(key = "fold", contentType = TimetableItem.Fold) {
-                        SubwayFoldButton(layout.hiddenPastCount, actions.onExpand)
+                        SubwayFoldButton(layout.hiddenPastCount, state.line, actions.onExpand)
                     }
                     items(layout.blocks, key = { it.hour }, contentType = { TimetableItem.Hour }) { block ->
                         Column {
@@ -183,10 +184,10 @@ private fun SubwayLegend() {
     }
 }
 
-/** 접기 버튼: 높이 44 · 좌우 20 · r22 · 15/20 B brand + 아래 꺾쇠. 누르면 지난 열차를 펼치고 사라진다. */
+/** 접기 버튼: 높이 44 · 좌우 20 · r22 · 15/20 B 노선 글자색 + 아래 꺾쇠. 누르면 지난 열차를 펼치고 사라진다. */
 @Composable
-private fun SubwayFoldButton(hiddenCount: Int, onExpand: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
+private fun SubwayFoldButton(hiddenCount: Int, line: SubwayLine, onExpand: () -> Unit) {
+    val ink = line.ink()
     Box(Modifier.fillMaxWidth().padding(top = 16.dp).animateContentSize(), contentAlignment = Alignment.Center) {
         Row(
             modifier = Modifier
@@ -201,15 +202,15 @@ private fun SubwayFoldButton(hiddenCount: Int, onExpand: () -> Unit) {
             Text(
                 stringResource(R.string.subway_timetable_fold, hiddenCount),
                 style = MaterialTheme.typography.titleSmall,
-                color = scheme.primary,
+                color = ink,
                 maxLines = 2,
             )
-            Icon(SubwayIcons.ChevronDown, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(14.dp))
+            Icon(SubwayIcons.ChevronDown, contentDescription = null, tint = ink, modifier = Modifier.size(14.dp))
         }
     }
 }
 
-/** 시 블록: 시 열(폭 44) + 칸 격자. 다음 열차가 있는 시는 brand 색, 자정 이후 블록은 00시로 보인다. */
+/** 시 블록: 시 열(폭 44) + 칸 격자. 다음 열차가 있는 시는 그 열차 노선의 글자색, 자정 이후 블록은 00시로 보인다. */
 @Composable
 private fun HourBlockRow(block: SubwayHourBlock, columns: Int, merged: Boolean) {
     val scheme = MaterialTheme.colorScheme
@@ -219,7 +220,8 @@ private fun HourBlockRow(block: SubwayHourBlock, columns: Int, merged: Boolean) 
         if (afterMidnight) R.string.subway_timetable_hour_midnight_a11y else R.string.subway_timetable_hour_a11y,
         displayHour,
     )
-    val hasNext = block.cells.any { it.isNext }
+    val nextLine = block.cells.firstOrNull { it.isNext }?.line
+    val hourColor = nextLine?.ink() ?: scheme.onSurface
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -231,7 +233,7 @@ private fun HourBlockRow(block: SubwayHourBlock, columns: Int, merged: Boolean) 
             Text(
                 stringResource(R.string.subway_timetable_hour, displayHour),
                 style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = SUBWAY_TNUM),
-                color = if (hasNext) scheme.primary else scheme.onSurface,
+                color = hourColor,
                 maxLines = 1,
             )
         }
@@ -255,10 +257,13 @@ private fun cellA11y(cell: SubwayTimetableCell, merged: Boolean): String {
     val linePrefix = if (merged) stringResource(cell.line.nameRes) + " " else ""
     val destination = stringResource(R.string.subway_destination, cell.destination)
     val past = if (cell.isPast) ", " + stringResource(R.string.subway_a11y_past) else ""
+    val delay = cell.delay?.let {
+        ", " + stringResource(R.string.subway_a11y_timetable_cell_delay, it.minutes, "%02d:%02d".format(it.scheduledHour % 24, it.scheduledMinute))
+    }.orEmpty()
     val next = cell.minutesUntil?.let { ", " + stringResource(R.string.subway_a11y_timetable_cell_next, it) }.orEmpty()
     val last = if (cell.isLast) ", " + stringResource(R.string.subway_last) else ""
     val first = if (cell.isFirst) ", " + stringResource(R.string.subway_first) else ""
-    return "$time $linePrefix$destination$past$next$last$first"
+    return "$time $linePrefix$destination$past$delay$next$last$first"
 }
 
 /** 열차 1편 칸: 최소 높이 52 · 패딩 6/10 · r12. 다음 열차는 노선색 채움, 펼친 지난 칸은 투명 + 안쪽선. */
@@ -266,8 +271,9 @@ private fun cellA11y(cell: SubwayTimetableCell, merged: Boolean): String {
 private fun TimetableCellBox(cell: SubwayTimetableCell, merged: Boolean, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     val description = cellA11y(cell, merged)
-    val nextBackground = if (cell.line == SubwayLine.Line4) SubwayColors.Line4Surface else SubwayColors.SuinSurface
-    val nextMinute = if (cell.line == SubwayLine.Line4) SubwayColors.White else SubwayColors.Suin
+    // 다음 열차 칸은 요일 칩과 같은 바탕 · 글자색 한 쌍이다.
+    val nextBackground = cell.line.nextFill()
+    val nextInk = cell.line.nextInk()
     val shape = RoundedCornerShape(12.dp)
     val surface = when {
         cell.isNext -> Modifier.background(nextBackground, shape)
@@ -282,19 +288,47 @@ private fun TimetableCellBox(cell: SubwayTimetableCell, merged: Boolean, modifie
             .semantics(mergeDescendants = true) { contentDescription = description },
         verticalArrangement = Arrangement.Center,
     ) {
-        Text(
-            "%02d".format(cell.minute),
-            style = MaterialTheme.typography.titleMedium.copy(
-                fontFeatureSettings = SUBWAY_TNUM,
-                fontWeight = if (cell.isPast) FontWeight.Normal else FontWeight.Bold,
-            ),
-            color = when {
-                cell.isNext -> nextMinute
-                cell.isPast -> scheme.onSurfaceVariant
-                else -> scheme.onSurface
-            },
-            maxLines = 1,
+        val minuteStyle = MaterialTheme.typography.titleMedium.copy(
+            fontFeatureSettings = SUBWAY_TNUM,
+            fontWeight = if (cell.isPast) FontWeight.Normal else FontWeight.Bold,
         )
+        val minuteColor = when {
+            cell.isNext -> nextInk
+            cell.isPast -> scheme.onSurfaceVariant
+            else -> scheme.onSurface
+        }
+        val delay = cell.delay
+        if (delay == null) {
+            Text("%02d".format(cell.minute), style = minuteStyle, color = minuteColor, maxLines = 1)
+        } else {
+            // 늦은 열차: 예정 시각 취소선(같은 시간대면 분만, 시간대가 바뀌면 시:분) + 예상 분. 칸은 이미 예상 시간대에 있다.
+            val struck = if (delay.scheduledHour != cell.hour) {
+                "%02d:%02d".format(delay.scheduledHour % 24, delay.scheduledMinute)
+            } else {
+                "%02d".format(delay.scheduledMinute)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    struck,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFeatureSettings = SUBWAY_TNUM,
+                        textDecoration = TextDecoration.LineThrough,
+                    ),
+                    color = if (cell.isNext) nextInk.copy(alpha = 0.75f) else scheme.onSurfaceVariant,
+                    maxLines = 1,
+                    // 좁은 칸에서는 취소선 글자가 먼저 줄어 예상 분이 잘리지 않게 한다.
+                    overflow = TextOverflow.Clip,
+                    modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
+                )
+                Text(
+                    "%02d".format(cell.minute),
+                    style = minuteStyle.copy(fontWeight = FontWeight.Bold),
+                    color = if (cell.isNext) nextInk else SubwayDelayColors.badgeInk(),
+                    maxLines = 1,
+                    modifier = Modifier.alignByBaseline(),
+                )
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             if (merged) {
                 Box(
@@ -311,7 +345,7 @@ private fun TimetableCellBox(cell: SubwayTimetableCell, merged: Boolean, modifie
                 style = MaterialTheme.typography.labelMedium.copy(
                     fontWeight = if (cell.isNext) FontWeight.Bold else FontWeight.Normal,
                 ),
-                color = if (cell.isNext) SubwayColors.White else scheme.onSurfaceVariant,
+                color = if (cell.isNext) nextInk else scheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

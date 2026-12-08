@@ -2,13 +2,17 @@ package app.kobuggi.hyuabot.ui.subway
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.kobuggi.hyuabot.SubwayRealtimePageQuery
 import app.kobuggi.hyuabot.SubwayTimetablePageQuery
 import app.kobuggi.hyuabot.service.translation.DynamicTextTranslator
+import app.kobuggi.hyuabot.type.SubwayStationInput
 import com.apollographql.apollo.ApolloClient
+import com.apollographql.apollo.api.Optional
 import com.apollographql.cache.normalized.FetchPolicy
 import com.apollographql.cache.normalized.fetchPolicy
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.async
@@ -27,8 +31,8 @@ sealed interface SubwayTimetableLoad {
 }
 
 /**
- * 전철 시간표 화면 상태. [now]는 화면을 열 때 한 번만 잡고, [today]는 운행일(04시 전은 전날) 요일이다.
- * 요일을 바꾸면 접기를 초기화한다.
+ * 전철 시간표 화면 상태. [today]는 운행일(04시 전은 전날) 요일이다. [delays](열차번호 → 지연 분)는 보이는 동안 15초마다 받는
+ * 실시간 도착에서 오고, 갱신할 때 [now] · [today]도 함께 새로 잡는다. 요일을 바꾸면 접기를 초기화한다.
  */
 data class SubwayTimetableUiState(
     val line: SubwayLine,
@@ -38,6 +42,7 @@ data class SubwayTimetableUiState(
     val day: SubwayDayType = today,
     val expanded: Boolean = false,
     val load: SubwayTimetableLoad = SubwayTimetableLoad.Loading,
+    val delays: Map<String, Int> = emptyMap(),
 ) {
     val merged: Boolean get() = SubwayDisplayLogic.isMerged(line, heading)
 }
@@ -79,7 +84,10 @@ class SubwayTimetableViewModel @Inject constructor(private val apolloClient: Apo
                 return@launch
             }
             fun lineDepartures(rows: List<SubwayTimetablePageQuery.Timetable>, line: SubwayLine, day: SubwayDayType) =
-                SubwayDisplayLogic.departures(rows.filter { it.weekday == day.api }.map { it.time to it.terminal.name }, line)
+                SubwayDisplayLogic.departuresWithTrainNumbers(
+                    rows.filter { it.weekday == day.api }.map { SubwayTimetableInput(it.time, it.terminal.name, it.trainNumber) },
+                    line,
+                )
 
             fun departures(day: SubwayDayType): List<SubwayDeparture> {
                 val primaryList = lineDepartures(primaryRows, current.line, day)
@@ -88,6 +96,57 @@ class SubwayTimetableViewModel @Inject constructor(private val apolloClient: Apo
             }
             flow.update { it.copy(load = SubwayTimetableLoad.Ready(departures(SubwayDayType.Weekdays), departures(SubwayDayType.Weekends))) }
         }
+    }
+
+    /**
+     * 늦은 열차를 새로 받는다(화면이 보이는 동안 15초마다). 실패하면 오래된 지연을 지우고, 시계와 운행일(04시 경계)은 계속 움직인다.
+     * 바뀐 것이 없으면 상태를 그대로 둔다.
+     */
+    suspend fun refreshDelays() {
+        val flow = _state ?: return
+        val current = flow.value
+        val delays = fetchDelays(current)
+        val now = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES)
+        val today = SubwayDayType.serviceDay(now)
+        flow.update {
+            val rolled = today != it.today
+            it.copy(
+                now = now,
+                today = today,
+                day = if (rolled && it.day == it.today) today else it.day,
+                expanded = if (rolled && it.day == it.today) false else it.expanded,
+                delays = delays ?: emptyMap(),
+            )
+        }
+    }
+
+    /** 열차번호 → 지연 분. 한대앞 역 방면(합쳐 보기면 수인분당선 하행도)의 실시간 도착만 쓴다. 받지 못하면 null. */
+    private suspend fun fetchDelays(current: SubwayTimetableUiState): Map<String, Int>? {
+        fun key(station: String, heading: SubwayHeading) = SubwayStationInput(
+            stationID = station,
+            direction = listOf(heading.api),
+            weekdays = listOf(current.today.api),
+            limit = Optional.present(DELAY_QUERY_LIMIT),
+        )
+        val keys = listOf(key(SubwayDisplayLogic.timetableStation(current.line), current.heading)) +
+            if (current.merged) listOf(key(SubwayDisplayLogic.SUIN_STATION_ID, SubwayHeading.Down)) else emptyList()
+        val response = try {
+            apolloClient.query(SubwayRealtimePageQuery(keys = keys, language = DynamicTextTranslator.currentAppLanguageTag()))
+                .fetchPolicy(FetchPolicy.NetworkOnly).execute()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            return null
+        }
+        val stations = response.data?.subway
+        if (response.exception != null || stations == null) return null
+        val delays = mutableMapOf<String, Int>()
+        stations.flatMap { it.arrival }.flatMap { it.entries }.forEach { entry ->
+            val number = entry.trainNumber
+            val delay = entry.delayMinutes
+            if (entry.isRealtime && number != null && delay != null) delays[number] = delay
+        }
+        return delays
     }
 
     fun selectDay(day: SubwayDayType) {
@@ -109,5 +168,9 @@ class SubwayTimetableViewModel @Inject constructor(private val apolloClient: Apo
         }
         if (response.exception != null) return null
         return response.data?.subway?.firstOrNull()?.timetable
+    }
+
+    private companion object {
+        const val DELAY_QUERY_LIMIT = 10
     }
 }

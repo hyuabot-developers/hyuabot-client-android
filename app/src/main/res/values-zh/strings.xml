@@ -276,6 +276,9 @@
     <string name="subway_position_arrived">已到达%1$s</string>
     <string name="subway_position_departed">已从%1$s出发</string>
     <string name="subway_scheduled">按时刻表</string>
+    <string name="subway_delay_badge">晚点%1$d分钟</string>
+    <string name="subway_delay_a11y">比时刻表晚点%1$d分钟</string>
+    <string name="subway_a11y_timetable_cell_delay">晚点%1$d分钟，时刻表%2$s</string>
     <string name="subway_last">末班</string>
     <string name="subway_first">首班</string>
     <string name="subway_service_ended">运营结束</string>

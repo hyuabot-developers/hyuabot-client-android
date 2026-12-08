@@ -9,6 +9,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -77,7 +79,10 @@ private fun rowA11y(row: SubwayArrivalRow): String {
     val minutes = if (row.isSoon) stringResource(R.string.subway_soon_arrival) else stringResource(R.string.subway_minutes_value, row.minutes)
     val subtitle = subtitleText(row)?.let { ", $it" }.orEmpty()
     val last = if (row.isLast) ", " + stringResource(R.string.subway_last) else ""
-    return "$destination $minutes$subtitle$last"
+    val delay = row.delayMinutes?.let { ", " + stringResource(R.string.subway_delay_a11y, it) }.orEmpty()
+    // 합쳐진 목록은 노선 점이 없으므로 노선 이름을 문장 앞에 붙인다.
+    val linePrefix = row.line?.let { stringResource(it.nameRes) + " " }.orEmpty()
+    return "$linePrefix$destination $minutes$subtitle$last$delay"
 }
 
 // ───────────────────────── 배지 ─────────────────────────
@@ -122,6 +127,46 @@ private fun SubwayCardLastBadge() {
             stringResource(R.string.subway_last),
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, lineHeight = 22.sp),
             color = MaterialTheme.colorScheme.error,
+            maxLines = 1,
+        )
+    }
+}
+
+/** 카드 행 지연 배지: 높이 22 · 좌우 8 · r11 · 12/22 B · 주황 바탕. 막차 배지 뒤에 놓인다. */
+@Composable
+private fun SubwayDelayBadge(minutes: Int) {
+    Box(
+        modifier = Modifier
+            .heightIn(min = 22.dp)
+            .clip(RoundedCornerShape(11.dp))
+            .background(SubwayDelayColors.badgeBackground())
+            .padding(horizontal = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            stringResource(R.string.subway_delay_badge, minutes),
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, lineHeight = 22.sp),
+            color = SubwayDelayColors.badgeInk(),
+            maxLines = 1,
+        )
+    }
+}
+
+/** 히어로 안 지연 배지: 높이 20 · 좌우 7 · r10 · 흰 바탕 + 짙은 주황 글자(다크도 같음). */
+@Composable
+private fun SubwayHeroDelayBadge(minutes: Int) {
+    Box(
+        modifier = Modifier
+            .heightIn(min = 20.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(SubwayColors.White)
+            .padding(horizontal = 7.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            stringResource(R.string.subway_delay_badge, minutes),
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold, lineHeight = 20.sp),
+            color = SubwayDelayColors.HeroInk,
             maxLines = 1,
         )
     }
@@ -195,6 +240,7 @@ internal fun SubwayHero(line: SubwayLine, up: List<SubwayArrivalRow>, down: List
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HeroHalf(title: String, row: SubwayArrivalRow?, palette: SubwayHeroPalette, modifier: Modifier = Modifier) {
     val typography = MaterialTheme.typography
@@ -241,16 +287,21 @@ private fun HeroHalf(title: String, row: SubwayArrivalRow?, palette: SubwayHeroP
                 )
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        // 행선지 뒤에 [막차][지연]. 한 줄에 안 들어가면(좁은 칸 · 큰 글꼴) 배지가 행선지 아래로 내려간다.
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
                 stringResource(R.string.subway_destination, row.destination),
                 style = typography.titleSmall,
                 color = palette.text,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
             )
             if (row.isLast) SubwayHeroLastBadge()
+            row.delayMinutes?.let { SubwayHeroDelayBadge(it) }
         }
         subtitleText(row)?.let {
             Text(it, style = typography.bodySmall, color = palette.sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -310,6 +361,7 @@ private fun RowDivider() {
 }
 
 /** 열차 행: 최소 60 · 좌우 16 · 행선지(+막차) 왼쪽, 분 · 부제 오른쪽. 위에 x16부터 구분선. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SubwayTrainRow(row: SubwayArrivalRow) {
     val scheme = MaterialTheme.colorScheme
@@ -325,10 +377,11 @@ internal fun SubwayTrainRow(row: SubwayArrivalRow) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(
+        FlowRow(
             modifier = Modifier.weight(1f),
-            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 stringResource(R.string.subway_destination, row.destination),
@@ -336,9 +389,9 @@ internal fun SubwayTrainRow(row: SubwayArrivalRow) {
                 color = scheme.onSurface,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
             )
             if (row.isLast) SubwayCardLastBadge()
+            row.delayMinutes?.let { SubwayDelayBadge(it) }
         }
         Column(
             modifier = Modifier.padding(vertical = 10.dp),
