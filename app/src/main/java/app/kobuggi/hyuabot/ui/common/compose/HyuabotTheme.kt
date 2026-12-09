@@ -64,6 +64,9 @@ private val HyuabotTypography = Typography(
 /** 15/20 보통 굵기: 시트 · 카드의 본문 한 줄(테마 단계 사이 값이라 따로 둔다). */
 val Typography.bodyMediumLarge: TextStyle get() = bodyLarge.copy(fontSize = 15.sp)
 
+/** 20/26 굵게: 모든 바텀시트 제목(iOS HYUSheet 제목과 같은 크기). */
+val Typography.sheetTitle: TextStyle get() = titleLarge.copy(fontSize = 20.sp, lineHeight = 26.sp)
+
 /** 값 리소스(values / values-night)의 `md_*` 색 역할로 M3 ColorScheme을 만든다. */
 @Composable
 fun HyuabotTheme(content: @Composable () -> Unit) {

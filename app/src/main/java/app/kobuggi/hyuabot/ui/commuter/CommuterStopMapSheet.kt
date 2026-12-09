@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.sheetTitle
 import app.kobuggi.hyuabot.ui.map.MapMarkerBitmaps
 import app.kobuggi.hyuabot.ui.map.MapViewLifecycle
 import com.naver.maps.geometry.LatLng
@@ -78,8 +79,8 @@ fun CommuterStopMapSheet(stop: CommuterStop, onDismiss: () -> Unit) {
                 ) {
                     Text(
                         stop.name,
-                        // 다른 시트 제목(BusSheetScaffold · 건물 안내 등)과 같은 22/28 · 여백 20.
-                        style = MaterialTheme.typography.titleLarge,
+                        // 다른 시트 제목(BusSheetScaffold · 건물 안내 등)과 같은 sheetTitle(20/26) · 여백 20.
+                        style = MaterialTheme.typography.sheetTitle,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.semantics { heading() },

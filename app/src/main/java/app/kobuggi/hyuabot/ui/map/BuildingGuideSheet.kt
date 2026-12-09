@@ -54,10 +54,11 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.ui.common.compose.openExternalUrl
+import app.kobuggi.hyuabot.ui.common.compose.sheetTitle
 
 /**
  * 건물 안내 시트: 위 64부터 펼쳐지는 모달 시트 안에 건물 안내 페이지(WebView)를 보여 준다.
- * 위 모서리 28 · 핸들 32×4 · 머리(이름 22/28 B + '닫기') · 로딩 바 2dp · 본문. 아래 지도는 검정 32% 스크림으로 덮는다.
+ * 위 모서리 28 · 핸들 32×4 · 머리(이름 20/26 B + '닫기') · 로딩 바 2dp · 본문. 아래 지도는 검정 32% 스크림으로 덮는다.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -89,11 +90,11 @@ fun BuildingGuideSheet(title: String, url: String, onClose: () -> Unit) {
                     .background(scheme.outline),
             )
             Column(modifier = Modifier.fillMaxSize()) {
-                // 머리 64: 위 20 · 왼쪽 20 · 오른쪽 88, 이름 22/28 B 왼쪽 1줄, '닫기'는 오른쪽 8 · 위 22(40 높이).
+                // 머리 64: 위 20 · 왼쪽 20 · 오른쪽 88, 이름 20/26 B 왼쪽 1줄, '닫기'는 오른쪽 8 · 위 22(40 높이).
                 Box(modifier = Modifier.fillMaxWidth().height(64.dp)) {
                     Text(
                         title,
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.sheetTitle,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier

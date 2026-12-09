@@ -330,7 +330,7 @@ fun SettingsSheet(
             }
             Text(
                 title,
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.sheetTitle,
                 modifier = Modifier.padding(horizontal = headerInset).semantics { heading() },
             )
             if (subtitle != null) {
