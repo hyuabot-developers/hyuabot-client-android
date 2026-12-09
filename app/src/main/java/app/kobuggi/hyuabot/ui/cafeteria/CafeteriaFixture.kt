@@ -1,5 +1,9 @@
 package app.kobuggi.hyuabot.ui.cafeteria
 
+import app.kobuggi.hyuabot.service.cafeteria.CafeteriaMenuReportSnapshot
+import app.kobuggi.hyuabot.service.cafeteria.CafeteriaMenuReportTarget
+import app.kobuggi.hyuabot.service.cafeteria.CafeteriaReportKind
+import app.kobuggi.hyuabot.service.cafeteria.CafeteriaReportKindState
 import app.kobuggi.hyuabot.service.time.MealPeriod
 import java.time.LocalDate
 
@@ -52,6 +56,17 @@ object CafeteriaFixture {
     /** 20시 이후: 내일 조식, 상태 배지 없음 (CafeteriaTomorrow). */
     val tomorrow = CafeteriaUiState(today.plusDays(1), today, MealPeriod.BREAKFAST, CafeteriaLoad.Ready(sources), 20 * 60 + 30)
 
+    /** 제보 표본(iOS `reports`와 같다): 공개된 품절 3명 · 확인된 메뉴 변경 · 확인 대기 중인 내 품절 제보. */
+    val reports = default.copy(
+        reports = mapOf(
+            target(0, 0) to CafeteriaMenuReportSnapshot(CafeteriaReportKindState(true, false, 3), CafeteriaReportKindState.None, emptySet()),
+            target(0, 1) to CafeteriaMenuReportSnapshot(CafeteriaReportKindState.None, CafeteriaReportKindState(true, true, null), emptySet()),
+            target(1, 0) to CafeteriaMenuReportSnapshot(CafeteriaReportKindState.None, CafeteriaReportKindState.None, setOf(CafeteriaReportKind.SoldOut)),
+        ),
+    )
+
+    private fun target(source: Int, menu: Int) = sources[source].let { CafeteriaMenuReportTarget(it.seq, it.menus[menu].type, it.menus[menu].food) }
+
     val loading = default.copy(load = CafeteriaLoad.Loading)
 
     val failed = default.copy(load = CafeteriaLoad.Failed)
@@ -76,11 +91,15 @@ object CafeteriaFixture {
         "failed", "error" -> failed
         "emptyMeal" -> emptyMeal
         "emptyDay" -> emptyDay
+        "reports", "reportSheet" -> reports
         else -> null
     }
 
     /** 이 상태에서 처음부터 열려 있어야 하는 정보 시트의 식당 seq. */
     fun sheetSeq(name: String): Int? = if (name == "sheet" || name == "sheetLocation") SHEET_SEQ else null
+
+    /** 이 상태에서 처음부터 제보 시트를 열어 둔다. */
+    fun opensReportSheet(name: String): Boolean = name == "reportSheet"
 
     fun sheetSources(name: String): List<CafeteriaSource> = if (name == "sheetLocation") sheetWithLocation else sources
 }

@@ -139,6 +139,10 @@ enum class AnalyticsItem(val id: String) {
     CAFETERIA_NEXT_DATE("cafeteria_next_date"),
     CAFETERIA_DATE_CHANGED("cafeteria_date_changed"),
     CAFETERIA_SHARE_BUTTON("cafeteria_share_button"),
+    CAFETERIA_REPORT_OPEN("cafeteria_report_open"),
+    CAFETERIA_REPORT_SOLD_OUT("cafeteria_report_sold_out"),
+    CAFETERIA_REPORT_CHANGED("cafeteria_report_changed"),
+    CAFETERIA_REPORT_WITHDRAW("cafeteria_report_withdraw"),
 
     // Reading room
     READING_ROOM_SELECT_ROW("reading_room_select_row"),

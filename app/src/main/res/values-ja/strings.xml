@@ -1195,4 +1195,26 @@
     <string name="shuttle_halt_title">本日はシャトルの運行がありません</string>
     <string name="shuttle_halt_body">近くのバスや電車をご利用ください</string>
     <string name="auto_refresh_fab">更新</string>
+    <string name="cafeteria_report_fab">メニューを報告</string>
+    <string name="cafeteria_report_unavailable_loading">メニューの読み込み後に報告できます</string>
+    <string name="cafeteria_report_unavailable_not_today">報告できるのは今日のメニューだけです</string>
+    <string name="cafeteria_report_unavailable_closed">現在提供中の食事はありません</string>
+    <string name="cafeteria_report_sheet_title">どのメニューを報告しますか？</string>
+    <string name="cafeteria_report_action_soldout">売り切れです</string>
+    <string name="cafeteria_report_action_changed">メニューが違います</string>
+    <string name="cafeteria_report_action_withdraw_soldout">売り切れの報告を取り消す</string>
+    <string name="cafeteria_report_action_withdraw_changed">メニュー変更の報告を取り消す</string>
+    <string name="cafeteria_report_soldout_confirmed">売り切れ（確認済み）</string>
+    <string name="cafeteria_report_soldout_count">売り切れ・%1$d件の報告</string>
+    <string name="cafeteria_report_soldout_pending">売り切れを報告済み・確認待ち</string>
+    <string name="cafeteria_report_changed_confirmed">メニュー変更（確認済み）</string>
+    <string name="cafeteria_report_changed_count">メニュー変更・%1$d件の報告</string>
+    <string name="cafeteria_report_changed_pending">メニュー変更を報告済み・確認待ち</string>
+    <string name="cafeteria_report_expanded">展開中</string>
+    <string name="cafeteria_report_collapsed">折りたたみ中</string>
+    <string name="cafeteria_report_toast_sent">報告しました</string>
+    <string name="cafeteria_report_toast_withdrawn">報告を取り消しました</string>
+    <string name="cafeteria_report_toast_menu_changed">メニューが変わったため再読み込みしました</string>
+    <string name="cafeteria_report_toast_rate_limited">報告が多すぎます。しばらくしてからお試しください</string>
+    <string name="cafeteria_report_toast_failed">報告できませんでした。しばらくしてからお試しください</string>
 </resources>

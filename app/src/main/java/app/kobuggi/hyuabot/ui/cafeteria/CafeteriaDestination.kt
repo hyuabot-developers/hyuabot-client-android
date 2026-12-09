@@ -1,5 +1,7 @@
 package app.kobuggi.hyuabot.ui.cafeteria
 
+import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -20,6 +22,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import app.kobuggi.hyuabot.BuildConfig
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.service.cafeteria.CafeteriaMenuReportTarget
+import app.kobuggi.hyuabot.service.cafeteria.CafeteriaReportKind
 import app.kobuggi.hyuabot.ui.common.coachmark.CoachmarkAnchorLayer
 import app.kobuggi.hyuabot.ui.common.coachmark.CoachmarkStep
 import app.kobuggi.hyuabot.ui.common.coachmark.Coachmarks
@@ -55,14 +59,19 @@ fun CafeteriaDestination(
     LaunchedEffect(viewModel) { viewModel.start(tab.takeIf { it.isNotEmpty() }) }
 
     val liveState by viewModel.state.collectAsStateWithLifecycle()
-    // Debug only: hyuabot://debug/cafeteria?state=default|tomorrow|loading|failed|emptyMeal|emptyDay|sheet|sheetLocation.
+    // Debug only: hyuabot://debug/cafeteria?state=default|tomorrow|loading|failed|emptyMeal|emptyDay|sheet|sheetLocation|reports|reportSheet.
     val fixtureName = remember(fixture) {
         fixture.takeIf { BuildConfig.DEBUG && it.isNotEmpty() }?.substringAfter("state=")?.substringBefore("&")
     }
     val fixtureState = remember(fixtureName) { fixtureName?.let(CafeteriaFixture::byName) }
     val state = fixtureState ?: liveState
     var sheetSeq by rememberSaveable { mutableStateOf(fixtureName?.let(CafeteriaFixture::sheetSeq)) }
-    val actions = remember(viewModel, anchors) {
+    var reportSheetOpen by rememberSaveable { mutableStateOf(fixtureName?.let(CafeteriaFixture::opensReportSheet) == true) }
+    var reportInitial by remember { mutableStateOf<CafeteriaMenuReportTarget?>(null) }
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event -> Toast.makeText(context, reportEventMessage(event), Toast.LENGTH_SHORT).show() }
+    }
+    val actions = remember(viewModel, anchors, fixtureName) {
         CafeteriaActions(
             onPickDate = { date ->
                 AnalyticsManager.logSelect(AnalyticsItem.CAFETERIA_DATE_CHANGED, type = AnalyticsContentType.DATE_CONTROL)
@@ -84,12 +93,30 @@ fun CafeteriaDestination(
             onAnchor = { anchor, bounds ->
                 anchors.place(if (anchor == CafeteriaAnchor.Board) ANCHOR_BOARD else ANCHOR_MEALS, bounds)
             },
+            onOpenReport = { target ->
+                AnalyticsManager.logSelect(AnalyticsItem.CAFETERIA_REPORT_OPEN)
+                reportInitial = target
+                reportSheetOpen = true
+            },
+            onSendReport = { kind, target, withdraw ->
+                val item = when {
+                    withdraw -> AnalyticsItem.CAFETERIA_REPORT_WITHDRAW
+                    kind == CafeteriaReportKind.SoldOut -> AnalyticsItem.CAFETERIA_REPORT_SOLD_OUT
+                    else -> AnalyticsItem.CAFETERIA_REPORT_CHANGED
+                }
+                AnalyticsManager.logSelect(item)
+                // 디버그 화면 값으로는 실제 서버에 제보하지 않는다.
+                if (fixtureName == null) viewModel.sendReport(kind, target, withdraw)
+            },
         )
     }
     // 보이는 동안 매 분(0초에 맞춰) 그리고 다시 앞으로 올 때 시각을 갱신해 운영 중 배지를 다시 계산한다.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            // 다시 앞으로 오면 시각부터 맞춘 뒤(자정을 넘겼을 수 있다) 그동안 바뀐 제보를 받는다.
+            viewModel.tick()
+            viewModel.refreshReports()
             while (true) {
                 viewModel.tick()
                 delay(60_000L - System.currentTimeMillis() % 60_000L)
@@ -99,6 +126,20 @@ fun CafeteriaDestination(
     Box(Modifier.fillMaxSize()) {
         CoachmarkAnchorLayer(anchors)
         CafeteriaScreen(state, actions)
+    }
+
+    if (reportSheetOpen) {
+        val korean = currentLocale().language == "ko"
+        val sources = (state.load as? CafeteriaLoad.Ready)?.sources.orEmpty()
+        // 시트가 열린 동안에도 제보 · 시각이 바뀌면 함께 바뀐다. 제보할 메뉴가 없어지면 닫는다.
+        val groups = remember(sources, state.isToday, state.nowMinutes, state.reports, korean) {
+            if (state.isToday) CafeteriaReportLogic.groups(sources, state.nowMinutes, korean, state.reports) else emptyList()
+        }
+        if (groups.isEmpty()) {
+            LaunchedEffect(Unit) { reportSheetOpen = false }
+        } else {
+            CafeteriaReportSheet(groups, reportInitial, actions.onSendReport, onDismiss = { reportSheetOpen = false })
+        }
     }
 
     val openSeq = sheetSeq
@@ -125,6 +166,15 @@ fun CafeteriaDestination(
             )
         }
     }
+}
+
+@StringRes
+private fun reportEventMessage(event: CafeteriaReportEvent): Int = when (event) {
+    CafeteriaReportEvent.Sent -> R.string.cafeteria_report_toast_sent
+    CafeteriaReportEvent.Withdrawn -> R.string.cafeteria_report_toast_withdrawn
+    CafeteriaReportEvent.MenuChanged -> R.string.cafeteria_report_toast_menu_changed
+    CafeteriaReportEvent.RateLimited -> R.string.cafeteria_report_toast_rate_limited
+    CafeteriaReportEvent.Failed -> R.string.cafeteria_report_toast_failed
 }
 
 /** 정보 시트는 고른 날짜와 상관없이 오늘 기준이다. 오늘 값을 못 받으면 고른 날의 값으로 대신한다. */

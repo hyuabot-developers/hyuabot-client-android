@@ -40,4 +40,14 @@ internal object CafeteriaIcons {
         "M12 20h.01", "M8.5 16.43a5 5 0 0 1 7 0", "M5 12.86a10 10 0 0 1 5.17-2.69", "M19 12.86a10 10 0 0 0-2.01-1.52",
         "M2 8.82a15 15 0 0 1 4.18-2.65", "M22 8.82a15 15 0 0 0-11.29-3.76", "m2 2 20 20",
     )
+    val Report = lineIcon(
+        "CafeteriaReport", 2.25f,
+        "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z", "M12 7v3.5", "M12 13.5h.01",
+    )
+    val SoldOut = lineIcon("CafeteriaSoldOut", 2.25f, "M12 2.2a9.8 9.8 0 1 0 0 19.6 9.8 9.8 0 0 0 0-19.6Z", "m15 9-6 6", "m9 9 6 6")
+    val Changed = lineIcon(
+        "CafeteriaChanged", 2.25f,
+        "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8", "M21 3v5h-5", "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16", "M8 16H3v5",
+    )
+    val Undo = lineIcon("CafeteriaUndo", 2.25f, "M9 14 4 9l5-5", "M4 9h10.5a5.5 5.5 0 0 1 0 11H11")
 }

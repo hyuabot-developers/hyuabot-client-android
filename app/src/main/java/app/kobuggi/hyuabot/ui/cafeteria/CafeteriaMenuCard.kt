@@ -1,6 +1,7 @@
 package app.kobuggi.hyuabot.ui.cafeteria
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,12 +22,19 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -35,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.service.cafeteria.CafeteriaMenuReportTarget
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
 
 /** 이 글자 배율부터 식당 이름을 두 줄까지 허용한다. */
@@ -46,7 +55,15 @@ private const val FONT_SCALE_LARGE = 1.3f
  * [onInfo]는 식당 번호를 받는다: 목록이 카드마다 새 람다를 만들지 않아 1분 시계가 돌아도 같은 카드는 다시 그리지 않는다.
  */
 @Composable
-internal fun CafeteriaMenuCard(card: CafeteriaCard, mealTitle: String, topGap: Dp, onInfo: (Int) -> Unit, modifier: Modifier = Modifier) {
+internal fun CafeteriaMenuCard(
+    card: CafeteriaCard,
+    mealTitle: String,
+    topGap: Dp,
+    onInfo: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    onReportRow: (CafeteriaMenuReportTarget) -> Unit = {},
+    onSend: CafeteriaReportSend = { _, _, _ -> },
+) {
     val scheme = MaterialTheme.colorScheme
     val name = stringResource(cafeteriaNameRes(card.seq))
     val title = stringResource(R.string.cafeteria_card_title_a11y, name, mealTitle)
@@ -89,7 +106,7 @@ internal fun CafeteriaMenuCard(card: CafeteriaCard, mealTitle: String, topGap: D
         }
         card.rows.forEach { row ->
             HorizontalDivider(Modifier.padding(start = 16.dp), thickness = 1.dp, color = scheme.outlineVariant)
-            MenuRow(row)
+            MenuRow(row, onReportRow, onSend)
         }
     }
 }
@@ -142,23 +159,50 @@ internal fun StatusBadge(status: CafeteriaCardStatus, modifier: Modifier = Modif
     }
 }
 
-/** 메뉴 한 행: (천원의 아침밥 태그) · 대표 메뉴 · 가격, 아래에 반찬 두 줄까지. TalkBack은 한 문장으로 읽는다. */
+/**
+ * 메뉴 한 행: (천원의 아침밥 태그) · 대표 메뉴 · 가격, 아래에 반찬 두 줄까지와 제보 줄. TalkBack은 한 문장으로 읽는다.
+ * 제보할 수 있는 행은 길게 누르면 그 행을 펼친 제보 시트를 열고, TalkBack에는 제보 동작을 붙인다.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MenuRow(row: CafeteriaMenuRow) {
+private fun MenuRow(row: CafeteriaMenuRow, onReportRow: (CafeteriaMenuReportTarget) -> Unit, onSend: CafeteriaReportSend) {
     val scheme = MaterialTheme.colorScheme
-    val spoken = row.spoken()
+    val badges = CafeteriaReportLogic.badges(row.report)
+    val badgeTexts = badges.map { reportBadgeText(it) }
+    val spoken = (listOf(row.spoken()) + badgeTexts).joinToString(", ")
+    val soldOut = CafeteriaReportLogic.isSoldOut(row.report)
+    val decoration = soldOutDecoration(soldOut)
+    val target = row.target?.takeIf { row.canReport }
+    val resources = LocalResources.current
+    val reportActions = target?.let { reportActions(row) }.orEmpty()
+    val openReport by rememberUpdatedState(onReportRow)
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .then(if (target != null) Modifier.pointerInput(target) { detectTapGestures(onLongPress = { openReport(target) }) } else Modifier)
             .padding(horizontal = 16.dp, vertical = 12.dp)
-            .semantics(mergeDescendants = true) { contentDescription = spoken },
+            .semantics(mergeDescendants = true) {
+                contentDescription = spoken
+                if (target != null) {
+                    customActions = reportActions.map { action ->
+                        CustomAccessibilityAction(resources.getString(action.label)) {
+                            onSend(action.kind, target, action.withdraw)
+                            true
+                        }
+                    }
+                }
+            },
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     row.tag?.let { MenuTag(it) }
-                    Text(row.main, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
+                    Text(
+                        row.main,
+                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold, textDecoration = decoration),
+                        color = if (soldOut) scheme.onSurfaceVariant else Color.Unspecified,
+                    )
                 }
                 row.price?.let { price ->
                     Text(
@@ -173,7 +217,18 @@ private fun MenuRow(row: CafeteriaMenuRow) {
                 }
             }
             row.sides?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall.copy(textDecoration = decoration),
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (badges.isNotEmpty()) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    badges.forEach { ReportBadge(it) }
+                }
             }
         }
     }

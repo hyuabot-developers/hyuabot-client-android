@@ -1,6 +1,14 @@
 package app.kobuggi.hyuabot.ui.cafeteria
 
 import app.kobuggi.hyuabot.CafeteriaPageQuery
+import app.kobuggi.hyuabot.service.cafeteria.CafeteriaMenuReportSnapshot
+import app.kobuggi.hyuabot.service.cafeteria.CafeteriaMenuReportTarget
+import app.kobuggi.hyuabot.service.cafeteria.CafeteriaReportException
+import app.kobuggi.hyuabot.service.cafeteria.CafeteriaReportFailure
+import app.kobuggi.hyuabot.service.cafeteria.CafeteriaReportKind
+import app.kobuggi.hyuabot.service.cafeteria.CafeteriaReportKindState
+import app.kobuggi.hyuabot.service.cafeteria.CafeteriaReportRepository
+import app.kobuggi.hyuabot.service.cafeteria.CafeteriaReports
 import app.kobuggi.hyuabot.service.cafeteria.CafeteriaRepository
 import app.kobuggi.hyuabot.service.time.CampusTime
 import app.kobuggi.hyuabot.service.time.MealPeriod
@@ -10,7 +18,9 @@ import com.apollographql.cache.normalized.FetchPolicy
 import java.io.IOException
 import java.time.LocalDate
 import java.time.ZonedDateTime
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -30,6 +40,7 @@ class CafeteriaViewModelTest {
 
     private lateinit var factory: UserPreferencesRepositoryTestFactory
     private val repository = FakeCafeteriaRepository()
+    private val reportRepository = FakeReportRepository()
     private var now: ZonedDateTime = at(2026, 11, 9, 12, 50)
 
     @After
@@ -42,7 +53,7 @@ class CafeteriaViewModelTest {
 
     private fun TestScope.viewModel(): CafeteriaViewModel {
         factory = UserPreferencesRepositoryTestFactory(this)
-        return CafeteriaViewModel(repository, factory.create()) { now }.also { vm ->
+        return CafeteriaViewModel(repository, reportRepository, factory.create()) { now }.also { vm ->
             backgroundScope.launch { vm.state.collect {} }
         }
     }
@@ -244,6 +255,156 @@ class CafeteriaViewModelTest {
         assertEquals(ready, vm.state.value.load)
     }
 
+    private val today = LocalDate.of(2026, 11, 9)
+    private val target = CafeteriaMenuReportTarget(11, "중식", "닭곰탕, 김치")
+    private fun snapshot(soldOutCount: Int? = null, mine: Set<CafeteriaReportKind> = emptySet()) = CafeteriaMenuReportSnapshot(
+        soldOut = soldOutCount?.let { CafeteriaReportKindState(visible = true, confirmed = false, count = it) } ?: CafeteriaReportKindState.None,
+        changed = CafeteriaReportKindState.None,
+        mine = mine,
+    )
+
+    @Test
+    fun reportsShowOnlyOnTheirOwnDate() = runTest {
+        reportRepository.reports = CafeteriaReports(today, mapOf(target to snapshot(soldOutCount = 2)))
+        val vm = viewModel()
+        vm.start(null)
+        advanceUntilIdle()
+        assertEquals(snapshot(soldOutCount = 2), vm.state.value.reports[target])
+        val fetches = reportRepository.fetches
+
+        vm.select(today.plusDays(1))
+        advanceUntilIdle()
+        assertTrue(vm.state.value.reports.isEmpty())
+        // Reports exist only for today; another date does not ask for them.
+        assertEquals(fetches, reportRepository.fetches)
+    }
+
+    @Test
+    fun sentReportReplacesOnlyItsRowAndIsAnnounced() = runTest {
+        val other = target.copy(food = "만두카츠")
+        reportRepository.reports = CafeteriaReports(today, mapOf(other to snapshot(soldOutCount = 4)))
+        reportRepository.reply = Result.success(snapshot(mine = setOf(CafeteriaReportKind.SoldOut)))
+        val vm = viewModel()
+        vm.start(null)
+        advanceUntilIdle()
+        val events = mutableListOf<CafeteriaReportEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.events.toList(events) }
+
+        vm.sendReport(CafeteriaReportKind.SoldOut, target, withdraw = false)
+        advanceUntilIdle()
+
+        assertEquals(setOf(CafeteriaReportKind.SoldOut), vm.state.value.reports[target]?.mine)
+        assertEquals(snapshot(soldOutCount = 4), vm.state.value.reports[other])
+        assertEquals(listOf(CafeteriaReportEvent.Sent), events)
+        assertEquals(listOf(Triple(CafeteriaReportKind.SoldOut, target, false)), reportRepository.sent)
+    }
+
+    @Test
+    fun fetchStartedBeforeAReportCannotOverwriteItsReply() = runTest {
+        reportRepository.reports = CafeteriaReports(today, emptyMap())
+        val vm = viewModel()
+        vm.start(null)
+        advanceUntilIdle()
+        val gate = CompletableDeferred<Unit>()
+        reportRepository.gate = gate
+        reportRepository.reports = CafeteriaReports(today, mapOf(target to snapshot()))
+        vm.refreshReports()
+        advanceUntilIdle()
+
+        reportRepository.reply = Result.success(snapshot(mine = setOf(CafeteriaReportKind.SoldOut)))
+        vm.sendReport(CafeteriaReportKind.SoldOut, target, withdraw = false)
+        advanceUntilIdle()
+        // The server has saved the report by now; the stale fetch is dropped and fetched again.
+        reportRepository.reports = CafeteriaReports(today, mapOf(target to snapshot(mine = setOf(CafeteriaReportKind.SoldOut))))
+        val fetches = reportRepository.fetches
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(setOf(CafeteriaReportKind.SoldOut), vm.state.value.reports[target]?.mine)
+        assertEquals(fetches + 1, reportRepository.fetches)
+    }
+
+    @Test
+    fun fetchStartedWhileAReportIsSendingIsRetriedAfterTheReply() = runTest {
+        reportRepository.reports = CafeteriaReports(today, mapOf(target to snapshot()))
+        val vm = viewModel()
+        vm.start(null)
+        advanceUntilIdle()
+        val sendGate = CompletableDeferred<Unit>()
+        reportRepository.sendGate = sendGate
+        reportRepository.reply = Result.success(snapshot(mine = setOf(CafeteriaReportKind.SoldOut)))
+        vm.sendReport(CafeteriaReportKind.SoldOut, target, withdraw = false)
+        advanceUntilIdle()
+
+        // This fetch reads the server before the report is saved and answers after the reply.
+        val fetchGate = CompletableDeferred<Unit>()
+        reportRepository.gate = fetchGate
+        vm.refreshReports()
+        advanceUntilIdle()
+        sendGate.complete(Unit)
+        advanceUntilIdle()
+        reportRepository.gate = null
+        reportRepository.reports = CafeteriaReports(today, mapOf(target to snapshot(mine = setOf(CafeteriaReportKind.SoldOut))))
+        fetchGate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(setOf(CafeteriaReportKind.SoldOut), vm.state.value.reports[target]?.mine)
+    }
+
+    @Test
+    fun reportsLoadWhenTheSelectedDayBecomesToday() = runTest {
+        now = at(2026, 11, 9, 21, 0)
+        val tomorrow = today.plusDays(1)
+        reportRepository.reports = CafeteriaReports(tomorrow, mapOf(target to snapshot(soldOutCount = 2)))
+        val vm = viewModel()
+        vm.start(null)
+        advanceUntilIdle()
+        assertEquals(tomorrow, vm.state.value.date)
+        assertEquals(0, reportRepository.fetches)
+
+        now = at(2026, 11, 10, 8, 0)
+        vm.tick()
+        advanceUntilIdle()
+
+        assertEquals(1, reportRepository.fetches)
+        assertEquals(snapshot(soldOutCount = 2), vm.state.value.reports[target])
+    }
+
+    @Test
+    fun menuNotFoundReloadsMenusFromTheNetwork() = runTest {
+        reportRepository.reports = CafeteriaReports(today, emptyMap())
+        reportRepository.reply = Result.failure(CafeteriaReportException(CafeteriaReportFailure.MenuNotFound))
+        val vm = viewModel()
+        vm.start(null)
+        advanceUntilIdle()
+        val events = mutableListOf<CafeteriaReportEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.events.toList(events) }
+        repository.policies.clear()
+
+        vm.sendReport(CafeteriaReportKind.Changed, target, withdraw = false)
+        advanceUntilIdle()
+
+        assertEquals(FetchPolicy.NetworkOnly, repository.policies.first())
+        assertEquals(listOf(CafeteriaReportEvent.MenuChanged), events)
+    }
+
+    @Test
+    fun failedReportKeepsReportsAndSaysSo() = runTest {
+        reportRepository.reports = CafeteriaReports(today, mapOf(target to snapshot(soldOutCount = 2)))
+        reportRepository.reply = Result.failure(CafeteriaReportException(CafeteriaReportFailure.RateLimited))
+        val vm = viewModel()
+        vm.start(null)
+        advanceUntilIdle()
+        val events = mutableListOf<CafeteriaReportEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.events.toList(events) }
+
+        vm.sendReport(CafeteriaReportKind.SoldOut, target, withdraw = true)
+        advanceUntilIdle()
+
+        assertEquals(snapshot(soldOutCount = 2), vm.state.value.reports[target])
+        assertEquals(listOf(CafeteriaReportEvent.RateLimited), events)
+    }
+
     private fun cafeteria(seq: Int, type: String, food: String) = CafeteriaPageQuery.Cafeterium(
         __typename = "Cafeterium",
         seq = seq,
@@ -262,6 +423,7 @@ class CafeteriaViewModelTest {
     private class FakeCafeteriaRepository : CafeteriaRepository {
         var result: Result<List<CafeteriaPageQuery.Cafeterium>> = Result.success(emptyList())
         val calls = mutableListOf<Pair<LocalDate, Int>>()
+        val policies = mutableListOf<FetchPolicy>()
 
         override suspend fun fetchCafeterias(
             date: LocalDate,
@@ -269,7 +431,30 @@ class CafeteriaViewModelTest {
             fetchPolicy: FetchPolicy,
         ): Result<List<CafeteriaPageQuery.Cafeterium>> {
             calls += date to campusId
+            policies += fetchPolicy
             return result
+        }
+    }
+
+    private class FakeReportRepository : CafeteriaReportRepository {
+        var reports: CafeteriaReports? = null
+        var reply: Result<CafeteriaMenuReportSnapshot> = Result.failure(CafeteriaReportException(CafeteriaReportFailure.Failed))
+        var gate: CompletableDeferred<Unit>? = null
+        var sendGate: CompletableDeferred<Unit>? = null
+        var fetches = 0
+        val sent = mutableListOf<Triple<CafeteriaReportKind, CafeteriaMenuReportTarget, Boolean>>()
+
+        override suspend fun fetchReports(campusId: Int): CafeteriaReports? {
+            fetches++
+            val snapshot = reports
+            gate?.await()
+            return snapshot
+        }
+
+        override suspend fun send(kind: CafeteriaReportKind, target: CafeteriaMenuReportTarget, withdraw: Boolean): Result<CafeteriaMenuReportSnapshot> {
+            sent += Triple(kind, target, withdraw)
+            sendGate?.await()
+            return reply
         }
     }
 }

@@ -1230,4 +1230,26 @@
     <string name="shuttle_halt_title">오늘은 셔틀이 운행하지 않아요</string>
     <string name="shuttle_halt_body">근처 버스나 전철을 이용해 주세요</string>
     <string name="auto_refresh_fab">새로고침</string>
+    <string name="cafeteria_report_fab">메뉴 제보</string>
+    <string name="cafeteria_report_unavailable_loading">메뉴를 불러온 뒤에 제보할 수 있어요</string>
+    <string name="cafeteria_report_unavailable_not_today">오늘 메뉴만 제보할 수 있어요</string>
+    <string name="cafeteria_report_unavailable_closed">지금 운영 중인 식사가 없어요</string>
+    <string name="cafeteria_report_sheet_title">어떤 메뉴를 제보할까요?</string>
+    <string name="cafeteria_report_action_soldout">품절이에요</string>
+    <string name="cafeteria_report_action_changed">메뉴가 달라요</string>
+    <string name="cafeteria_report_action_withdraw_soldout">품절 제보 취소</string>
+    <string name="cafeteria_report_action_withdraw_changed">메뉴 변경 제보 취소</string>
+    <string name="cafeteria_report_soldout_confirmed">품절 (확인됨)</string>
+    <string name="cafeteria_report_soldout_count">품절 · %1$d명 제보</string>
+    <string name="cafeteria_report_soldout_pending">품절 제보함 · 확인 대기 중</string>
+    <string name="cafeteria_report_changed_confirmed">메뉴 변경 (확인됨)</string>
+    <string name="cafeteria_report_changed_count">메뉴 변경 · %1$d명 제보</string>
+    <string name="cafeteria_report_changed_pending">메뉴 변경 제보함 · 확인 대기 중</string>
+    <string name="cafeteria_report_expanded">펼쳐짐</string>
+    <string name="cafeteria_report_collapsed">접힘</string>
+    <string name="cafeteria_report_toast_sent">제보했어요</string>
+    <string name="cafeteria_report_toast_withdrawn">제보를 취소했어요</string>
+    <string name="cafeteria_report_toast_menu_changed">메뉴가 바뀌어 최신 메뉴를 불러왔어요</string>
+    <string name="cafeteria_report_toast_rate_limited">제보가 너무 많아요. 잠시 후 다시 시도해 주세요</string>
+    <string name="cafeteria_report_toast_failed">제보하지 못했어요. 잠시 후 다시 시도해 주세요</string>
 </resources>

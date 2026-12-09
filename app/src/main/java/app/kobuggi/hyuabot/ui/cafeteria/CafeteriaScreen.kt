@@ -48,7 +48,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.service.cafeteria.CafeteriaMenuReportTarget
 import app.kobuggi.hyuabot.service.time.MealPeriod
+import app.kobuggi.hyuabot.ui.common.compose.AutoRefreshFabClearance
 import app.kobuggi.hyuabot.ui.common.compose.ReportBarCollapsed
 import app.kobuggi.hyuabot.ui.navigation.TabReselect
 import app.kobuggi.hyuabot.ui.navigation.TopLevelTab
@@ -68,6 +70,9 @@ data class CafeteriaActions(
     val onInfo: (Int) -> Unit = {},
     val onRetry: () -> Unit = {},
     val onAnchor: (CafeteriaAnchor, Rect) -> Unit = { _, _ -> },
+    /** 제보 시트를 연다. 카드 행을 길게 눌렀으면 그 행을 펼쳐 둔다. */
+    val onOpenReport: (CafeteriaMenuReportTarget?) -> Unit = {},
+    val onSendReport: CafeteriaReportSend = { _, _, _ -> },
 )
 
 /** 리스트 항목 종류. 같은 종류끼리만 재사용되게 [LazyColumn]에 알린다. */
@@ -88,8 +93,11 @@ fun CafeteriaScreen(state: CafeteriaUiState, actions: CafeteriaActions, modifier
     val priceTemplate = stringResource(R.string.cafeteria_price_format)
     val priceFormat = remember(priceTemplate) { { amount: String -> priceTemplate.format(amount) } }
     val counts = remember(sources) { CafeteriaDisplayLogic.counts(sources) }
-    val cards = remember(sources, state.meal, state.isToday, state.nowMinutes, korean, priceFormat) {
-        CafeteriaDisplayLogic.cards(sources, state.meal, state.isToday, state.nowMinutes, korean, priceFormat)
+    val cards = remember(sources, state.meal, state.isToday, state.nowMinutes, korean, priceFormat, state.reports) {
+        CafeteriaDisplayLogic.cards(sources, state.meal, state.isToday, state.nowMinutes, korean, priceFormat, state.reports, acceptsReports = state.isToday)
+    }
+    val reportAvailability = remember(sources, state.isToday, state.load, state.nowMinutes, korean, state.reports) {
+        CafeteriaReportLogic.availability(sources, state.isToday, state.load is CafeteriaLoad.Ready, state.nowMinutes, korean, state.reports)
     }
     val emptyState = remember(counts, state.meal) { CafeteriaDisplayLogic.emptyState(state.meal, counts) }
     val shareText = remember(sources, state.meal, state.date, mealTitle, priceFormat) {
@@ -115,6 +123,7 @@ fun CafeteriaScreen(state: CafeteriaUiState, actions: CafeteriaActions, modifier
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = scheme.surface,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        floatingActionButton = { CafeteriaReportFab(reportAvailability, onOpen = { actions.onOpenReport(null) }) },
         topBar = {
             LargeTopAppBar(
                 title = {
@@ -145,7 +154,8 @@ fun CafeteriaScreen(state: CafeteriaUiState, actions: CafeteriaActions, modifier
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(bottom = 16.dp),
+            // FAB가 마지막 카드를 가리지 않게 한다.
+            contentPadding = PaddingValues(bottom = AutoRefreshFabClearance),
         ) {
             item(key = "board", contentType = CafeteriaItem.Board) {
                 CafeteriaDateBoard(
@@ -187,7 +197,14 @@ fun CafeteriaScreen(state: CafeteriaUiState, actions: CafeteriaActions, modifier
                     }
                 } else {
                     itemsIndexed(cards, key = { _, card -> card.seq }, contentType = { _, _ -> CafeteriaItem.Card }) { index, card ->
-                        CafeteriaMenuCard(card, mealTitle, topGap = if (index == 0) 8.dp else 16.dp, onInfo = actions.onInfo)
+                        CafeteriaMenuCard(
+                            card,
+                            mealTitle,
+                            topGap = if (index == 0) 8.dp else 16.dp,
+                            onInfo = actions.onInfo,
+                            onReportRow = actions.onOpenReport,
+                            onSend = actions.onSendReport,
+                        )
                     }
                 }
             }
