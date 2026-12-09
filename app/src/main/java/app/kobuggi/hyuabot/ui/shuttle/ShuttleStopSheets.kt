@@ -62,6 +62,7 @@ import app.kobuggi.hyuabot.ui.bus.clock
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
 import app.kobuggi.hyuabot.ui.common.compose.rememberSkeletonPulse
+import app.kobuggi.hyuabot.ui.common.compose.sheetTitle
 import app.kobuggi.hyuabot.ui.common.compose.skeletonPulse
 import app.kobuggi.hyuabot.service.time.CampusTime
 import app.kobuggi.hyuabot.ui.map.MapViewLifecycle
@@ -106,7 +107,7 @@ internal fun ShuttleStopSheet(
         )
         Text(
             name,
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.sheetTitle,
             modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 16.dp).semantics { heading() },
         )
         ShuttleSectionHeader(stringResource(R.string.shuttle_c_stop_section), top = 6.dp)
@@ -219,7 +220,7 @@ internal fun ShuttleAltStopSheet(
         ) {
             Text(
                 row.busStopName,
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.sheetTitle,
                 maxLines = if (isLargeFont()) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.semantics { heading() },

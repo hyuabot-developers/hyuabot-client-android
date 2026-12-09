@@ -57,6 +57,7 @@ import app.kobuggi.hyuabot.ui.common.compose.bodyMediumLarge
 import app.kobuggi.hyuabot.service.time.MealPeriod
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
 import app.kobuggi.hyuabot.ui.common.compose.SectionHeading
+import app.kobuggi.hyuabot.ui.common.compose.sheetTitle
 import app.kobuggi.hyuabot.ui.map.MapMarkerBitmaps
 import app.kobuggi.hyuabot.ui.map.MapViewLifecycle
 import com.naver.maps.geometry.LatLng
@@ -109,7 +110,7 @@ fun CafeteriaInfoSheet(source: CafeteriaSource, nowMinutes: Int, onOpenMap: () -
             ) {
                 Text(
                     name,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.sheetTitle,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).semantics { heading() },

@@ -63,6 +63,7 @@ import app.kobuggi.hyuabot.ui.common.compose.MessageBlock
 import app.kobuggi.hyuabot.ui.common.compose.hyuabotSegmentTrack
 import app.kobuggi.hyuabot.ui.common.compose.hyuabotSegmentedButtonColors
 import app.kobuggi.hyuabot.ui.common.compose.rememberSkeletonPulse
+import app.kobuggi.hyuabot.ui.common.compose.sheetTitle
 import app.kobuggi.hyuabot.ui.common.compose.skeletonPulse
 
 // ───────────────────────── 노선 배지 ─────────────────────────
@@ -286,7 +287,7 @@ internal fun BusSheet(
             ) {
                 Text(
                     title,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.sheetTitle,
                     maxLines = 1,
                     modifier = Modifier.weight(1f).semantics { heading() },
                 )

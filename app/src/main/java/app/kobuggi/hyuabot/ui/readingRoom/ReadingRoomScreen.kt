@@ -100,6 +100,7 @@ import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.ui.common.compose.bodyMediumLarge
 import app.kobuggi.hyuabot.ui.common.compose.MessageBlock
 import app.kobuggi.hyuabot.ui.common.compose.rememberSkeletonPulse
+import app.kobuggi.hyuabot.ui.common.compose.sheetTitle
 import app.kobuggi.hyuabot.ui.common.compose.skeletonPulse
 import app.kobuggi.hyuabot.ui.common.compose.ReportBarCollapsed
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
@@ -828,7 +829,7 @@ private fun PermissionSheet(sheet: ReadingRoomSheet, state: ReadingRoomUiState, 
         Row(modifier = Modifier.fillMaxWidth().height(56.dp).padding(start = 20.dp, end = 12.dp)) {
             Text(
                 content.title,
-                style = MaterialTheme.typography.titleLarge.fullLine(),
+                style = MaterialTheme.typography.sheetTitle.fullLine(),
                 modifier = Modifier.weight(1f).padding(top = 18.dp).semantics { heading() },
             )
             IconButton(onClick = actions.onSheetDismiss, modifier = Modifier.align(Alignment.CenterVertically)) {

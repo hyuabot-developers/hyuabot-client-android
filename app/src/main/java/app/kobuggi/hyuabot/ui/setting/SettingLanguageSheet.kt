@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
+import app.kobuggi.hyuabot.ui.common.compose.sheetTitle
 
 /** Android 12 이하에서만 쓰는 앱 안 언어 시트. 13+는 시스템 앱 언어 화면으로 보낸다. */
 enum class AppLanguage(val code: String, val tag: String, val native: String, val localized: Int, val analyticsName: String) {
@@ -51,7 +52,7 @@ fun LanguageSheet(currentCode: String, onSelect: (AppLanguage) -> Unit, onDismis
         Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 34.dp)) {
             Text(
                 stringResource(R.string.language_settings),
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.sheetTitle,
                 modifier = Modifier.semantics { heading() },
             )
             Text(
