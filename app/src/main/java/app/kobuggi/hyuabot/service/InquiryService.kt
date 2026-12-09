@@ -1,13 +1,11 @@
 package app.kobuggi.hyuabot.service
 
 import android.content.Context
-import androidx.core.content.edit
 import app.kobuggi.hyuabot.BuildConfig
 import dagger.hilt.android.qualifiers.ApplicationContext
 import com.google.android.gms.tasks.Task
 import com.google.firebase.Firebase
 import com.google.firebase.messaging.messaging
-import java.util.UUID
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -60,11 +58,7 @@ class InquiryService @Inject constructor(
         .build()
     @Volatile
     private var lastRegisteredPushToken: String? = null
-    private val installationId = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE).let { preferences ->
-        preferences.getString(SESSION_ID_KEY, null) ?: UUID.randomUUID().toString().lowercase().also {
-            preferences.edit { putString(SESSION_ID_KEY, it) }
-        }
-    }
+    private val installationId = anonymousInstallationId(context)
 
     private fun Request.Builder.withCommonHeaders(): Request.Builder = this
         .header("X-Installation-Id", installationId)
@@ -258,8 +252,6 @@ class InquiryService @Inject constructor(
         if (isNull(key) || !has(key)) null else optString(key)
 
     private companion object {
-        const val PREFERENCES_NAME = "shuttle_presence"
-        const val SESSION_ID_KEY = "anonymous_installation_id"
         val JSON_MEDIA_TYPE = "application/json".toMediaType()
     }
 }
