@@ -1,0 +1,6 @@
+mutation WithdrawCafeteriaMenuReportMutation($input: CafeteriaMenuReportInput!) {
+    withdrawCafeteriaMenuReport(input: $input) {
+        report { ...CafeteriaMenuReportFields }
+        error
+    }
+}

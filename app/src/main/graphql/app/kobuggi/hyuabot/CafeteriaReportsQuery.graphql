@@ -1,0 +1,17 @@
+query CafeteriaReportsQuery($campusID: Int!, $installationID: String) {
+    cafeteriaReports(input: { campus: $campusID, installationId: $installationID }) {
+        date
+        reports {
+            ...CafeteriaMenuReportFields
+        }
+    }
+}
+
+fragment CafeteriaMenuReportFields on CafeteriaMenuReport {
+    cafeteriaId
+    type
+    food
+    soldOut { visible confirmed count }
+    changed { visible confirmed count }
+    mine
+}

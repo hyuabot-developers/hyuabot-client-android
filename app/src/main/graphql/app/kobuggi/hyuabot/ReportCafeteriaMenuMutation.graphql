@@ -1,0 +1,6 @@
+mutation ReportCafeteriaMenuMutation($input: CafeteriaMenuReportInput!) {
+    reportCafeteriaMenu(input: $input) {
+        report { ...CafeteriaMenuReportFields }
+        error
+    }
+}
