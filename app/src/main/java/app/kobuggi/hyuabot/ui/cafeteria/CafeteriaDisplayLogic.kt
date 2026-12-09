@@ -1,6 +1,8 @@
 package app.kobuggi.hyuabot.ui.cafeteria
 
 import app.kobuggi.hyuabot.CafeteriaPageQuery
+import app.kobuggi.hyuabot.service.cafeteria.CafeteriaMenuReportSnapshot
+import app.kobuggi.hyuabot.service.cafeteria.CafeteriaMenuReportTarget
 import app.kobuggi.hyuabot.service.time.MealPeriod
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -35,7 +37,17 @@ fun CafeteriaPageQuery.Cafeterium.toSource() = CafeteriaSource(
 
 enum class CafeteriaCardStatus { BeforeOpen, Open, ClosingSoon, Closed }
 
-data class CafeteriaMenuRow(val tag: String?, val main: String, val sides: String?, val price: String?) {
+data class CafeteriaMenuRow(
+    val tag: String?,
+    val main: String,
+    val sides: String?,
+    val price: String?,
+    /** 제보에 쓰는 행의 원래 값. 번역하거나 다듬은 글자로 만들지 않는다. */
+    val target: CafeteriaMenuReportTarget? = null,
+    val report: CafeteriaMenuReportSnapshot? = null,
+    /** 오늘 메뉴이고 그 식사가 운영 중이라 제보할 수 있다. */
+    val canReport: Boolean = false,
+) {
     /** 한 줄로 읽어 주는 TalkBack 문장: '{tag}, {대표}, {반찬…}, {가격}'. */
     fun spoken(): String = listOfNotNull(tag, main, sides?.replace(SIDE_SEPARATOR, ", "), price).joinToString(", ")
 }
@@ -134,15 +146,32 @@ object CafeteriaDisplayLogic {
 
     fun counts(all: List<CafeteriaSource>): Map<MealPeriod, Int> = MealPeriod.entries.associateWith { sources(all, it).size }
 
-    /** [showsStatus]는 고른 날이 오늘일 때만 true — 오늘이 아니면 상태 배지를 그리지 않는다. */
-    fun cards(all: List<CafeteriaSource>, meal: MealPeriod, showsStatus: Boolean, nowMinutes: Int, korean: Boolean, priceFormat: (String) -> String = DEFAULT_PRICE_FORMAT): List<CafeteriaCard> =
+    /**
+     * [showsStatus]는 고른 날이 오늘일 때만 true — 오늘이 아니면 상태 배지를 그리지 않는다.
+     * [reports]는 고른 날이 제보 날짜와 같을 때만 넘기고, [acceptsReports]는 고른 날이 오늘이라 운영 중인 식사가 제보를 받을 때 true.
+     */
+    fun cards(
+        all: List<CafeteriaSource>,
+        meal: MealPeriod,
+        showsStatus: Boolean,
+        nowMinutes: Int,
+        korean: Boolean,
+        priceFormat: (String) -> String = DEFAULT_PRICE_FORMAT,
+        reports: Map<CafeteriaMenuReportTarget, CafeteriaMenuReportSnapshot> = emptyMap(),
+        acceptsReports: Boolean = false,
+    ): List<CafeteriaCard> =
         sources(all, meal).map { source ->
             val time = source.runningTime(meal)
+            val status = if (showsStatus) cardStatus(time, nowMinutes) else null
+            val canReport = acceptsReports && (status == CafeteriaCardStatus.Open || status == CafeteriaCardStatus.ClosingSoon)
             CafeteriaCard(
                 seq = source.seq,
                 timeText = timeRangeText(time),
-                status = if (showsStatus) cardStatus(time, nowMinutes) else null,
-                rows = source.menus.filter { it.type.contains(meal.typeString) }.map { menuRow(it.food, it.price, korean, priceFormat) },
+                status = status,
+                rows = source.menus.filter { it.type.contains(meal.typeString) }.map { menu ->
+                    val target = CafeteriaMenuReportTarget(source.seq, menu.type, menu.food)
+                    menuRow(menu.food, menu.price, korean, priceFormat).copy(target = target, report = reports[target], canReport = canReport)
+                },
             )
         }
 

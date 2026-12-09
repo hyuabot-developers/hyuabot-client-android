@@ -1220,4 +1220,26 @@
     <string name="shuttle_halt_title">No shuttle service today</string>
     <string name="shuttle_halt_body">Please use a nearby bus or subway</string>
     <string name="auto_refresh_fab">Refresh</string>
+    <string name="cafeteria_report_fab">Report a menu</string>
+    <string name="cafeteria_report_unavailable_loading">You can report once the menu has loaded</string>
+    <string name="cafeteria_report_unavailable_not_today">Only today\'s menu can be reported</string>
+    <string name="cafeteria_report_unavailable_closed">No meal is being served right now</string>
+    <string name="cafeteria_report_sheet_title">Which menu do you want to report?</string>
+    <string name="cafeteria_report_action_soldout">It\'s sold out</string>
+    <string name="cafeteria_report_action_changed">The menu is different</string>
+    <string name="cafeteria_report_action_withdraw_soldout">Cancel sold-out report</string>
+    <string name="cafeteria_report_action_withdraw_changed">Cancel menu change report</string>
+    <string name="cafeteria_report_soldout_confirmed">Sold out (confirmed)</string>
+    <string name="cafeteria_report_soldout_count">Sold out · %1$d reports</string>
+    <string name="cafeteria_report_soldout_pending">You reported sold out · Awaiting others</string>
+    <string name="cafeteria_report_changed_confirmed">Menu changed (confirmed)</string>
+    <string name="cafeteria_report_changed_count">Menu changed · %1$d reports</string>
+    <string name="cafeteria_report_changed_pending">You reported a menu change · Awaiting others</string>
+    <string name="cafeteria_report_expanded">Expanded</string>
+    <string name="cafeteria_report_collapsed">Collapsed</string>
+    <string name="cafeteria_report_toast_sent">Report sent</string>
+    <string name="cafeteria_report_toast_withdrawn">Report canceled</string>
+    <string name="cafeteria_report_toast_menu_changed">The menu changed, so it was reloaded</string>
+    <string name="cafeteria_report_toast_rate_limited">Too many reports. Please try again later</string>
+    <string name="cafeteria_report_toast_failed">Couldn\'t send the report. Please try again later</string>
 </resources>

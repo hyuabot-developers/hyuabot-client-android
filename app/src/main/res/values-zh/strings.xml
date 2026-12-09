@@ -1195,4 +1195,26 @@
     <string name="shuttle_halt_title">今天班车停运</string>
     <string name="shuttle_halt_body">请乘坐附近的公交或地铁</string>
     <string name="auto_refresh_fab">刷新</string>
+    <string name="cafeteria_report_fab">反馈菜单</string>
+    <string name="cafeteria_report_unavailable_loading">菜单加载后即可反馈</string>
+    <string name="cafeteria_report_unavailable_not_today">只能反馈今天的菜单</string>
+    <string name="cafeteria_report_unavailable_closed">现在没有正在供应的餐</string>
+    <string name="cafeteria_report_sheet_title">要反馈哪个菜单？</string>
+    <string name="cafeteria_report_action_soldout">已售罄</string>
+    <string name="cafeteria_report_action_changed">菜单不一样</string>
+    <string name="cafeteria_report_action_withdraw_soldout">取消售罄反馈</string>
+    <string name="cafeteria_report_action_withdraw_changed">取消菜单更改反馈</string>
+    <string name="cafeteria_report_soldout_confirmed">已售罄（已确认）</string>
+    <string name="cafeteria_report_soldout_count">已售罄 · %1$d人反馈</string>
+    <string name="cafeteria_report_soldout_pending">已反馈售罄 · 等待确认</string>
+    <string name="cafeteria_report_changed_confirmed">菜单已更改（已确认）</string>
+    <string name="cafeteria_report_changed_count">菜单更改 · %1$d人反馈</string>
+    <string name="cafeteria_report_changed_pending">已反馈菜单更改 · 等待确认</string>
+    <string name="cafeteria_report_expanded">已展开</string>
+    <string name="cafeteria_report_collapsed">已收起</string>
+    <string name="cafeteria_report_toast_sent">已反馈</string>
+    <string name="cafeteria_report_toast_withdrawn">已取消反馈</string>
+    <string name="cafeteria_report_toast_menu_changed">菜单已更改，已重新加载</string>
+    <string name="cafeteria_report_toast_rate_limited">反馈过多，请稍后再试</string>
+    <string name="cafeteria_report_toast_failed">反馈失败，请稍后再试</string>
 </resources>
