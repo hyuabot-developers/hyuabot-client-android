@@ -142,6 +142,33 @@ internal object ShuttleIcons {
     /** 끝난 방면의 달. */
     val Moon = lineIcon("ShuttleMoon", 2.2f, "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z")
 
+    /** 상단바 날씨(lucide sun · cloud-sun · cloud-moon · cloud · cloud-rain · cloud-hail · cloud-snow). 맑은 밤은 [Moon]. */
+    val Sun = lineIcon(
+        "ShuttleSun", 2.2f,
+        "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z", "M12 2v2", "M12 20v2", "m4.93 4.93 1.41 1.41", "m17.66 17.66 1.41 1.41",
+        "M2 12h2", "M20 12h2", "m6.34 17.66-1.41 1.41", "m19.07 4.93-1.41 1.41",
+    )
+    val CloudSun = lineIcon(
+        "ShuttleCloudSun", 2.2f,
+        "M12 2v2", "m4.93 4.93 1.41 1.41", "M20 12h2", "m19.07 4.93-1.41 1.41", "M15.947 12.65a4 4 0 0 0-5.925-4.128",
+        "M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z",
+    )
+    val CloudMoon = lineIcon(
+        "ShuttleCloudMoon", 2.2f,
+        "M13 16a3 3 0 0 1 0 6H7a5 5 0 1 1 4.9-6z",
+        "M18.376 14.512a6 6 0 0 0 3.461-4.127c.148-.625-.659-.97-1.248-.714a4 4 0 0 1-5.259-5.26c.255-.589-.09-1.395-.716-1.248a6 6 0 0 0-4.594 5.36",
+    )
+    val Cloud = lineIcon("ShuttleCloud", 2.2f, "M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z")
+    val CloudRain = lineIcon("ShuttleCloudRain", 2.2f, "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242", "M16 14v6", "M8 14v6", "M12 16v6")
+    val CloudSleet = lineIcon(
+        "ShuttleCloudSleet", 2.2f,
+        "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242", "M16 14v2", "M8 14v2", "M16 20h.01", "M8 20h.01", "M12 16v2", "M12 22h.01",
+    )
+    val CloudSnow = lineIcon(
+        "ShuttleCloudSnow", 2.2f,
+        "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242", "M8 15h.01", "M8 19h.01", "M12 17h.01", "M12 21h.01", "M16 15h.01", "M16 19h.01",
+    )
+
     /** 막차 플래그의 느낌표 원. */
     val ErrorOutline = lineIcon(
         "ShuttleErrorOutline", 2.4f,

@@ -270,6 +270,8 @@ internal sealed interface ShuttleUiState {
         val isStale: Boolean = false,
         /** 즐겨찾기 탭을 보고 있으면 즐겨찾기 카드(정류장 칩 순서). null이면 [model]의 정류장 화면. */
         val favorites: List<ShuttleFavoriteCard>? = null,
+        /** 상단바 날씨. 만료됐거나 받지 못했으면 null. */
+        val weather: ShuttleWeather? = null,
     ) : ShuttleUiState
 }
 

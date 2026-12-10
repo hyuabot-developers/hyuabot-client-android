@@ -1034,6 +1034,21 @@
 
     <!-- shuttle Compose screens -->
     <string name="shuttle_c_settings_a11y">Shuttle settings</string>
+    <string name="shuttle_weather_temperature">%1$d°</string>
+    <string name="shuttle_weather_a11y_title">Weather</string>
+    <string name="shuttle_weather_a11y_temperature">Currently %1$d degrees</string>
+    <string name="shuttle_weather_condition_clear">Clear</string>
+    <string name="shuttle_weather_condition_mostly_cloudy">Mostly cloudy</string>
+    <string name="shuttle_weather_condition_cloudy">Cloudy</string>
+    <string name="shuttle_weather_condition_rain">Rain</string>
+    <string name="shuttle_weather_condition_sleet">Sleet</string>
+    <string name="shuttle_weather_condition_snow">Snow</string>
+    <string name="shuttle_weather_forecast_rain">Rain likely</string>
+    <string name="shuttle_weather_forecast_sleet">Sleet likely</string>
+    <string name="shuttle_weather_forecast_snow">Snow likely</string>
+    <string name="shuttle_weather_from_rain">Rain from %1$d:00</string>
+    <string name="shuttle_weather_from_sleet">Sleet from %1$d:00</string>
+    <string name="shuttle_weather_from_snow">Snow from %1$d:00</string>
     <string name="shuttle_c_settings_title">Shuttle settings</string>
     <string name="shuttle_c_stop_title">Stop info</string>
     <string name="shuttle_c_via_title">Timetable by trip</string>

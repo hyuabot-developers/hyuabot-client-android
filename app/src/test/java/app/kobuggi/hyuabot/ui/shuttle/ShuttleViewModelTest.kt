@@ -96,6 +96,32 @@ class ShuttleViewModelTest {
     }
 
     @Test
+    fun homeWeatherFieldsReachReadyState() = runTest {
+        val repository = FakeShuttleRepository()
+        val weather = ShuttleRealtimePageQuery.HomeWeather(
+            __typename = "HomeWeather",
+            expiresAt = ZonedDateTime.now().plusHours(1),
+            currentTemperature = 3.6,
+            currentPrecipitationType = "SNOW",
+            primaryCondition = "RAIN",
+            precipitationStartAt = null,
+            precipitationType = "RAIN",
+        )
+        repository.responses.add(CompletableDeferred(Result.success(realtimeData("a", homeWeather = weather))))
+        val viewModel = createViewModel(this, repository)
+        backgroundScope.launch { viewModel.state.collect {} }
+        runCurrent()
+
+        viewModel.fetch()
+        runCurrent()
+
+        val ready = viewModel.state.value as ShuttleUiState.Ready
+        assertEquals(ShuttleWeather.Condition.Snow, ready.weather?.condition)
+        assertEquals(ShuttleWeather.Precipitation.Now, ready.weather?.precipitation)
+        assertEquals(4, ready.weather?.temperature)
+    }
+
+    @Test
     fun failureWithoutPriorDataIsFailed() = runTest {
         val repository = FakeShuttleRepository()
         repository.responses.add(CompletableDeferred(Result.failure(IOException())))
@@ -320,7 +346,11 @@ class ShuttleViewModelTest {
     }
 
     /** 기숙사 정류장 하나만 담은 응답. [noticeTitle]로 어느 응답이 반영됐는지 구분한다. */
-    private fun realtimeData(noticeTitle: String, holidayType: String? = null): ShuttleRealtimePageQuery.Data =
+    private fun realtimeData(
+        noticeTitle: String,
+        holidayType: String? = null,
+        homeWeather: ShuttleRealtimePageQuery.HomeWeather? = null,
+    ): ShuttleRealtimePageQuery.Data =
         ShuttleRealtimePageQuery.Data(
             notices = listOf(
                 ShuttleRealtimePageQuery.Notice(
@@ -333,6 +363,7 @@ class ShuttleViewModelTest {
                     ),
                 ),
             ),
+            homeWeather = homeWeather,
             shuttle = ShuttleRealtimePageQuery.Shuttle(
                 __typename = "Shuttle",
                 holiday = holidayType?.let { ShuttleRealtimePageQuery.Holiday(__typename = "ShuttleHoliday", type = it) },
