@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -129,7 +130,8 @@ fun BusScreen(
                         Icon(
                             BusIcons.SlidersHorizontal,
                             contentDescription = stringResource(R.string.bus_settings_a11y),
-                            modifier = Modifier.padding(0.dp),
+                            // 상단바 아이콘은 탭마다 18dp로 맞춘다(셔틀 날씨 · 설정).
+                            modifier = Modifier.size(18.dp),
                         )
                     }
                 },

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -211,7 +212,12 @@ internal fun ShuttleScreen(
                     // 날씨는 공지 줄 대신 상단바 빈 자리에 둬 목록 높이를 차지하지 않는다.
                     ShuttleWeatherToken(weather)
                     IconButton(onClick = actions.onSettings) {
-                        Icon(BusIcons.SlidersHorizontal, contentDescription = stringResource(R.string.shuttle_c_settings_a11y))
+                        // 옆 날씨 아이콘(18dp)과 크기를 맞춘다. 누르는 영역은 IconButton이 48dp로 유지한다.
+                        Icon(
+                            BusIcons.SlidersHorizontal,
+                            contentDescription = stringResource(R.string.shuttle_c_settings_a11y),
+                            modifier = Modifier.size(18.dp),
+                        )
                     }
                 },
                 expandedHeight = 100.dp,
