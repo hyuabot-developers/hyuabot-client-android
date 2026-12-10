@@ -67,6 +67,8 @@ private data class ShuttleFeed(
     /** 서버가 운행일을 운휴(`holiday.type == "halt"`)로 알려 줬는가. */
     val halted: Boolean,
     val notices: List<ShuttleNotice>,
+    /** 응답 원본 그대로. 만료 · 밤낮은 화면 상태를 만들 때(매 틱) 판단한다. */
+    val weather: ShuttleRealtimePageQuery.HomeWeather?,
     val locations: Map<String, ShuttleLatLng>,
     val transfer: ShuttleTransferPayload,
 )
@@ -460,6 +462,17 @@ internal class ShuttleViewModel @Inject constructor(
             transfer = if (settings.orderMode) null else ApolloTransferSource(feed.transfer, settings),
             isStale = stale,
             favorites = favoriteCards,
+            weather = feed.weather?.let {
+                ShuttleWeatherLogic.make(
+                    expiresAt = it.expiresAt,
+                    currentTemperature = it.currentTemperature,
+                    currentPrecipitationType = it.currentPrecipitationType,
+                    primaryCondition = it.primaryCondition,
+                    precipitationStartAt = it.precipitationStartAt,
+                    precipitationType = it.precipitationType,
+                    now = now.atZone(CampusTime.ZONE),
+                )
+            },
         )
     }
 
@@ -494,6 +507,7 @@ internal class ShuttleViewModel @Inject constructor(
             halted = data.shuttle.holiday?.type == ShuttleDisplayLogic.HOLIDAY_HALT,
             // 공지는 폴링마다 오지만 같은 내용이면 같은 값(data class)이라 화면이 다시 그려지지 않는다.
             notices = data.notices.flatMap { it.notices }.map { ShuttleNotice(it.title, it.url) },
+            weather = data.homeWeather,
             locations = stops.values.associate { it.stop.id to ShuttleLatLng(it.latitude, it.longitude) },
             transfer = ShuttleTransferPayload(data, entries),
         )

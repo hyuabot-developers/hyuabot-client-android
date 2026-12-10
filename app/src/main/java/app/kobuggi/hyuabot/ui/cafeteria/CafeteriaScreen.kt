@@ -248,6 +248,6 @@ private fun ShareButton(shareText: String?, description: String, onShare: (Strin
         enabled = shareText != null,
         modifier = Modifier.size(CafeteriaTouch).semantics { contentDescription = description },
     ) {
-        Icon(CafeteriaIcons.Share, contentDescription = null, modifier = Modifier.size(24.dp))
+        Icon(CafeteriaIcons.Share, contentDescription = null, modifier = Modifier.size(18.dp))
     }
 }

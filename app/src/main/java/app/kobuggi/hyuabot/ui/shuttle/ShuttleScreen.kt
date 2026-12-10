@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -126,6 +127,8 @@ internal fun ShuttleScreen(
             }
         }
     }
+    // 상단바 람다가 Ready 전체를 읽으면 분이 바뀔 때마다 상단바가 다시 그려진다. 날씨만 꺼내 둔다.
+    val weather = ready?.weather
     val notices = remember(ready?.notices) { ready?.notices.orEmpty().map { BusNotice(it.title, it.url) } }
     val noticeRotation = rememberNoticeRotation(notices.size)
     // 정류장 · 즐겨찾기 탭 · 정렬을 바꾸면 펼침과 노선도를 닫는다.
@@ -206,8 +209,15 @@ internal fun ShuttleScreen(
                     )
                 },
                 actions = {
+                    // 날씨는 공지 줄 대신 상단바 빈 자리에 둬 목록 높이를 차지하지 않는다.
+                    ShuttleWeatherToken(weather)
                     IconButton(onClick = actions.onSettings) {
-                        Icon(BusIcons.SlidersHorizontal, contentDescription = stringResource(R.string.shuttle_c_settings_a11y))
+                        // 옆 날씨 아이콘(18dp)과 크기를 맞춘다. 누르는 영역은 IconButton이 48dp로 유지한다.
+                        Icon(
+                            BusIcons.SlidersHorizontal,
+                            contentDescription = stringResource(R.string.shuttle_c_settings_a11y),
+                            modifier = Modifier.size(18.dp),
+                        )
                     }
                 },
                 expandedHeight = 100.dp,

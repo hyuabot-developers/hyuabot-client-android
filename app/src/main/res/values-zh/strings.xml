@@ -989,6 +989,21 @@
 
     <!-- shuttle Compose screens -->
     <string name="shuttle_c_settings_a11y">班车设置</string>
+    <string name="shuttle_weather_temperature">%1$d°</string>
+    <string name="shuttle_weather_a11y_title">天气</string>
+    <string name="shuttle_weather_a11y_temperature">当前气温%1$d度</string>
+    <string name="shuttle_weather_condition_clear">晴</string>
+    <string name="shuttle_weather_condition_mostly_cloudy">多云</string>
+    <string name="shuttle_weather_condition_cloudy">阴</string>
+    <string name="shuttle_weather_condition_rain">雨</string>
+    <string name="shuttle_weather_condition_sleet">雨夹雪</string>
+    <string name="shuttle_weather_condition_snow">雪</string>
+    <string name="shuttle_weather_forecast_rain">有雨</string>
+    <string name="shuttle_weather_forecast_sleet">有雨夹雪</string>
+    <string name="shuttle_weather_forecast_snow">有雪</string>
+    <string name="shuttle_weather_from_rain">%1$d点起有雨</string>
+    <string name="shuttle_weather_from_sleet">%1$d点起有雨夹雪</string>
+    <string name="shuttle_weather_from_snow">%1$d点起有雪</string>
     <string name="shuttle_c_settings_title">班车设置</string>
     <string name="shuttle_c_stop_title">站点信息</string>
     <string name="shuttle_c_via_title">各班次时刻表</string>

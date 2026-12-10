@@ -181,7 +181,7 @@ private fun ResetAction(collapsed: Boolean, onReset: () -> Unit) {
     val label = stringResource(R.string.commuter_route_reset_nearest)
     if (collapsed) {
         IconButton(onClick = onReset, modifier = Modifier.padding(end = 2.dp).testTag("commuter.reset_nearest")) {
-            Icon(CommuterIcons.NearMe, contentDescription = label, modifier = Modifier.size(20.dp))
+            Icon(CommuterIcons.NearMe, contentDescription = label, modifier = Modifier.size(18.dp))
         }
     } else {
         TextButton(

@@ -1044,6 +1044,21 @@
 
     <!-- shuttle Compose screens -->
     <string name="shuttle_c_settings_a11y">셔틀 설정</string>
+    <string name="shuttle_weather_temperature">%1$d°</string>
+    <string name="shuttle_weather_a11y_title">날씨</string>
+    <string name="shuttle_weather_a11y_temperature">현재 기온 %1$d도</string>
+    <string name="shuttle_weather_condition_clear">맑음</string>
+    <string name="shuttle_weather_condition_mostly_cloudy">구름 많음</string>
+    <string name="shuttle_weather_condition_cloudy">흐림</string>
+    <string name="shuttle_weather_condition_rain">비</string>
+    <string name="shuttle_weather_condition_sleet">진눈깨비</string>
+    <string name="shuttle_weather_condition_snow">눈</string>
+    <string name="shuttle_weather_forecast_rain">비 예보</string>
+    <string name="shuttle_weather_forecast_sleet">진눈깨비 예보</string>
+    <string name="shuttle_weather_forecast_snow">눈 예보</string>
+    <string name="shuttle_weather_from_rain">%1$d시부터 비</string>
+    <string name="shuttle_weather_from_sleet">%1$d시부터 진눈깨비</string>
+    <string name="shuttle_weather_from_snow">%1$d시부터 눈</string>
     <string name="shuttle_c_settings_title">셔틀 설정</string>
     <string name="shuttle_c_stop_title">정류장 정보</string>
     <string name="shuttle_c_via_title">셔틀버스 차량별 시간표</string>

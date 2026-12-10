@@ -109,6 +109,19 @@ class ShuttleScreenRecompositionTest {
     }
 
     @Test
+    fun minuteRolloverKeepsWeatherTokenStill() {
+        // toReady는 틱마다 날씨를 새로 만든다. 값이 같으면 상단바 날씨는 다시 그리지 않는다.
+        fun weather() = ShuttleWeather(ShuttleWeather.Condition.Rain, ShuttleWeather.Precipitation.StartsAt(15), 4, false)
+        val emit = render(ShuttleFixture.weekdayReady(ShuttleStop.DormitoryOut, base).copy(weather = weather()))
+
+        emit(ShuttleFixture.weekdayReady(ShuttleStop.DormitoryOut, base.plusMinutes(1)).copy(weather = weather()))
+
+        println(counter.report("shuttle: minute rollover, weather unchanged"))
+        assertTrue(counter.of("ShuttleDepartureRow") > 0)
+        assertEquals(0, counter.of("ShuttleWeatherToken"))
+    }
+
+    @Test
     fun minuteRolloverWithSavedFavoritesKeepsChipsStill() {
         val emit = render(ShuttleFixture.weekdayReady(ShuttleStop.DormitoryOut, base), favorites = Favorites)
 

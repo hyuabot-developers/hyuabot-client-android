@@ -989,6 +989,21 @@
 
     <!-- shuttle Compose screens -->
     <string name="shuttle_c_settings_a11y">シャトル設定</string>
+    <string name="shuttle_weather_temperature">%1$d°</string>
+    <string name="shuttle_weather_a11y_title">天気</string>
+    <string name="shuttle_weather_a11y_temperature">現在の気温%1$d度</string>
+    <string name="shuttle_weather_condition_clear">晴れ</string>
+    <string name="shuttle_weather_condition_mostly_cloudy">くもりがち</string>
+    <string name="shuttle_weather_condition_cloudy">くもり</string>
+    <string name="shuttle_weather_condition_rain">雨</string>
+    <string name="shuttle_weather_condition_sleet">みぞれ</string>
+    <string name="shuttle_weather_condition_snow">雪</string>
+    <string name="shuttle_weather_forecast_rain">雨の予報</string>
+    <string name="shuttle_weather_forecast_sleet">みぞれの予報</string>
+    <string name="shuttle_weather_forecast_snow">雪の予報</string>
+    <string name="shuttle_weather_from_rain">%1$d時から雨</string>
+    <string name="shuttle_weather_from_sleet">%1$d時からみぞれ</string>
+    <string name="shuttle_weather_from_snow">%1$d時から雪</string>
     <string name="shuttle_c_settings_title">シャトル設定</string>
     <string name="shuttle_c_stop_title">停留所情報</string>
     <string name="shuttle_c_via_title">便別時刻表</string>
