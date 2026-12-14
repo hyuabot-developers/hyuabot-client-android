@@ -50,6 +50,9 @@
     <color name="md_icon_tertiary">#6C6C72</color>
     <color name="md_popup">#2A2C31</color>
     <color name="md_sheet_card">#2A2C31</color>
+    <!-- md_outline_variant (#2E3035) is 1.06:1 on the dark sheet card; these are 1.38:1 and 1.86:1. -->
+    <color name="md_sheet_card_divider">#3E4249</color>
+    <color name="md_sheet_card_rail">#50555E</color>
     <!-- 오픈소스 라이선스 전문 본문 -->
     <color name="md_license_text">#D1D1D6</color>
     <color name="md_surface_container_highest">#2A2C31</color>

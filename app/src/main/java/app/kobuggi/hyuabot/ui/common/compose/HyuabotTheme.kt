@@ -29,6 +29,10 @@ data class HyuabotColors(
     val iconTertiary: Color,
     val popup: Color,
     val sheetCard: Color,
+    /** Dividers on [sheetCard]; `outlineVariant` nearly matches the dark card (1.06:1). */
+    val sheetCardDivider: Color,
+    /** A connecting line on [sheetCard] (the bus location rail), a little stronger than a divider. */
+    val sheetCardRail: Color,
 )
 
 val LocalHyuabotColors = staticCompositionLocalOf<HyuabotColors> { error("HyuabotTheme is missing") }
@@ -100,6 +104,8 @@ fun HyuabotTheme(content: @Composable () -> Unit) {
         iconTertiary = colorResource(R.color.md_icon_tertiary),
         popup = colorResource(R.color.md_popup),
         sheetCard = colorResource(R.color.md_sheet_card),
+        sheetCardDivider = colorResource(R.color.md_sheet_card_divider),
+        sheetCardRail = colorResource(R.color.md_sheet_card_rail),
     )
     val scheme = if (dark) {
         darkColorScheme(

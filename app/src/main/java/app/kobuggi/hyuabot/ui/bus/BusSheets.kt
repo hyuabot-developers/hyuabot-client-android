@@ -667,7 +667,7 @@ internal fun BusApproachSheet(
                         )
                         // 접힌 묶음 위에는 구분선을 긋지 않는다.
                         if (timeline.rows.firstOrNull()?.isCollapsed != true) {
-                            HorizontalDivider(Modifier.padding(start = 16.dp), color = scheme.outlineVariant)
+                            HorizontalDivider(Modifier.padding(start = 16.dp), color = LocalHyuabotColors.current.sheetCardDivider)
                         }
                     }
                     timeline.rows.forEachIndexed { index, row ->
@@ -694,7 +694,7 @@ private val ApproachGap = 12.dp
 @Composable
 private fun ApproachRow(row: BusApproachRow, routeName: String, divider: Boolean, first: Boolean, last: Boolean) {
     val scheme = MaterialTheme.colorScheme
-    val dividerColor = scheme.outlineVariant
+    val dividerColor = LocalHyuabotColors.current.sheetCardDivider
     val description = approachRowA11y(row)
     Row(
         modifier = Modifier
@@ -738,7 +738,7 @@ private fun ApproachRow(row: BusApproachRow, routeName: String, divider: Boolean
 @Composable
 private fun ApproachMarker(row: BusApproachRow, routeName: String, first: Boolean, last: Boolean) {
     val scheme = MaterialTheme.colorScheme
-    val lineColor = scheme.outlineVariant
+    val lineColor = LocalHyuabotColors.current.sheetCardRail
     val cardColor = LocalHyuabotColors.current.sheetCard
     Box(
         modifier = Modifier
@@ -775,8 +775,8 @@ private fun ApproachMarker(row: BusApproachRow, routeName: String, first: Boolea
                     .clip(CircleShape)
                     .background(cardColor),
             )
-            // 서지 않는 정류장은 더 옅은 점.
-            row.passThrough -> Box(Modifier.size(8.dp).clip(CircleShape).background(scheme.outlineVariant))
+            // 서지 않는 정류장은 더 옅은 점 (outline 60%: 다크 카드에서도 보이게).
+            row.passThrough -> Box(Modifier.size(8.dp).clip(CircleShape).background(scheme.outline.copy(alpha = 0.6f)))
             else -> Box(Modifier.size(8.dp).clip(CircleShape).background(scheme.outline))
         }
     }

@@ -70,6 +70,8 @@
     <color name="md_icon_tertiary">#9AA1AA</color>
     <color name="md_popup">#F3F5F8</color>
     <color name="md_sheet_card">#FFFFFF</color>
+    <color name="md_sheet_card_divider">#E4E6EA</color>
+    <color name="md_sheet_card_rail">#E4E6EA</color>
     <!-- 오픈소스 라이선스 전문 본문 -->
     <color name="md_license_text">#2E343B</color>
     <color name="md_surface_container_highest">#E4E6EA</color>
