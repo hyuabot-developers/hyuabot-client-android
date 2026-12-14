@@ -34,7 +34,7 @@ class BusDisplayLogicTest {
 
     @Test
     fun `realtime row reports soon seats and stops`() {
-        val feed = BusRouteFeed("A", listOf(live(1, stops = 4, seats = 0), live(9, stops = 1, seats = 12), live(10, seats = -1)), emptyList())
+        val feed = BusRouteFeed(10, "A", listOf(live(1, stops = 4, seats = 0), live(9, stops = 1, seats = 12), live(10, seats = -1)), emptyList())
         val result = rows(feed)
         assertTrue(result[0].isSoon)
         assertEquals(BusSeats.Full, result[0].seats)
@@ -47,13 +47,14 @@ class BusDisplayLogicTest {
 
     @Test
     fun `realtime arrival missing stops or seats is dropped`() {
-        val feed = BusRouteFeed("A", listOf(live(5, stops = null), live(6, seats = null), live(7)), emptyList())
+        val feed = BusRouteFeed(10, "A", listOf(live(5, stops = null), live(6, seats = null), live(7)), emptyList())
         assertEquals(listOf(7), rows(feed).map { it.minutes })
     }
 
     @Test
     fun `timetable arrival becomes a scheduled row with clamped minutes`() {
         val feed = BusRouteFeed(
+            10,
             "A",
             listOf(live(null, stops = null, seats = null, realtime = false, arrivalTime = LocalTime.of(14, 25))),
             emptyList(),
@@ -63,7 +64,7 @@ class BusDisplayLogicTest {
         assertNull(row.stopsBefore)
         assertEquals(25, row.minutes)
         assertEquals(BusSeats.Unknown, row.seats)
-        val past = BusRouteFeed("A", listOf(live(null, null, null, false, LocalTime.of(13, 50))), emptyList())
+        val past = BusRouteFeed(10, "A", listOf(live(null, null, null, false, LocalTime.of(13, 50))), emptyList())
         assertEquals(0, rows(past).single().minutes)
     }
 
@@ -80,7 +81,7 @@ class BusDisplayLogicTest {
             BusLogEntry(LocalDate.of(2026, 11, 27), LocalTime.of(16, 0)),
             BusLogEntry(LocalDate.of(2026, 11, 27), LocalTime.of(13, 0)),
         )
-        val result = rows(BusRouteFeed("A", arrivals, logs), limit = 7)
+        val result = rows(BusRouteFeed(10, "A", arrivals, logs), limit = 7)
         assertEquals(listOf(10, 40, 120), result.map { it.minutes })
         assertTrue(result[0].isRealtime)
         assertFalse(result[1].isRealtime)
@@ -91,33 +92,33 @@ class BusDisplayLogicTest {
         val arrivals = listOf(live(10))
         val logs = listOf(LocalTime.of(14, 10), LocalTime.of(14, 15), LocalTime.of(14, 20)).map { BusLogEntry(LocalDate.of(2026, 11, 27), it) }
         // 14:10(실시간과 같음) · 14:15 → 5분 차이라 제외 · 14:20 → 10분이라 제외
-        val result = rows(BusRouteFeed("A", arrivals, logs, mapOf("weekdays" to 20)), limit = 7)
+        val result = rows(BusRouteFeed(10, "A", arrivals, logs, mapOf("weekdays" to 20)), limit = 7)
         assertEquals(listOf(10), result.map { it.minutes })
         val far = logs + BusLogEntry(LocalDate.of(2026, 11, 27), LocalTime.of(14, 45))
-        assertEquals(listOf(10, 45), rows(BusRouteFeed("A", arrivals, far, mapOf("weekdays" to 20)), limit = 7).map { it.minutes })
+        assertEquals(listOf(10, 45), rows(BusRouteFeed(10, "A", arrivals, far, mapOf("weekdays" to 20)), limit = 7).map { it.minutes })
     }
 
     @Test
     fun `logs from another day type are ignored`() {
         val logs = listOf(BusLogEntry(LocalDate.of(2026, 11, 28), LocalTime.of(15, 0)))
-        assertTrue(rows(BusRouteFeed("A", listOf(live(10)), logs), limit = 7).size == 1)
+        assertTrue(rows(BusRouteFeed(10, "A", listOf(live(10)), logs), limit = 7).size == 1)
         val sameType = listOf(BusLogEntry(LocalDate.of(2026, 11, 26), LocalTime.of(15, 0)))
-        assertEquals(2, rows(BusRouteFeed("A", listOf(live(10)), sameType), limit = 7).size)
+        assertEquals(2, rows(BusRouteFeed(10, "A", listOf(live(10)), sameType), limit = 7).size)
     }
 
     @Test
     fun `holiday makes a weekday log count as sunday`() {
         val monday = LocalDate.of(2026, 11, 30)
         val sundayLog = BusLogEntry(LocalDate.of(2026, 11, 29), LocalTime.of(15, 0))
-        assertEquals(1, rows(BusRouteFeed("A", listOf(live(10)), listOf(sundayLog)), limit = 7).size)
-        assertEquals(2, rows(BusRouteFeed("A", listOf(live(10)), listOf(sundayLog)), limit = 7, holidays = setOf(monday)).size)
+        assertEquals(1, rows(BusRouteFeed(10, "A", listOf(live(10)), listOf(sundayLog)), limit = 7).size)
+        assertEquals(2, rows(BusRouteFeed(10, "A", listOf(live(10)), listOf(sundayLog)), limit = 7, holidays = setOf(monday)).size)
     }
 
     @Test
     fun `post midnight log rolls to tomorrow`() {
         val late = LocalDateTime.of(2026, 11, 30, 23, 0)
         val logs = listOf(BusLogEntry(LocalDate.of(2026, 11, 26), LocalTime.of(0, 30)))
-        val feed = BusRouteFeed("A", listOf(live(10)), logs)
+        val feed = BusRouteFeed(10, "A", listOf(live(10)), logs)
         val result = rows(feed, limit = 7, at = late)
         assertEquals(2, result.size)
         // 00:30은 04시 이전이라 같은 서비스 시간축에서 24:30 → 90분 뒤.
@@ -126,24 +127,24 @@ class BusDisplayLogicTest {
 
     @Test
     fun `destination arrival uses travel minutes only when enabled`() {
-        val feed = BusRouteFeed("A", listOf(live(10, travel = mapOf(99 to 30))), emptyList())
+        val feed = BusRouteFeed(10, "A", listOf(live(10, travel = mapOf(99 to 30))), emptyList())
         assertEquals(LocalTime.of(14, 40), rows(feed).single().destinationArrival)
         assertNull(rows(feed, showSecondary = false).single().destinationArrival)
-        val none = BusRouteFeed("A", listOf(live(10, travel = mapOf(5 to 30))), emptyList())
+        val none = BusRouteFeed(10, "A", listOf(live(10, travel = mapOf(5 to 30))), emptyList())
         assertNull(rows(none).single().destinationArrival)
     }
 
     @Test
     fun `multi route cards merge chronologically and dedupe by route minute`() {
-        val a = BusRouteFeed("A", listOf(live(12), live(5)), emptyList())
-        val b = BusRouteFeed("B", listOf(live(8), live(8)), emptyList())
+        val a = BusRouteFeed(10, "A", listOf(live(12), live(5)), emptyList())
+        val b = BusRouteFeed(11, "B", listOf(live(8), live(8)), emptyList())
         val result = BusDisplayLogic.cardRows(multiSpec, listOf(a, b), true, now, emptySet(), 7)
         assertEquals(listOf("A" to 5, "B" to 8, "A" to 12), result.map { it.route to it.minutes })
     }
 
     @Test
     fun `hero takes the earliest row of each section`() {
-        fun row(route: String, minutes: Int) = BusArrivalRow(route, true, 3, minutes, false, BusSeats.Unknown, null)
+        fun row(route: String, minutes: Int) = BusArrivalRow(route, 10, true, 3, minutes, false, BusSeats.Unknown, null)
         val cards = listOf(
             BusCardModel(BusSectionSpec(1, listOf(10), listOf("A")), listOf(row("A", 3), row("A", 6))),
             BusCardModel(BusSectionSpec(2, listOf(10), listOf("A")), listOf(row("A", 4))),

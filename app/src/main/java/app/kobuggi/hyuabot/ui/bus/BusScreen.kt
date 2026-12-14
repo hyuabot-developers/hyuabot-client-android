@@ -54,6 +54,8 @@ data class BusActions(
     val onStopInfo: (BusSectionSpec) -> Unit = {},
     val onTimetable: (BusSectionSpec) -> Unit = {},
     val onLog: (BusSectionSpec) -> Unit = {},
+    /** 실시간 도착 행: (카드, 노선 ID, 노선 이름). 버스 위치 시트를 연다. */
+    val onArrival: (BusSectionSpec, Int, String) -> Unit = { _, _, _ -> },
     val onRefresh: () -> Unit = {},
     val onRetry: () -> Unit = {},
     val onNotice: (String) -> Unit = {},
@@ -227,7 +229,15 @@ private fun LazyListScope.busReadyItems(
                     BusEmptyRow()
                 } else {
                     val destination = card.spec.destinationStopId?.let { busShortName(it) }.orEmpty()
-                    card.rows.forEach { BusArrivalRowItem(it, destination) }
+                    val chevronSlot = card.rows.any { BusApproachLogic.routeIdFor(it) != null }
+                    card.rows.forEach { row ->
+                        val routeId = BusApproachLogic.routeIdFor(row)
+                        // 같은 행이면 같은 람다를 넘겨 15초 갱신에 바뀌지 않은 행이 다시 그려지지 않게 한다.
+                        val onClick = remember(card.spec, routeId, row.route, actions) {
+                            routeId?.let { id -> { actions.onArrival(card.spec, id, row.route) } }
+                        }
+                        BusArrivalRowItem(row, destination, onClick = onClick, chevronSlot = chevronSlot)
+                    }
                 }
                 BusCardFooter(card.spec, { actions.onTimetable(card.spec) }, { actions.onLog(card.spec) })
             }

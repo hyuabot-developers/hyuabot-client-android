@@ -249,11 +249,12 @@ internal fun BusErrorBlock(title: String, body: String?, retryLabel: String, onR
  * 버스 시트 틀(설정 · 정류장 정보 · 출발 기록 · 도움말): 위 모서리 28 · surfaceContainer · 핸들 32×4 위 16 ·
  * 머리 56(제목 22/28 B + 닫기 48) · 본문 세로 스크롤. 기본은 내용만큼의 높이(화면을 넘으면 스크롤),
  * [fullHeight]면 화면 높이를 다 쓴다. [scrollable]이 false면 본문이 스스로 스크롤한다(웹뷰).
+ * [title]이 null이면 머리(제목 · 닫기) 없이 핸들 아래 바로 본문이 온다.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun BusSheet(
-    title: String,
+    title: String?,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     fullHeight: Boolean = false,
@@ -281,30 +282,32 @@ internal fun BusSheet(
         Column(
             modifier = (if (fullHeight) Modifier.fillMaxHeight() else Modifier).fillMaxWidth(),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 20.dp, end = 12.dp, top = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.sheetTitle,
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f).semantics { heading() },
-                )
-                IconButton(onClick = onDismiss) {
-                    Icon(
-                        BusIcons.Close,
-                        contentDescription = stringResource(R.string.bus_sheet_close),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(24.dp),
+            if (title != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 20.dp, end = 12.dp, top = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.sheetTitle,
+                        maxLines = 1,
+                        modifier = Modifier.weight(1f).semantics { heading() },
                     )
+                    IconButton(onClick = onDismiss) {
+                        Icon(
+                            BusIcons.Close,
+                            contentDescription = stringResource(R.string.bus_sheet_close),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
                 }
             }
             Column(
                 modifier = Modifier
                     .weight(1f, fill = fullHeight)
                     .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
-                    .then(if (bodyPadding) Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp) else Modifier)
+                    .then(if (bodyPadding) Modifier.padding(start = 20.dp, end = 20.dp, top = if (title != null) 4.dp else 20.dp) else Modifier)
                     .windowInsetsPadding(WindowInsets.navigationBars)
                     .then(if (bodyPadding) Modifier.padding(bottom = 34.dp) else Modifier),
                 content = content,

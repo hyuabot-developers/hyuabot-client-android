@@ -29,12 +29,15 @@ import androidx.core.os.bundleOf
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.kobuggi.hyuabot.BuildConfig
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.ui.MainActivity
 import app.kobuggi.hyuabot.ui.bus.BusActions
+import app.kobuggi.hyuabot.ui.bus.BusApproachSheet
+import app.kobuggi.hyuabot.ui.bus.BusApproachSheetViewModel
 import app.kobuggi.hyuabot.ui.bus.BusDepartureLogSheet
 import app.kobuggi.hyuabot.ui.bus.BusDepartureLogViewModel
 import app.kobuggi.hyuabot.ui.bus.BusFixture
@@ -60,6 +63,7 @@ import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import app.kobuggi.hyuabot.ui.common.compose.rememberAutoRefresh
 
@@ -74,10 +78,14 @@ private sealed interface BusOpenSheet {
     data class Stop(val spec: BusSectionSpec) : BusOpenSheet
 
     data class Log(val spec: BusSectionSpec) : BusOpenSheet
+
+    /** 버스 위치: 카드의 정류장 + 누른 행의 노선. */
+    data class Approach(val spec: BusSectionSpec, val routeId: Int, val routeName: String) : BusOpenSheet
 }
 
 private const val TAG = "BusRealtimeDestination"
 private const val POLL_MILLIS = 15_000L
+private const val APPROACH_POLL_MILLIS = 30_000L
 private const val LOCATION_MAX_AGE_MILLIS = 60_000L
 private const val SWITCH_HYSTERESIS_METERS = 75f
 
@@ -109,6 +117,7 @@ fun BusRealtimeDestination(
     val viewModel = hiltViewModel<BusViewModel>()
     val stopSheetViewModel = hiltViewModel<BusStopSheetViewModel>()
     val logSheetViewModel = hiltViewModel<BusDepartureLogViewModel>()
+    val approachSheetViewModel = hiltViewModel<BusApproachSheetViewModel>()
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
@@ -120,7 +129,7 @@ fun BusRealtimeDestination(
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     val showSecondaryEta by viewModel.showSecondaryEta.collectAsStateWithLifecycle()
     val seoulTarget by viewModel.seoulTarget.collectAsStateWithLifecycle()
-    // Debug only: hyuabot://debug/bus?state=default|seoul|suwon|campus|artist|gangnam|late|loading|error|settings|stop|log|help.
+    // Debug only: hyuabot://debug/bus?state=default|seoul|suwon|campus|artist|gangnam|late|loading|error|settings|stop|log|help|approach.
     val fixture = remember { BusFixture.stateName(bundleOf("busFixture" to fixtureName))?.let(BusFixture::realtime) }
     var fixtureTab by remember { mutableStateOf(fixture?.tab) }
     var sheet by remember {
@@ -132,6 +141,7 @@ fun BusRealtimeDestination(
                     BusFixture.Sheet.Help -> BusOpenSheet.Help
                     BusFixture.Sheet.Stop -> BusOpenSheet.Stop(spec)
                     BusFixture.Sheet.Log -> BusOpenSheet.Log(spec)
+                    BusFixture.Sheet.Approach -> BusFixture.approachTarget(spec).let { (id, name) -> BusOpenSheet.Approach(spec, id, name) }
                 }
             },
         )
@@ -191,6 +201,10 @@ fun BusRealtimeDestination(
                     logSheetViewModel.load(spec.stopId, spec.routeIds)
                     sheet = BusOpenSheet.Log(spec)
                 },
+                onArrival = { spec, routeId, routeName ->
+                    if (fixture == null) approachSheetViewModel.load(routeId, spec.stopId)
+                    sheet = BusOpenSheet.Approach(spec, routeId, routeName)
+                },
                 onRefresh = { autoRefresh.requestRefresh() },
                 onRetry = { autoRefresh.requestRefresh(ignoreGap = true) },
                 onNotice = { url ->
@@ -245,6 +259,29 @@ fun BusRealtimeDestination(
                 spec = open.spec,
                 state = if (fixture != null) BusFixture.logSheet() else logState,
                 onRetry = { logSheetViewModel.load(open.spec.stopId, open.spec.routeIds) },
+                onDismiss = close,
+            )
+        }
+        is BusOpenSheet.Approach -> {
+            val approachState by approachSheetViewModel.state.collectAsStateWithLifecycle()
+            if (fixture == null) {
+                // 시트가 열려 있고 화면이 보이는 동안만 30초마다 뒤에서 다시 받는다. 시트를 닫으면 이 효과와 함께 멈춘다.
+                // 화면에 돌아오면 마지막으로 받은 지 30초가 넘었을 때 바로 한 번 받고 나서 주기를 시작한다.
+                LaunchedEffect(open.routeId, open.spec.stopId) {
+                    lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                        approachSheetViewModel.refreshIfStale(open.routeId, open.spec.stopId)
+                        while (true) {
+                            delay(APPROACH_POLL_MILLIS)
+                            approachSheetViewModel.load(open.routeId, open.spec.stopId, silent = true)
+                        }
+                    }
+                }
+            }
+            BusApproachSheet(
+                routeName = open.routeName,
+                stopId = open.spec.stopId,
+                state = if (fixture != null) BusFixture.approachSheet() else approachState,
+                onRetry = { approachSheetViewModel.load(open.routeId, open.spec.stopId) },
                 onDismiss = close,
             )
         }

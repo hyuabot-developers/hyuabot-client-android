@@ -197,6 +197,7 @@ class BusViewModel @Inject constructor(
         holidays: Set<LocalDate>,
     ): BusScreenModel {
         fun feed(bus: BusRealtimePageQuery.Bus) = BusRouteFeed(
+            routeId = bus.route.seq,
             routeName = bus.route.name,
             arrivals = bus.arrival.map {
                 BusLiveArrival(

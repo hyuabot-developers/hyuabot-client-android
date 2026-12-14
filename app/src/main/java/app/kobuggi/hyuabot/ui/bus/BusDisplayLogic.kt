@@ -27,6 +27,8 @@ data class BusLogEntry(val date: LocalDate, val time: LocalTime)
 
 /** (노선, 정류장) 하나의 응답. */
 data class BusRouteFeed(
+    /** 서버 노선 ID(route.seq). 도착 행을 눌러 버스 위치 시트를 열 때 쓴다. */
+    val routeId: Int,
     val routeName: String,
     val arrivals: List<BusLiveArrival>,
     val logs: List<BusLogEntry>,
@@ -47,6 +49,8 @@ sealed interface BusSeats {
 /** 도착 행 한 줄. [stopsBefore]가 null이면 시간표 기준 행이다. */
 data class BusArrivalRow(
     val route: String,
+    /** 서버 노선 ID(route.seq). */
+    val routeId: Int,
     val isRealtime: Boolean,
     val stopsBefore: Int?,
     val minutes: Int,
@@ -221,6 +225,7 @@ object BusDisplayLogic {
 
     private data class Item(
         val route: String,
+        val routeId: Int,
         val arrival: BusLiveArrival,
         val scheduledTime: LocalTime?,
         val secondary: LocalTime?,
@@ -285,6 +290,7 @@ object BusDisplayLogic {
             val scheduled = (serviceSeconds(scheduledSource) - serviceSeconds(now.toLocalTime())) / 60
             return BusArrivalRow(
                 route = item.route,
+                routeId = item.routeId,
                 isRealtime = false,
                 stopsBefore = null,
                 minutes = maxOf(0, scheduled),
@@ -299,6 +305,7 @@ object BusDisplayLogic {
         if (!arrival.isRealtime || stops == null || seats == null || minutes == null) return null
         return BusArrivalRow(
             route = item.route,
+            routeId = item.routeId,
             isRealtime = true,
             stopsBefore = stops,
             minutes = minutes,
@@ -351,7 +358,7 @@ object BusDisplayLogic {
         val today = now.toLocalDate()
         val comparator = comparator(now)
         val liveItems = feed.arrivals.map { arrival ->
-            Item(feed.routeName, arrival, null, secondaryArrival(estimatedArrival(arrival, now), arrival, destinationStop, showSecondary))
+            Item(feed.routeName, feed.routeId, arrival, null, secondaryArrival(estimatedArrival(arrival, now), arrival, destinationStop, showSecondary))
         }.sortedWith(comparator)
         val parsedLogs = feed.logs.filter { isLogInCurrentServiceDayType(it.date, it.time.hour, now, holidays) }
         val logDerivedDispatch = parsedLogs.groupBy { it.date }.values.mapNotNull { entries ->
@@ -382,7 +389,7 @@ object BusDisplayLogic {
                 ?: destinationStop?.let { stop -> feed.arrivals.firstOrNull { stop in it.travelMinutes } }
                 ?: feed.arrivals.firstOrNull()
                 ?: return@mapNotNull null
-            Item(feed.routeName, template, time, secondaryArrival(time, template, destinationStop, showSecondary)) to candidate.serviceDate
+            Item(feed.routeName, feed.routeId, template, time, secondaryArrival(time, template, destinationStop, showSecondary)) to candidate.serviceDate
         }.sortedBy { it.second }.map { it.first }
         return uniqueItems(liveItems + logItems, now)
     }

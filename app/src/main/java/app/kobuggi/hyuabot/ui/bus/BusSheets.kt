@@ -42,12 +42,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.key
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -608,6 +620,218 @@ private fun LogColumn(date: LocalDate, rows: List<BusDepartureLogRow>, modifier:
             }
         }
     }
+}
+
+// ───────────────────────── 버스 위치 시트 ─────────────────────────
+
+/** 버스 위치 시트(제목 · 닫기 없이 내용 높이): 노선 배지 + 정류장, 먼 정류장(위) → 이 정류장(아래) 타임라인. */
+@Composable
+internal fun BusApproachSheet(
+    routeName: String,
+    stopId: Int,
+    state: BusSheetState<BusApproachSheetModel>,
+    onRetry: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val ready = (state as? BusSheetState.Ready)?.value
+    val stopName = busStopName(stopId).ifEmpty { ready?.stopName.orEmpty() }
+    val timeline = ready?.let { model -> remember(model, stopName) { BusApproachLogic.timeline(model.stations, stopName) } }
+    BusSheet(title = null, onDismiss) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            BusRouteBadge(routeName)
+            Text(
+                stopName,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        when {
+            state is BusSheetState.Failed -> SheetError(stringResource(R.string.bus_approach_load_error), onRetry)
+            timeline == null -> SheetSkeleton()
+            else -> {
+                Spacer(Modifier.height(12.dp))
+                BusSheetCard {
+                    if (!timeline.hasVehicles) {
+                        Text(
+                            stringResource(R.string.bus_approach_no_vehicles),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = scheme.onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+                        )
+                        // 접힌 묶음 위에는 구분선을 긋지 않는다.
+                        if (timeline.rows.firstOrNull()?.isCollapsed != true) {
+                            HorizontalDivider(Modifier.padding(start = 16.dp), color = scheme.outlineVariant)
+                        }
+                    }
+                    timeline.rows.forEachIndexed { index, row ->
+                        key(row.key) {
+                            // 접힌 묶음은 위아래 모두 구분선이 없다: 자기 위 선과 바로 아래 줄의 위 선을 생략한다.
+                            val divider = index > 0 && !row.isCollapsed && !timeline.rows[index - 1].isCollapsed
+                            ApproachRow(row, routeName, divider = divider, first = index == 0, last = index == timeline.rows.lastIndex)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** 타임라인 왼쪽 칸 너비 · 글자와의 간격. 행 사이 구분선은 글자 시작(16 + 24 + 12)부터 긋는다. */
+private val ApproachGutter = 24.dp
+private val ApproachGap = 12.dp
+
+/**
+ * 한 줄(최소 44, 접힌 묶음은 32): 선 · 점(버스면 버스 표시) · 정류장 이름 · 오른쪽 'N전 · 22석'.
+ * 접힌 묶음은 선 위 '⋮'만 둔다. 음성은 한 항목으로 읽는다.
+ */
+@Composable
+private fun ApproachRow(row: BusApproachRow, routeName: String, divider: Boolean, first: Boolean, last: Boolean) {
+    val scheme = MaterialTheme.colorScheme
+    val dividerColor = scheme.outlineVariant
+    val description = approachRowA11y(row)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = if (row.isCollapsed) 32.dp else 44.dp)
+            .height(IntrinsicSize.Min)
+            .drawBehind {
+                if (divider) {
+                    val start = (16.dp + ApproachGutter + ApproachGap).toPx()
+                    drawLine(dividerColor, Offset(start, 0f), Offset(size.width, 0f), strokeWidth = 1.dp.toPx())
+                }
+            }
+            .padding(horizontal = 16.dp)
+            .clearAndSetSemantics { contentDescription = description },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(ApproachGap),
+    ) {
+        ApproachMarker(row, routeName, first, last)
+        if (row.isCollapsed) return@Row
+        Text(
+            row.name,
+            style = MaterialTheme.typography.bodyMediumLarge.let { if (row.isCurrent) it.copy(fontWeight = FontWeight.Bold) else it },
+            color = if (row.passThrough) scheme.onSurfaceVariant else scheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(vertical = 10.dp),
+        )
+        val trailing = approachTrailing(row)
+        if (trailing.isNotEmpty()) {
+            Text(
+                trailing,
+                style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = BUS_TNUM),
+                color = scheme.onSurface,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+/** 왼쪽 칸: 위아래 선(맨 위 행은 아래 절반, 맨 아래 행은 위 절반만) + 가운데 표시. */
+@Composable
+private fun ApproachMarker(row: BusApproachRow, routeName: String, first: Boolean, last: Boolean) {
+    val scheme = MaterialTheme.colorScheme
+    val lineColor = scheme.outlineVariant
+    val cardColor = LocalHyuabotColors.current.sheetCard
+    Box(
+        modifier = Modifier
+            .width(ApproachGutter)
+            .fillMaxHeight()
+            .drawBehind {
+                val x = size.width / 2
+                val stroke = 2.dp.toPx()
+                if (!first) drawLine(lineColor, Offset(x, 0f), Offset(x, size.height / 2), strokeWidth = stroke)
+                if (!last) drawLine(lineColor, Offset(x, size.height / 2), Offset(x, size.height), strokeWidth = stroke)
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        when {
+            row.isCollapsed -> Text(
+                "⋮",
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold, lineHeight = 16.sp),
+                color = scheme.outline,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.background(cardColor),
+            )
+            row.vehicles.isNotEmpty() -> Box(
+                Modifier.size(22.dp).clip(CircleShape).background(busBadgeBackground(routeName)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(BusIcons.BusFront, contentDescription = null, tint = BusBadgeInk, modifier = Modifier.size(13.dp))
+            }
+            row.isCurrent -> Box(
+                Modifier
+                    .size(14.dp)
+                    .clip(CircleShape)
+                    .background(scheme.primary)
+                    .padding(3.dp)
+                    .clip(CircleShape)
+                    .background(cardColor),
+            )
+            // 서지 않는 정류장은 더 옅은 점.
+            row.passThrough -> Box(Modifier.size(8.dp).clip(CircleShape).background(scheme.outlineVariant))
+            else -> Box(Modifier.size(8.dp).clip(CircleShape).background(scheme.outline))
+        }
+    }
+}
+
+/**
+ * 오른쪽 글자: 버스가 한 대면 도착 행과 같은 'N전 · 22석'(0석은 굵은 destructive), 두 대 이상이면 좌석 없이 'N전 · 2대'
+ * (어느 버스의 좌석인지 모호하다), 그 밖(이 정류장 포함)은 없음.
+ */
+@Composable
+private fun approachTrailing(row: BusApproachRow): AnnotatedString {
+    val stops = row.stopsBefore ?: return AnnotatedString("")
+    if (row.vehicles.isEmpty()) return AnnotatedString("")
+    if (row.vehicles.size >= 2) {
+        return AnnotatedString(
+            stringResource(R.string.bus_stops_before, stops) + " · " + stringResource(R.string.bus_approach_vehicle_count, row.vehicles.size),
+        )
+    }
+    val full = SpanStyle(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
+    val seatText = row.vehicles.map { it.seats }.filter { it != BusSeats.Unknown }.map { seats ->
+        when (seats) {
+            is BusSeats.Available -> AnnotatedString(stringResource(R.string.bus_seats, seats.count))
+            else -> buildAnnotatedString { withStyle(full) { append(stringResource(R.string.bus_seats, 0)) } }
+        }
+    }
+    return buildAnnotatedString {
+        append(stringResource(R.string.bus_stops_before, stops))
+        seatText.forEach {
+            append(" · ")
+            append(it)
+        }
+    }
+}
+
+/** 음성: '해양중학교, 버스, 잔여 67석, 4정류장 전' · '해양중학교, 버스 2대, 4정류장 전' · '한양대ERICA, 이 정류장' · '정류장 5개 생략'. */
+@Composable
+private fun approachRowA11y(row: BusApproachRow): String {
+    if (row.isCollapsed) return stringResource(R.string.bus_approach_collapsed_a11y, row.collapsedCount)
+    val stops = row.stopsBefore ?: return stringResource(R.string.bus_approach_current_a11y, row.name)
+    val parts = mutableListOf(row.name)
+    if (row.vehicles.size >= 2) {
+        parts += stringResource(R.string.bus_approach_vehicle_count_a11y, row.vehicles.size)
+        parts += pluralStringResource(R.plurals.bus_stops_before_a11y, stops, stops)
+        return parts.joinToString(", ")
+    }
+    row.vehicles.forEach { vehicle ->
+        parts += stringResource(R.string.bus_approach_bus_a11y)
+        when (val seats = vehicle.seats) {
+            is BusSeats.Available -> parts += stringResource(R.string.bus_seats_a11y, seats.count)
+            BusSeats.Full -> parts += stringResource(R.string.bus_seats_a11y, 0)
+            BusSeats.Unknown -> Unit
+        }
+    }
+    parts += pluralStringResource(R.plurals.bus_stops_before_a11y, stops, stops)
+    return parts.joinToString(", ")
 }
 
 // ───────────────────────── 시트 로딩 · 오류 ─────────────────────────

@@ -42,6 +42,7 @@ import app.kobuggi.hyuabot.service.translation.DynamicTextTranslator
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -124,7 +125,7 @@ internal fun busRowA11y(row: BusArrivalRow, destinationName: String): String {
     } else {
         stringResource(R.string.bus_row_a11y_minutes, row.route, row.minutes)
     }
-    row.stopsBefore?.let { parts += stringResource(R.string.bus_stops_before_a11y, it) }
+    row.stopsBefore?.let { parts += pluralStringResource(R.plurals.bus_stops_before_a11y, it, it) }
     when (val seats = row.seats) {
         is BusSeats.Available -> parts += stringResource(R.string.bus_seats_a11y, seats.count)
         BusSeats.Full -> parts += stringResource(R.string.bus_seats_a11y, 0)
@@ -436,17 +437,28 @@ internal fun BusRowDivider() {
     HorizontalDivider(Modifier.padding(start = 16.dp), thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
 }
 
-/** 도착 행: 최소 64 · 패딩 10/16 · 배지 + 오른쪽 분 · 아래 줄. 위에 x16부터 구분선. */
+/**
+ * 도착 행: 최소 64 · 패딩 10/16 · 배지 + 오른쪽 분 · 아래 줄. 위에 x16부터 구분선.
+ * [onClick]이 있으면(실시간 행) 행 전체를 눌러 버스 위치 시트를 열고 끝에 작은 chevron을 둔다.
+ * [chevronSlot]이면 누를 수 없는 행도 chevron 자리를 비워 같은 카드의 분 열을 맞춘다.
+ */
 @Composable
-internal fun BusArrivalRowItem(row: BusArrivalRow, destinationName: String) {
+internal fun BusArrivalRowItem(
+    row: BusArrivalRow,
+    destinationName: String,
+    onClick: (() -> Unit)? = null,
+    chevronSlot: Boolean = onClick != null,
+) {
     val scheme = MaterialTheme.colorScheme
     val description = busRowA11y(row, destinationName)
+    val clickLabel = stringResource(R.string.bus_approach_open_a11y)
     BusRowDivider()
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .then(if (onClick != null) Modifier.clickable(onClickLabel = clickLabel, role = Role.Button, onClick = onClick) else Modifier)
+            .padding(start = 16.dp, end = if (chevronSlot) 10.dp else 16.dp, top = 10.dp, bottom = 10.dp)
             .semantics(mergeDescendants = true) { contentDescription = description },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -486,6 +498,16 @@ internal fun BusArrivalRowItem(row: BusArrivalRow, destinationName: String) {
                     maxLines = if (isLargeFont()) 2 else 1,
                 )
             }
+        }
+        if (onClick != null) {
+            Icon(
+                BusIcons.ChevronRight,
+                contentDescription = null,
+                tint = scheme.onSurfaceVariant,
+                modifier = Modifier.size(14.dp),
+            )
+        } else if (chevronSlot) {
+            Spacer(Modifier.size(14.dp))
         }
     }
 }
