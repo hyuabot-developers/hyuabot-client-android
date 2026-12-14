@@ -93,9 +93,9 @@ internal fun busDirectionName(spec: BusSectionSpec): String {
 internal val BusSectionSpec.theme: BusTheme
     get() = busThemeOf(routeNames.first())
 
-/** 행 아래 줄: '7전 · 38석 · 14:56 도착'. 0석만 굵은 destructive. 시간표 기준 행은 도착 시각만. */
+/** 행 아래 줄: '7전 · 38석 · 상록수역 14:56 도착'. 0석만 굵은 destructive. 시간표 기준 행은 목적지 도착 시각만. */
 @Composable
-private fun rowSubtitle(row: BusArrivalRow): AnnotatedString {
+private fun rowSubtitle(row: BusArrivalRow, destinationName: String): AnnotatedString {
     val parts = mutableListOf<AnnotatedString>()
     row.stopsBefore?.let { parts += AnnotatedString(stringResource(R.string.bus_stops_before, it)) }
     when (val seats = row.seats) {
@@ -107,7 +107,14 @@ private fun rowSubtitle(row: BusArrivalRow): AnnotatedString {
         }
         BusSeats.Unknown -> Unit
     }
-    row.destinationArrival?.let { parts += AnnotatedString(stringResource(R.string.bus_arrive_time, it.clock())) }
+    row.destinationArrival?.let {
+        val text = if (destinationName.isNotEmpty()) {
+            stringResource(R.string.bus_destination_arrive_time, destinationName, it.clock())
+        } else {
+            stringResource(R.string.bus_arrive_time, it.clock())
+        }
+        parts += AnnotatedString(text)
+    }
     return buildAnnotatedString {
         parts.forEachIndexed { index, part ->
             if (index > 0) append(" · ")
@@ -489,7 +496,7 @@ internal fun BusArrivalRowItem(
                     textAlign = TextAlign.End,
                 )
             }
-            val subtitle = rowSubtitle(row)
+            val subtitle = rowSubtitle(row, destinationName)
             if (subtitle.isNotEmpty()) {
                 Text(
                     subtitle,
