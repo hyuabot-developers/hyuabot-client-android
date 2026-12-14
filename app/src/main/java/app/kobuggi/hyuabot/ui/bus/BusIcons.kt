@@ -49,6 +49,7 @@ internal object BusIcons {
     )
     val MessageCircle = lineIcon("BusMessageCircle", 2.4f, "M7.9 20A9 9 0 1 0 4 16.1L2 22Z")
     val ChevronDown = lineIcon("BusChevronDown", 2.6f, "m6 9 6 6 6-6")
+    val ChevronRight = lineIcon("BusChevronRight", 2.6f, "m9 18 6-6-6-6")
     val ChevronsUpDown = lineIcon("BusChevronsUpDown", 2.8f, "m7 15 5 5 5-5", "m7 9 5-5 5 5")
     val Close = lineIcon("BusClose", 2f, "M18 6 6 18", "m6 6 12 12")
     val ArrowLeft = lineIcon("BusArrowLeft", 2f, "m12 19-7-7 7-7", "M19 12H5")

@@ -955,7 +955,9 @@
     <string name="bus_minutes_unit">분</string>
     <string name="bus_soon_arrival">곧 도착</string>
     <string name="bus_stops_before">%1$d전</string>
-    <string name="bus_stops_before_a11y">%1$d정류장 전</string>
+    <plurals name="bus_stops_before_a11y">
+        <item quantity="other">%1$d정류장 전</item>
+    </plurals>
     <string name="bus_seats">%1$d석</string>
     <string name="bus_seats_a11y">잔여 %1$d석</string>
     <string name="bus_a11y_timetable_based">시간표 기준</string>
@@ -996,6 +998,14 @@
     <string name="bus_log_column_a11y">%1$s %2$s 출발 기록</string>
     <string name="bus_log_next_a11y">다음 출발 %1$s</string>
     <string name="bus_log_load_error">출발 기록을 불러오지 못했어요</string>
+    <string name="bus_approach_open_a11y">버스 위치 보기</string>
+    <string name="bus_approach_collapsed_a11y">정류장 %1$d개 생략</string>
+    <string name="bus_approach_no_vehicles">근처에 운행 중인 버스가 없어요</string>
+    <string name="bus_approach_load_error">버스 위치를 불러올 수 없어요</string>
+    <string name="bus_approach_bus_a11y">버스</string>
+    <string name="bus_approach_vehicle_count">%1$d대</string>
+    <string name="bus_approach_vehicle_count_a11y">버스 %1$d대</string>
+    <string name="bus_approach_current_a11y">%1$s, 이 정류장</string>
     <string name="bus_timetable_weekdays">평일</string>
     <string name="bus_timetable_saturday">토요일</string>
     <string name="bus_timetable_sunday">일요일</string>

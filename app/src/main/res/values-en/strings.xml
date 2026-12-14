@@ -945,7 +945,10 @@
     <string name="bus_minutes_unit">min</string>
     <string name="bus_soon_arrival">Arriving</string>
     <string name="bus_stops_before">%1$d away</string>
-    <string name="bus_stops_before_a11y">%1$d stops away</string>
+    <plurals name="bus_stops_before_a11y">
+        <item quantity="one">%1$d stop away</item>
+        <item quantity="other">%1$d stops away</item>
+    </plurals>
     <string name="bus_seats">%1$d seats</string>
     <string name="bus_seats_a11y">%1$d seats left</string>
     <string name="bus_a11y_timetable_based">based on the timetable</string>
@@ -986,6 +989,14 @@
     <string name="bus_log_column_a11y">%1$s %2$s departure log</string>
     <string name="bus_log_next_a11y">Next departure %1$s</string>
     <string name="bus_log_load_error">Couldn\'t load the departure log</string>
+    <string name="bus_approach_open_a11y">Show bus locations</string>
+    <string name="bus_approach_collapsed_a11y">%1$d stops skipped</string>
+    <string name="bus_approach_no_vehicles">No buses running nearby</string>
+    <string name="bus_approach_load_error">Couldn\'t load bus locations</string>
+    <string name="bus_approach_bus_a11y">Bus</string>
+    <string name="bus_approach_vehicle_count">%1$d buses</string>
+    <string name="bus_approach_vehicle_count_a11y">%1$d buses</string>
+    <string name="bus_approach_current_a11y">%1$s, this stop</string>
     <string name="bus_timetable_weekdays">Weekdays</string>
     <string name="bus_timetable_saturday">Saturday</string>
     <string name="bus_timetable_sunday">Sunday</string>

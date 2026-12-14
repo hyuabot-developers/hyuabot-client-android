@@ -10,7 +10,7 @@ import java.time.LocalTime
 /** 디버그 전용 고정 화면. `hyuabot://debug/bus?state=seoul`처럼 부른다(iOS 디버그 픽스처를 옮김). */
 internal object BusFixture {
     /** 시트 픽스처가 열어 둘 시트. */
-    enum class Sheet { Settings, Stop, Log, Help }
+    enum class Sheet { Settings, Stop, Log, Help, Approach }
 
     data class Realtime(
         val state: BusUiState,
@@ -34,9 +34,18 @@ internal object BusFixture {
     private val Gangnam = BusSeoulTargetStop.GANGNAM
     private val Today: LocalDate = LocalDate.now()
 
+    /** 픽스처 노선 이름 → 서버 노선 ID. */
+    private val routeIds = mapOf(
+        "10-1" to BusRealtimeLayout.ROUTE_10_1, "3102" to BusRealtimeLayout.ROUTE_3102, "3100" to BusRealtimeLayout.ROUTE_3100,
+        "3101" to BusRealtimeLayout.ROUTE_3101, "3100N" to BusRealtimeLayout.ROUTE_3100N, "7070" to BusRealtimeLayout.ROUTE_7070,
+        "9090" to BusRealtimeLayout.ROUTE_9090, "50" to BusRealtimeLayout.ROUTE_50, "62" to BusRealtimeLayout.ROUTE_62,
+        "80A" to BusRealtimeLayout.ROUTE_80A, "80B" to BusRealtimeLayout.ROUTE_80B, "4-1" to BusRealtimeLayout.ROUTE_4_1,
+    )
+
     private fun arrival(route: String, minutes: Int, stops: Int?, seats: BusSeats, eta: LocalTime? = null, realtime: Boolean = true) =
         BusArrivalRow(
             route = route,
+            routeId = routeIds.getValue(route),
             isRealtime = realtime,
             stopsBefore = stops,
             minutes = minutes,
@@ -120,6 +129,7 @@ internal object BusFixture {
             "stop" -> ready(base, BusTab.Seoul, sheet = Sheet.Stop)
             "log" -> ready(base, BusTab.Seoul, sheet = Sheet.Log)
             "help" -> ready(base, BusTab.City, sheet = Sheet.Help)
+            "approach" -> ready(base, BusTab.Seoul, sheet = Sheet.Approach)
             else -> null
         }
     }
@@ -157,6 +167,30 @@ internal object BusFixture {
             ),
         ),
     )
+
+    /** 버스 위치 픽스처가 열 노선: 카드 첫 실시간 행의 노선(없으면 카드 첫 노선). */
+    fun approachTarget(spec: BusSectionSpec): Pair<Int, String> =
+        cardRows(spec).firstNotNullOfOrNull { row -> BusApproachLogic.routeIdFor(row)?.let { it to row.route } }
+            ?: (spec.routeIds.first() to spec.routeNames.first())
+
+    /**
+     * 가까운 순 10개: 인덱스 2(3전, 22석) · 8(9전, 두 대 → '9전 · 2대')에 버스. 창은 10개(인덱스 0–9)이고,
+     * 버스 양옆 1('(미정차)', 회색) · 3 · 7 · 9는 남고 4–6만 '⋮' 한 줄로 접힌다. '한양대입구'가 두 번(0 · 2) 나온다.
+     */
+    fun approachSheet(): BusSheetState<BusApproachSheetModel> {
+        val names = listOf(
+            "한양대입구", "경기테크노파크(미정차)", "한양대입구", "해양중학교", "푸르지오6차후문",
+            "한국해양과학기술원", "협성연립삼거리(경유)", "안산갈대습지", "그랑시티자이2차건너편", "그랑시티자이1차건너편",
+        )
+        val vehicles = mapOf(
+            2 to listOf(BusApproachVehicle(BusSeats.Available(22))),
+            8 to listOf(BusApproachVehicle(BusSeats.Unknown), BusApproachVehicle(BusSeats.Available(31))),
+        )
+        val stations = names.mapIndexed { index, name ->
+            BusApproachStation(sequence = 40 - index, name = name, vehicles = vehicles[index].orEmpty())
+        }
+        return BusSheetState.Ready(BusApproachSheetModel("한양대ERICA컨벤션센터", stations))
+    }
 
     fun logSheet(): BusSheetState<BusDepartureLogModel> {
         val dates = BusDisplayLogic.logColumnDates(Today)

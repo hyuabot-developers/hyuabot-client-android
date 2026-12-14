@@ -69,6 +69,16 @@ input BuildingInput {
   west: Float
 }
 
+type BusApproachStation {
+  sequence: Int!
+
+  stopID: Int!
+
+  name: String!
+
+  vehicles: [BusVehicle!]!
+}
+
 type BusArrival {
   stops: Int
 
@@ -160,6 +170,8 @@ type BusRouteStop {
   log: [BusDepartureLog!]!
 
   minimumDispatchIntervals: [BusMinimumDispatchInterval!]!
+
+  approach(count: Int = 5): [BusApproachStation!]
 }
 
 """
@@ -229,6 +241,18 @@ type BusTimetable {
   time: LocalTime!
 
   weekday: String!
+}
+
+type BusVehicle {
+  plateNumber: String!
+
+  crowded: Int
+
+  seats: Int
+
+  lowFloor: Boolean
+
+  updatedAt: DateTime!
 }
 
 type Cafeteria {

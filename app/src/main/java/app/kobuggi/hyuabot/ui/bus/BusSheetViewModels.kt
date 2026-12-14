@@ -1,7 +1,9 @@
 package app.kobuggi.hyuabot.ui.bus
 
+import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.kobuggi.hyuabot.BusApproachSheetQuery
 import app.kobuggi.hyuabot.BusDepartureLogDialogQuery
 import app.kobuggi.hyuabot.BusStopDialogQuery
 import app.kobuggi.hyuabot.type.BusRouteStopInput
@@ -14,6 +16,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -140,4 +143,89 @@ class BusDepartureLogViewModel @Inject constructor(private val apolloClient: Apo
             }
         }
     }
+}
+
+/**
+ * 버스 위치 시트: 노선 하나 · 정류장 하나의 접근 버스. 30초 갱신은 시트가 열린 동안 화면이 [load]를 다시 부르고,
+ * 화면에 다시 돌아오면 [refreshIfStale]로 바로 한 번 받는다. [fetch]는 실패하면 null, [clock]은 밀리초(단조 증가).
+ */
+@HiltViewModel
+class BusApproachSheetViewModel internal constructor(
+    private val fetch: suspend (routeId: Int, stopId: Int) -> BusApproachSheetModel?,
+    private val clock: () -> Long,
+) : ViewModel() {
+    @Inject
+    constructor(apolloClient: ApolloClient) : this({ routeId, stopId -> fetchBusApproach(apolloClient, routeId, stopId) }, SystemClock::elapsedRealtime)
+
+    private val _state = MutableStateFlow<BusSheetState<BusApproachSheetModel>>(BusSheetState.Loading)
+    val state: StateFlow<BusSheetState<BusApproachSheetModel>> = _state.asStateFlow()
+
+    private var loadedFor: Pair<Int, Int>? = null
+    private var lastSuccessAt: Long? = null
+    private var job: Job? = null
+
+    /**
+     * [silent]이면 같은 대상의 지금 화면(값 · 오류)을 두고 뒤에서 다시 받는다. 성공하면 값으로 바꾸고, 실패하면
+     * 마지막 성공이 [STALE_MILLIS]보다 오래됐을 때만 오류로 바꾼다(그 전에는 그대로 둔다).
+     * 대상이 바뀌거나 [silent]가 아니면 로딩부터 다시 보인다.
+     */
+    fun load(routeId: Int, stopId: Int, silent: Boolean = false) {
+        val target = routeId to stopId
+        if (loadedFor != target) lastSuccessAt = null
+        val keep = silent && loadedFor == target && _state.value !is BusSheetState.Loading
+        loadedFor = target
+        if (!keep) _state.value = BusSheetState.Loading
+        job?.cancel()
+        job = viewModelScope.launch {
+            val model = fetch(routeId, stopId)
+            if (model != null) {
+                lastSuccessAt = clock()
+                _state.value = BusSheetState.Ready(model)
+            } else if (!keep || isOlderThan(STALE_MILLIS)) {
+                _state.value = BusSheetState.Failed
+            }
+        }
+    }
+
+    /** 화면에 돌아왔을 때: 받는 중이 아니고 마지막 성공이 [REFRESH_MILLIS]보다 오래됐으면(또는 대상이 다르면) 바로 뒤에서 받는다. */
+    fun refreshIfStale(routeId: Int, stopId: Int) {
+        if (job?.isActive == true && loadedFor == routeId to stopId) return
+        if (loadedFor != routeId to stopId || isOlderThan(REFRESH_MILLIS)) load(routeId, stopId, silent = true)
+    }
+
+    private fun isOlderThan(millis: Long): Boolean = lastSuccessAt?.let { clock() - it >= millis } ?: true
+
+    companion object {
+        const val REFRESH_MILLIS = 30_000L
+        const val STALE_MILLIS = 90_000L
+    }
+}
+
+/** 접근 버스 한 번 받기. 네트워크 · 응답 오류면 null. */
+private suspend fun fetchBusApproach(apolloClient: ApolloClient, routeId: Int, stopId: Int): BusApproachSheetModel? {
+    val response = try {
+        apolloClient.query(BusApproachSheetQuery(listOf(BusRouteStopInput(route = routeId, stop = stopId))))
+            .fetchPolicy(FetchPolicy.NetworkOnly).execute()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        null
+    }
+    if (response == null || response.exception != null) return null
+    return busApproachModelOf(response.data?.bus?.firstOrNull())
+}
+
+/** 응답 한 건 → 시트 값. 응답이 없으면 null(오류 화면). [BusApproachSheetQuery.Bus.approach]가 null이면 빈 목록(버스 없음). */
+internal fun busApproachModelOf(bus: BusApproachSheetQuery.Bus?): BusApproachSheetModel? {
+    bus ?: return null
+    return BusApproachSheetModel(
+        stopName = bus.stop.name,
+        stations = bus.approach.orEmpty().map { station ->
+            BusApproachStation(
+                sequence = station.sequence,
+                name = station.name,
+                vehicles = station.vehicles.map { BusApproachVehicle(BusApproachLogic.seatsOf(it.seats)) },
+            )
+        },
+    )
 }

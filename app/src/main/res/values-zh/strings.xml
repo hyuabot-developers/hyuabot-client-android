@@ -900,7 +900,9 @@
     <string name="bus_minutes_unit">分钟</string>
     <string name="bus_soon_arrival">即将到达</string>
     <string name="bus_stops_before">%1$d站前</string>
-    <string name="bus_stops_before_a11y">%1$d站前</string>
+    <plurals name="bus_stops_before_a11y">
+        <item quantity="other">%1$d站前</item>
+    </plurals>
     <string name="bus_seats">%1$d座</string>
     <string name="bus_seats_a11y">剩余%1$d座</string>
     <string name="bus_a11y_timetable_based">按时刻表</string>
@@ -941,6 +943,14 @@
     <string name="bus_log_column_a11y">%1$s %2$s 发车记录</string>
     <string name="bus_log_next_a11y">下一班 %1$s</string>
     <string name="bus_log_load_error">无法加载发车记录</string>
+    <string name="bus_approach_open_a11y">查看公交位置</string>
+    <string name="bus_approach_collapsed_a11y">省略%1$d个站</string>
+    <string name="bus_approach_no_vehicles">附近没有正在运行的公交</string>
+    <string name="bus_approach_load_error">无法加载公交位置</string>
+    <string name="bus_approach_bus_a11y">公交</string>
+    <string name="bus_approach_vehicle_count">%1$d辆</string>
+    <string name="bus_approach_vehicle_count_a11y">%1$d辆公交</string>
+    <string name="bus_approach_current_a11y">%1$s，本站</string>
     <string name="bus_timetable_weekdays">工作日</string>
     <string name="bus_timetable_saturday">周六</string>
     <string name="bus_timetable_sunday">周日</string>
