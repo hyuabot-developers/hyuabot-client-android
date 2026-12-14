@@ -1,7 +1,9 @@
 package app.kobuggi.hyuabot.ui.bus
 
 import android.content.Intent
+import android.content.ActivityNotFoundException
 import android.view.View
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -59,6 +61,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.net.toUri
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.ui.common.compose.bodyMediumLarge
 import app.kobuggi.hyuabot.ui.common.compose.NoticeSheet
@@ -67,6 +70,7 @@ import app.kobuggi.hyuabot.ui.common.compose.rememberSkeletonPulse
 import app.kobuggi.hyuabot.ui.common.compose.sectionHeaderStyle
 import app.kobuggi.hyuabot.ui.common.compose.skeletonPulse
 import app.kobuggi.hyuabot.ui.bus.realtime.BusSeoulTargetStop
+import app.kobuggi.hyuabot.ui.contact.ContactDirectory
 import app.kobuggi.hyuabot.ui.map.MapViewLifecycle
 import com.naver.maps.geometry.LatLng
 import com.naver.maps.map.CameraUpdate
@@ -302,40 +306,129 @@ private val TimeRange = DateTimeFormatter.ofPattern("HH:mm")
 private fun RouteRunningCard(route: BusRouteRunning) {
     val scheme = MaterialTheme.colorScheme
     val directions = listOf(route.up, route.down).filter { it.first != it.last || it.terminalName.isNotEmpty() }
-    val summary = directions.map {
-        stringResource(R.string.bus_stop_route_a11y_entry, it.terminalName, it.first.format(TimeRange), it.last.format(TimeRange))
-    }.joinToString(", ")
+    val typeLabel = busRouteTypeLabel(route.typeCode, route.typeName)
+    val summary = (
+        listOfNotNull(typeLabel) + directions.map {
+            stringResource(R.string.bus_stop_route_a11y_entry, it.terminalName, it.first.format(TimeRange), it.last.format(TimeRange))
+        }
+        ).joinToString(", ")
     val description = stringResource(R.string.bus_stop_route_a11y, route.routeName, summary)
-    BusSheetCard(Modifier.semantics(mergeDescendants = true) { contentDescription = description }) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            BusRouteBadge(route.routeName)
-        }
-        if (directions.isEmpty()) {
-            HorizontalDivider(Modifier.padding(start = 16.dp), color = scheme.outlineVariant)
-            Text(
-                stringResource(R.string.bus_stop_no_timetable),
-                style = MaterialTheme.typography.bodySmall,
-                color = scheme.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(horizontal = 16.dp, vertical = 10.dp),
-            )
-        }
-        directions.forEach { entry ->
-            HorizontalDivider(Modifier.padding(start = 16.dp), color = scheme.outlineVariant)
+    BusSheetCard {
+        Column(Modifier.semantics(mergeDescendants = true) { contentDescription = description }) {
             Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+                Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                BusRouteBadge(route.routeName)
+                if (typeLabel != null) {
+                    Text(
+                        typeLabel,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            if (directions.isEmpty()) {
+                HorizontalDivider(Modifier.padding(start = 16.dp), color = scheme.outlineVariant)
                 Text(
-                    stringResource(R.string.bus_direction, entry.terminalName),
-                    style = MaterialTheme.typography.bodyMediumLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+                    stringResource(R.string.bus_stop_no_timetable),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(horizontal = 16.dp, vertical = 10.dp),
                 )
+            }
+            directions.forEach { entry ->
+                HorizontalDivider(Modifier.padding(start = 16.dp), color = scheme.outlineVariant)
+                Row(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.bus_direction, entry.terminalName),
+                        style = MaterialTheme.typography.bodyMediumLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        "${entry.first.format(TimeRange)} – ${entry.last.format(TimeRange)}",
+                        style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = BUS_TNUM),
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+        route.company?.let { company ->
+            HorizontalDivider(Modifier.padding(start = 16.dp), color = scheme.outlineVariant)
+            RouteOperatorRow(company)
+        }
+    }
+}
+
+/** 노선 유형 코드 → 화면 문구. 모르는 코드는 서버 이름, 그것도 없으면 null. */
+@Composable
+private fun busRouteTypeLabel(code: String, serverName: String): String? {
+    val res = when (BusRouteKind.fromCode(code)) {
+        BusRouteKind.ExpressSeat -> R.string.bus_route_type_express_seat
+        BusRouteKind.Seat -> R.string.bus_route_type_seat
+        BusRouteKind.General -> R.string.bus_route_type_general
+        BusRouteKind.MetropolitanExpress -> R.string.bus_route_type_metropolitan_express
+        BusRouteKind.Ttabok -> R.string.bus_route_type_ttabok
+        BusRouteKind.GyeonggiCircular -> R.string.bus_route_type_gyeonggi_circular
+        BusRouteKind.Village -> R.string.bus_route_type_village
+        null -> null
+    }
+    return if (res != null) stringResource(res) else busRouteTypeFallbackName(code, serverName)
+}
+
+/** 운수사 행: 이름 + 전화번호. 번호가 있으면 행 전체를 눌러 전화 앱(ACTION_DIAL)을 연다. */
+@Composable
+private fun RouteOperatorRow(company: BusRouteCompany) {
+    val context = LocalContext.current
+    val scheme = MaterialTheme.colorScheme
+    val dialNumber = ContactDirectory.dialNumber(company.telephone)
+    val callDescription = stringResource(R.string.bus_stop_operator_call_a11y, company.name, company.telephone)
+    val operatorDescription = stringResource(R.string.bus_stop_operator_a11y, company.name)
+    val unavailableMessage = stringResource(R.string.inquiry_phone_unavailable)
+    val rowModifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).let { base ->
+        if (dialNumber.isEmpty()) {
+            base.semantics(mergeDescendants = true) { contentDescription = operatorDescription }
+        } else {
+            base
+                .clickable(role = Role.Button) {
+                    try {
+                        context.startActivity(Intent(Intent.ACTION_DIAL, "tel:$dialNumber".toUri()))
+                    } catch (_: ActivityNotFoundException) {
+                        // 전화 앱이 없는 태블릿 등
+                        Toast.makeText(context, unavailableMessage, Toast.LENGTH_SHORT).show()
+                    }
+                }
+                .semantics { contentDescription = callDescription }
+        }
+    }
+    Row(
+        modifier = rowModifier.padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            company.name,
+            style = MaterialTheme.typography.bodyMediumLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (dialNumber.isNotEmpty()) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(BusIcons.Phone, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(16.dp))
                 Text(
-                    "${entry.first.format(TimeRange)} – ${entry.last.format(TimeRange)}",
+                    company.telephone,
                     style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = BUS_TNUM),
+                    color = scheme.primary,
                     maxLines = 1,
                 )
             }

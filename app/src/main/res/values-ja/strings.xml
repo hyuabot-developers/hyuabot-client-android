@@ -1232,4 +1232,14 @@
     <string name="cafeteria_report_toast_menu_changed">メニューが変わったため再読み込みしました</string>
     <string name="cafeteria_report_toast_rate_limited">報告が多すぎます。しばらくしてからお試しください</string>
     <string name="cafeteria_report_toast_failed">報告できませんでした。しばらくしてからお試しください</string>
+    <!-- 정류장 정보 시트: 노선 유형 · 운수사 -->
+    <string name="bus_route_type_express_seat">直行座席</string>
+    <string name="bus_route_type_seat">座席</string>
+    <string name="bus_route_type_general">一般</string>
+    <string name="bus_route_type_metropolitan_express">広域急行</string>
+    <string name="bus_route_type_ttabok">タボク</string>
+    <string name="bus_route_type_gyeonggi_circular">京畿循環</string>
+    <string name="bus_route_type_village">マウル</string>
+    <string name="bus_stop_operator_a11y">運行会社 %1$s</string>
+    <string name="bus_stop_operator_call_a11y">%1$sに電話をかける、%2$s</string>
 </resources>
