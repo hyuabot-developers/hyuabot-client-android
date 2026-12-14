@@ -7,6 +7,8 @@ query BusStopDialogQuery($routeStops: [BusRouteStopInput!]!) {
         }
         route {
             name
+            type { code name }
+            company { name telephone }
             runningTime {
                 up { first, last, terminal { name } }
                 down { first, last, terminal { name } }

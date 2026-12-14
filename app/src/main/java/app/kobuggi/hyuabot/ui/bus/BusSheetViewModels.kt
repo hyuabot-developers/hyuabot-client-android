@@ -31,7 +31,18 @@ sealed interface BusSheetState<out T> {
 /** 방향 하나의 첫차 · 막차. [terminalName]은 종점 정류장 이름. */
 data class BusRunningEntry(val first: LocalTime, val last: LocalTime, val terminalName: String)
 
-data class BusRouteRunning(val routeName: String, val up: BusRunningEntry, val down: BusRunningEntry)
+/** 노선 운행사. [telephone]은 서버 값 그대로(비어 있을 수 있다). */
+data class BusRouteCompany(val name: String, val telephone: String)
+
+data class BusRouteRunning(
+    val routeName: String,
+    val up: BusRunningEntry,
+    val down: BusRunningEntry,
+    /** 서버 노선 유형 코드 · 이름. 코드를 모르면 화면이 [typeName]을 쓴다. */
+    val typeCode: String = "",
+    val typeName: String = "",
+    val company: BusRouteCompany? = null,
+)
 
 data class BusStopSheetModel(
     val stopName: String,
@@ -78,6 +89,9 @@ class BusStopSheetViewModel @Inject constructor(private val apolloClient: Apollo
                                 routeName = bus.route.name,
                                 up = BusRunningEntry(running.up.first, running.up.last, running.up.terminal.name),
                                 down = BusRunningEntry(running.down.first, running.down.last, running.down.terminal.name),
+                                typeCode = bus.route.type.code,
+                                typeName = bus.route.type.name,
+                                company = busRouteCompanyOf(bus.route.company.name, bus.route.company.telephone),
                             )
                         }.sortedBy { it.routeName },
                     ),

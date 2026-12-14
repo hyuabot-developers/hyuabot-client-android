@@ -1257,4 +1257,14 @@
     <string name="cafeteria_report_toast_menu_changed">The menu changed, so it was reloaded</string>
     <string name="cafeteria_report_toast_rate_limited">Too many reports. Please try again later</string>
     <string name="cafeteria_report_toast_failed">Couldn\'t send the report. Please try again later</string>
+    <!-- 정류장 정보 시트: 노선 유형 · 운수사 -->
+    <string name="bus_route_type_express_seat">Express Seat</string>
+    <string name="bus_route_type_seat">Seat</string>
+    <string name="bus_route_type_general">General</string>
+    <string name="bus_route_type_metropolitan_express">Metro Express</string>
+    <string name="bus_route_type_ttabok">Ttabok</string>
+    <string name="bus_route_type_gyeonggi_circular">Gyeonggi Circular</string>
+    <string name="bus_route_type_village">Village</string>
+    <string name="bus_stop_operator_a11y">Operator %1$s</string>
+    <string name="bus_stop_operator_call_a11y">Call %1$s, %2$s</string>
 </resources>

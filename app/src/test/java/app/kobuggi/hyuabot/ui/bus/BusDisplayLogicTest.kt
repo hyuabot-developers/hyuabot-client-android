@@ -299,4 +299,33 @@ class BusDisplayLogicTest {
     }
 
     // endregion
+
+    @Test
+    fun routeKindMapsKnownCodesAndRejectsUnknown() {
+        assertEquals(BusRouteKind.ExpressSeat, BusRouteKind.fromCode("11"))
+        assertEquals(BusRouteKind.Seat, BusRouteKind.fromCode("12"))
+        assertEquals(BusRouteKind.General, BusRouteKind.fromCode("13"))
+        assertEquals(BusRouteKind.MetropolitanExpress, BusRouteKind.fromCode("14"))
+        assertEquals(BusRouteKind.Ttabok, BusRouteKind.fromCode("15"))
+        assertEquals(BusRouteKind.GyeonggiCircular, BusRouteKind.fromCode("16"))
+        assertEquals(BusRouteKind.Village, BusRouteKind.fromCode(" 30 "))
+        assertNull(BusRouteKind.fromCode("99"))
+        assertNull(BusRouteKind.fromCode(""))
+    }
+
+    @Test
+    fun routeCompanyTrimsAndDropsBlankNames() {
+        assertEquals(BusRouteCompany("경원여객", "031-492-2260"), busRouteCompanyOf(" 경원여객 ", " 031-492-2260 "))
+        assertEquals(BusRouteCompany("경원여객", ""), busRouteCompanyOf("경원여객", "   "))
+        assertNull(busRouteCompanyOf("  ", "031-492-2260"))
+        assertNull(busRouteCompanyOf("", ""))
+    }
+
+    @Test
+    fun routeTypeFallsBackToServerNameOnlyForUnknownCodes() {
+        assertNull(busRouteTypeFallbackName("11", "직행좌석형시내버스"))
+        assertEquals("좌석형시외버스", busRouteTypeFallbackName("42", " 좌석형시외버스 "))
+        assertNull(busRouteTypeFallbackName("42", "  "))
+        assertNull(busRouteTypeFallbackName("", ""))
+    }
 }

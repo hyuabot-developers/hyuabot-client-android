@@ -78,6 +78,31 @@ sealed interface BusTimetableState {
 
 data class BusTimetableRow(val entry: BusTimetableEntry, val state: BusTimetableState)
 
+/** 서버 노선 유형 코드(경기도 버스 노선 유형). 서버 이름은 한국어뿐이라 화면이 코드로 문구를 고른다. */
+enum class BusRouteKind(val code: String) {
+    ExpressSeat("11"),
+    Seat("12"),
+    General("13"),
+    MetropolitanExpress("14"),
+    Ttabok("15"),
+    GyeonggiCircular("16"),
+    Village("30"),
+    ;
+
+    companion object {
+        /** 모르는 코드는 null. 화면은 이때 서버 이름을 그대로 쓴다. */
+        fun fromCode(code: String): BusRouteKind? = entries.firstOrNull { it.code == code.trim() }
+    }
+}
+
+/** 운수사 행 데이터. 이름이 비면 행을 그리지 않으므로 null, 이름과 번호는 앞뒤 공백을 지운다. */
+fun busRouteCompanyOf(name: String, telephone: String): BusRouteCompany? =
+    name.trim().takeIf { it.isNotEmpty() }?.let { BusRouteCompany(it, telephone.trim()) }
+
+/** 모르는 유형 코드일 때 대신 보여줄 서버 이름. 아는 코드(화면 문구 사용)나 빈 이름이면 null. */
+fun busRouteTypeFallbackName(code: String, serverName: String): String? =
+    if (BusRouteKind.fromCode(code) != null) null else serverName.trim().ifEmpty { null }
+
 /** [hour]는 0~27. 24 이상은 자정 이후 블록('00시' + '자정 이후')이다. */
 data class BusTimetableHourGroup(val hour: Int, val rows: List<BusTimetableRow>)
 
