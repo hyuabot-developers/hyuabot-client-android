@@ -39,6 +39,8 @@ data class SubwayArrival(
     val delayMinutes: Int? = null,
     /** 합쳐진 목록(4호선 + 수인분당선)에서만 채운다. 접근성 문장 앞에 노선 이름을 붙이는 데 쓴다. */
     val line: SubwayLine? = null,
+    /** 열차번호. 빠른 환승에서 같은 열차를 가려내는 데 쓴다. 모르면 null. */
+    val trainNumber: String? = null,
 )
 
 enum class SubwayPositionKind { Entering, Arrived, Departed }

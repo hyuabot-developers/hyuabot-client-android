@@ -117,6 +117,7 @@ class SubwayViewModel @Inject constructor(private val apolloClient: ApolloClient
                         status = entry.status,
                         location = entry.location,
                         delayMinutes = entry.delayMinutes,
+                        trainNumber = entry.trainNumber,
                     )
                 }
 

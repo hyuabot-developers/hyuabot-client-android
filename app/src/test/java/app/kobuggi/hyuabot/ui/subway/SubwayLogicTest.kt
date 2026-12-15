@@ -19,7 +19,8 @@ class SubwayLogicTest {
         location: String? = null,
         origin: String? = null,
         last: Boolean = false,
-    ) = SubwayArrival(terminalId, name, origin, minutes, realtime, last, status, location)
+        train: String? = null,
+    ) = SubwayArrival(terminalId, name, origin, minutes, realtime, last, status, location, trainNumber = train)
 
     @Test
     fun `soon needs a live train that is departing or within a minute`() {
@@ -137,7 +138,7 @@ class SubwayLogicTest {
     // ───────────────────────── 환승 ─────────────────────────
 
     @Test
-    fun `to hanyang uses direct trains and the first line 4 departure with the buffer`() {
+    fun `to hanyang uses live direct trains and the first line 4 departure at oido`() {
         val oido = listOf(
             arrival("K251", "한대앞", 10),
             arrival("K258", "오이도", 6),
@@ -146,16 +147,60 @@ class SubwayLogicTest {
         )
         val line4 = listOf(4, 7, 8).map { arrival("K409", "당고개", it) }
         val routes = SubwayTransferLogic.toHanyang(oido, line4)
+        // 버퍼 0분: 6분 도착 → 7분 출발 4호선.
         assertEquals(listOf(6, 10), routes.map { it.first.minutes })
-        assertEquals(8, routes[0].second?.minutes)
-        assertEquals(2, routes[0].waitMinutes)
+        assertEquals(7, routes[0].second?.minutes)
+        assertEquals(1, routes[0].waitMinutes)
         assertNull(routes[1].second)
     }
 
     @Test
+    fun `to hanyang allows a same minute transfer at oido`() {
+        val routes = SubwayTransferLogic.toHanyang(listOf(arrival("K258", "오이도", 6)), listOf(arrival("K409", "당고개", 6)))
+        assertEquals(0, routes.single().waitMinutes)
+    }
+
+    @Test
     fun `to hanyang drops an oido train without a line 4 departure`() {
-        val routes = SubwayTransferLogic.toHanyang(listOf(arrival("K258", "오이도", 6)), listOf(arrival("K409", "당고개", 7)))
+        val routes = SubwayTransferLogic.toHanyang(listOf(arrival("K258", "오이도", 6)), listOf(arrival("K409", "당고개", 5)))
         assertTrue(routes.isEmpty())
+    }
+
+    @Test
+    fun `to hanyang drops a transfer that a scheduled direct train beats`() {
+        val oido = listOf(
+            arrival("K258", "오이도", 3),
+            arrival("K209", "왕십리", 10, realtime = false),
+        )
+        val routes = SubwayTransferLogic.toHanyang(oido, listOf(arrival("K409", "당고개", 12)))
+        assertTrue(routes.isEmpty())
+    }
+
+    @Test
+    fun `to hanyang does not count trains starting at oido as direct`() {
+        val oido = listOf(
+            arrival("K258", "오이도", 3),
+            arrival("K209", "왕십리", 5, realtime = false, origin = "K258"),
+        )
+        val routes = SubwayTransferLogic.toHanyang(oido, listOf(arrival("K409", "당고개", 8)))
+        assertEquals(listOf(3), routes.map { it.first.minutes })
+        assertEquals(8, routes.single().second?.minutes)
+    }
+
+    @Test
+    fun `to hanyang keeps only the latest take for one line 4 departure`() {
+        val oido = listOf(arrival("K258", "오이도", 2), arrival("K258", "오이도", 5))
+        val routes = SubwayTransferLogic.toHanyang(oido, listOf(arrival("K409", "당고개", 9)))
+        assertEquals(listOf(5), routes.map { it.first.minutes })
+        assertEquals(4, routes.single().waitMinutes)
+    }
+
+    @Test
+    fun `to hanyang drops a transfer when a direct train is at oido in the same minute`() {
+        val oido = listOf(arrival("K258", "오이도", 6), arrival("K209", "왕십리", 6))
+        val routes = SubwayTransferLogic.toHanyang(oido, listOf(arrival("K409", "당고개", 9)))
+        assertEquals(listOf(6), routes.map { it.first.minutes })
+        assertNull(routes.single().second)
     }
 
     @Test
@@ -165,38 +210,81 @@ class SubwayLogicTest {
     }
 
     @Test
-    fun `to incheon pairs an oido transfer inside the twenty minute window`() {
+    fun `to incheon pairs an oido departure after the ride and waits from the oido arrival`() {
         val line4Down = listOf(arrival("K456", "오이도", 1), arrival("K456", "오이도", 13))
         val suinDown = listOf(arrival("K272", "인천", 9))
         val oidoDown = listOf(arrival("K272", "인천", 25, origin = "K258"), arrival("K272", "인천", 40, origin = "K258"))
         val routes = SubwayTransferLogic.toIncheon(line4Down, suinDown, oidoDown)
-        // 1분 열차: 21분 이후 · 다음 직통(9분) + 20분 이전 → 25분 출발. 13분 열차: 뒤에 직통이 없어 33분 이후 첫 출발(40분).
+        // 1분 열차: 오이도 20분 도착 → 25분 출발(다음 직통 9분은 오이도 28분). 13분 열차: 32분 도착 → 40분 출발.
         assertEquals(listOf(1, 9, 13), routes.map { it.first.minutes })
-        assertEquals(24, routes[0].waitMinutes)
-        assertEquals(27, routes[2].waitMinutes)
+        assertEquals(5, routes[0].waitMinutes)
+        assertEquals(8, routes[2].waitMinutes)
         assertNull(routes[1].second)
         assertEquals(SubwayRouteLine.Line4, routes[0].first.line)
         assertEquals(SubwayRouteLine.Suin, routes[0].second?.line)
     }
 
     @Test
-    fun `to incheon drops a transfer that departs after the next direct train plus twenty minutes`() {
+    fun `to incheon drops a transfer that leaves oido after the next direct train`() {
         val routes = SubwayTransferLogic.toIncheon(
             campusLine4Down = listOf(arrival("K456", "오이도", 1)),
             campusSuinDown = listOf(arrival("K272", "인천", 9)),
-            oidoSuinDown = listOf(arrival("K272", "인천", 45, origin = "K258")),
+            oidoSuinDown = listOf(arrival("K272", "인천", 28, origin = "K258")),
         )
         assertEquals(listOf(9), routes.map { it.first.minutes })
     }
 
     @Test
-    fun `to incheon ignores scheduled direct trains and oido trains not starting at oido`() {
+    fun `to incheon compares with scheduled direct trains but lists only live ones`() {
         val routes = SubwayTransferLogic.toIncheon(
             campusLine4Down = listOf(arrival("K456", "오이도", 1)),
             campusSuinDown = listOf(arrival("K272", "인천", 9, realtime = false)),
-            oidoSuinDown = listOf(arrival("K272", "인천", 30, origin = "K251")),
+            oidoSuinDown = listOf(arrival("K272", "인천", 30, origin = "K258")),
         )
         assertTrue(routes.isEmpty())
+    }
+
+    @Test
+    fun `to incheon uses a live oido train even without an origin`() {
+        val routes = SubwayTransferLogic.toIncheon(
+            campusLine4Down = listOf(arrival("K456", "오이도", 1)),
+            campusSuinDown = emptyList(),
+            oidoSuinDown = listOf(arrival("K258", "오이도", 21), arrival("K272", "인천", 22)),
+        )
+        assertEquals(22, routes.single().second?.minutes)
+        assertEquals(2, routes.single().waitMinutes)
+    }
+
+    @Test
+    fun `to incheon skips the direct train itself as the second leg`() {
+        val routes = SubwayTransferLogic.toIncheon(
+            campusLine4Down = listOf(arrival("K456", "오이도", 1)),
+            campusSuinDown = listOf(arrival("K272", "인천", 3, train = "6001")),
+            oidoSuinDown = listOf(arrival("K272", "인천", 21, train = "6001"), arrival("K272", "인천", 24, origin = "K258")),
+        )
+        // 3분 직통은 오이도 22분이라 24분 출발 환승이 더 늦어 버린다. 직통 열차 자체(시각이 21분으로 잡혀도)는 둘째 열차로 쓰지 않는다.
+        assertEquals(listOf(3), routes.map { it.first.minutes })
+    }
+
+    @Test
+    fun `to incheon never pairs a scheduled through train as the second leg`() {
+        val routes = SubwayTransferLogic.toIncheon(
+            campusLine4Down = listOf(arrival("K456", "오이도", 1)),
+            campusSuinDown = listOf(arrival("K272", "인천", 3)),
+            oidoSuinDown = listOf(arrival("K272", "인천", 20, realtime = false, origin = "K210")),
+        )
+        assertEquals(listOf(3), routes.map { it.first.minutes })
+    }
+
+    @Test
+    fun `to incheon keeps only the latest line 4 train for one oido departure`() {
+        val routes = SubwayTransferLogic.toIncheon(
+            campusLine4Down = listOf(arrival("K456", "오이도", 1), arrival("K456", "오이도", 5)),
+            campusSuinDown = emptyList(),
+            oidoSuinDown = listOf(arrival("K272", "인천", 30, origin = "K258")),
+        )
+        assertEquals(listOf(5), routes.map { it.first.minutes })
+        assertEquals(6, routes.single().waitMinutes)
     }
 
     @Test
