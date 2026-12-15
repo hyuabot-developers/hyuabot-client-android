@@ -940,6 +940,7 @@
     <string name="bus_notice_a11y">Bus notice %1$d of %2$d: %3$s, tap for the next notice</string>
     <string name="bus_direction">To %1$s</string>
     <string name="bus_arrive_time">%1$s arrival</string>
+    <string name="bus_destination_arrive_time">%1$s arrival %2$s</string>
     <string name="bus_hero_arrive_clock">Arrives %1$s</string>
     <string name="bus_minutes_value">%1$d min</string>
     <string name="bus_minutes_unit">min</string>

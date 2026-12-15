@@ -895,6 +895,7 @@
     <string name="bus_notice_a11y">バスのお知らせ %1$d/%2$d: %3$s、タップで次のお知らせ</string>
     <string name="bus_direction">%1$s方面</string>
     <string name="bus_arrive_time">%1$s 到着</string>
+    <string name="bus_destination_arrive_time">%1$s %2$s 到着</string>
     <string name="bus_hero_arrive_clock">%1$s 到着</string>
     <string name="bus_minutes_value">%1$d分</string>
     <string name="bus_minutes_unit">分</string>

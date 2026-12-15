@@ -950,6 +950,7 @@
     <string name="bus_notice_a11y">버스 공지 %1$d/%2$d: %3$s, 눌러서 다음 공지</string>
     <string name="bus_direction">%1$s 방면</string>
     <string name="bus_arrive_time">%1$s 도착</string>
+    <string name="bus_destination_arrive_time">%1$s %2$s 도착</string>
     <string name="bus_hero_arrive_clock">%1$s 도착</string>
     <string name="bus_minutes_value">%1$d분</string>
     <string name="bus_minutes_unit">분</string>
