@@ -2,7 +2,6 @@ package app.kobuggi.hyuabot.ui.common.compose
 
 import android.os.SystemClock
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -19,9 +18,9 @@ import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -55,7 +54,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -178,33 +176,25 @@ fun AutoRefreshFab(
     val container by animateColorAsState(palette.selected, label = "autoRefreshContainer")
     val content by animateColorAsState(palette.onSelected, label = "autoRefreshContent")
     val animated = animationsEnabled()
-    val progress = remember { Animatable(1f) }
+    var progress by remember { mutableFloatStateOf(1f) }
     val fullSeconds = ((controller.intervalMillis + STEP_MILLIS - 1) / STEP_MILLIS).toInt()
     var secondsLeft by remember(controller) { mutableIntStateOf(fullSeconds) }
     LaunchedEffect(controller, animated) {
         snapshotFlow { controller.cycleStartMillis to controller.nextAtMillis }.collectLatest { (start, end) ->
             if (end == 0L) {
                 // 받는 동안은 링을 꽉 채워 두고(iOS와 같다), 받기가 끝나면 그때부터 줄인다.
-                progress.snapTo(1f)
+                progress = 1f
                 return@collectLatest
             }
             val total = (end - start).coerceAtLeast(1L)
-            fun remaining() = (end - controller.now()).coerceIn(0L, total)
-            if (animated) {
-                val left = remaining()
-                progress.snapTo(left.toFloat() / total)
-                // 링은 시계와 맞아야 하므로 시스템 애니메이션 배율(개발자 옵션 · 절전)을 따르지 않는다.
-                withContext(RealTimeMotion) {
-                    progress.animateTo(0f, tween(durationMillis = left.toInt(), easing = LinearEasing))
-                }
-            } else {
-                // 애니메이션을 끈 기기: 1초 단위로 줄인다.
-                while (true) {
-                    val left = remaining()
-                    progress.snapTo(left.toFloat() / total)
-                    if (left == 0L) break
-                    delay(STEP_MILLIS)
-                }
+            // 링 끝이 1dp쯤 움직일 때만 다시 그린다. 매 프레임 줄이면 화면이 가만히 있어도 주기 내내 프레임을 그리게 된다.
+            // 애니메이션을 끈 기기는 1초 단위로 줄인다. 시계에 맞춰 재므로 시스템 애니메이션 배율은 따르지 않는다.
+            val step = if (animated) (total / RING_STEPS).coerceAtLeast(MIN_RING_STEP_MILLIS) else STEP_MILLIS
+            while (true) {
+                val left = (end - controller.now()).coerceIn(0L, total)
+                progress = left.toFloat() / total
+                if (left == 0L) break
+                delay(minOf(step, left))
             }
         }
     }
@@ -249,7 +239,7 @@ fun AutoRefreshFab(
                     val arcSize = Size(size.width - stroke, size.height - stroke)
                     val topLeft = Offset(inset, inset)
                     drawArc(content.copy(alpha = SPENT_ALPHA), 0f, 360f, false, topLeft, arcSize, style = Stroke(stroke))
-                    drawArc(content, -90f, 360f * progress.value, false, topLeft, arcSize, style = Stroke(stroke))
+                    drawArc(content, -90f, 360f * progress, false, topLeft, arcSize, style = Stroke(stroke))
                 }
                 // 매초 바뀌는 숫자는 읽지 않는다.
                 .clearAndSetSemantics {},
@@ -295,7 +285,6 @@ private const val SPENT_ALPHA = 0.25f
 private const val SPIN_MILLIS = 900
 private const val STEP_MILLIS = 1_000L
 
-/** 시스템 애니메이션 배율과 무관하게 실제 시간대로 움직인다. */
-private object RealTimeMotion : MotionDurationScale {
-    override val scaleFactor: Float = 1f
-}
+/** 링 둘레(지름 41.5dp)를 dp로 센 값. 링은 한 주기에 이만큼의 단계로 줄어든다. */
+private const val RING_STEPS = 130L
+private const val MIN_RING_STEP_MILLIS = 50L
