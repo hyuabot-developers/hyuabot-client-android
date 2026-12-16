@@ -1253,4 +1253,22 @@
     <string name="bus_route_type_village">社区</string>
     <string name="bus_stop_operator_a11y">运营公司 %1$s</string>
     <string name="bus_stop_operator_call_a11y">致电%1$s，%2$s</string>
+    <string name="bus_alternative_depart_in">%1$d分钟后出发</string>
+    <string name="bus_alternative_depart_now">即将出发</string>
+    <string name="bus_alternative_a11y_option">经%1$s，%2$s到达</string>
+    <string name="bus_alternative_a11y_card">替代路线</string>
+    <string name="bus_alternative_mode_shuttle">班车</string>
+    <string name="bus_alternative_mode_line4">4号线</string>
+    <string name="bus_alternative_mode_suin">水仁·盆唐线</string>
+    <string name="bus_alternative_mode_line2">2号线</string>
+    <string name="bus_alternative_mode_walk">步行</string>
+    <string name="bus_alternative_place_shuttlecock">羽毛球场</string>
+    <string name="bus_alternative_place_dormitory">宿舍</string>
+    <string name="bus_alternative_place_kitech">KITECH</string>
+    <string name="bus_alternative_place_convention">会展中心</string>
+    <string name="bus_alternative_place_handae">汉大前</string>
+    <string name="bus_alternative_place_sangnoksu">常绿树</string>
+    <string name="bus_alternative_place_sadang">舍堂</string>
+    <string name="bus_alternative_place_hanyang_entrance">汉阳大学入口</string>
+    <string name="bus_alternative_place_suwon">水原站</string>
 </resources>

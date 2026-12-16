@@ -1,0 +1,43 @@
+query BusAlternativeRouteQuery(
+    $shuttleStops: [ShuttleStopInput!]!
+    $after: LocalTime
+    $date: Date
+    $subwayLanguage: String!
+    $subwayKeys: [SubwayStationInput!]!
+    $busInput: [BusRouteStopInput!]!
+) {
+    shuttle(input: { stops: $shuttleStops, date: $date, after: $after }) {
+        stops {
+            name
+            timetable {
+                order {
+                    stops { stop time }
+                }
+            }
+        }
+    }
+    subway(input: { language: $subwayLanguage, keys: $subwayKeys }) {
+        stationID
+        minutes
+        arrival {
+            direction
+            entries {
+                minutes
+                isRealtime
+                terminal { stationID }
+            }
+        }
+    }
+    bus(input: $busInput) {
+        route { seq }
+        stop { seq }
+        minutes
+        arrival {
+            minutes
+            isRealtime
+            time
+            arrivalTime
+            destinationTravelMinutes { destinationStopId minutes }
+        }
+    }
+}

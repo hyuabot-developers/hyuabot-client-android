@@ -1279,4 +1279,22 @@
     <string name="bus_route_type_village">Village</string>
     <string name="bus_stop_operator_a11y">Operator %1$s</string>
     <string name="bus_stop_operator_call_a11y">Call %1$s, %2$s</string>
+    <string name="bus_alternative_depart_in">Leaves in %1$d min</string>
+    <string name="bus_alternative_depart_now">Leaving now</string>
+    <string name="bus_alternative_a11y_option">Via %1$s, arrives %2$s</string>
+    <string name="bus_alternative_a11y_card">Alternative routes</string>
+    <string name="bus_alternative_mode_shuttle">Shuttle</string>
+    <string name="bus_alternative_mode_line4">Line 4</string>
+    <string name="bus_alternative_mode_suin">Suin-Bundang</string>
+    <string name="bus_alternative_mode_line2">Line 2</string>
+    <string name="bus_alternative_mode_walk">Walk</string>
+    <string name="bus_alternative_place_shuttlecock">Shuttlecock</string>
+    <string name="bus_alternative_place_dormitory">Dormitory</string>
+    <string name="bus_alternative_place_kitech">KITECH</string>
+    <string name="bus_alternative_place_convention">Convention Ctr.</string>
+    <string name="bus_alternative_place_handae">Hanyang Univ.</string>
+    <string name="bus_alternative_place_sangnoksu">Sangnoksu</string>
+    <string name="bus_alternative_place_sadang">Sadang</string>
+    <string name="bus_alternative_place_hanyang_entrance">HYU Entrance</string>
+    <string name="bus_alternative_place_suwon">Suwon Stn.</string>
 </resources>
