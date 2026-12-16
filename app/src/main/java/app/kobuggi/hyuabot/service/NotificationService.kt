@@ -99,7 +99,7 @@ class NotificationService : FirebaseMessagingService() {
             .setGroup(NOTIFICATION_GROUP_ID)
             .setContentTitle(notificationTitle)
             .setContentText(notificationBody)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_notification_reading_room)
             .setContentIntent(
                 contentIntent?.let {
                     PendingIntent.getActivity(this, notifyId, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -134,7 +134,7 @@ class NotificationService : FirebaseMessagingService() {
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(Notification.BigTextStyle().bigText(body))
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_notification_inquiry)
             .setCategory(Notification.CATEGORY_MESSAGE)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
