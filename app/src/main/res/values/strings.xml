@@ -1288,4 +1288,22 @@
     <string name="bus_route_type_village">마을</string>
     <string name="bus_stop_operator_a11y">운수사 %1$s</string>
     <string name="bus_stop_operator_call_a11y">%1$s에 전화 걸기, %2$s</string>
+    <string name="bus_alternative_depart_in">%1$d분 후 출발</string>
+    <string name="bus_alternative_depart_now">곧 출발</string>
+    <string name="bus_alternative_a11y_option">%1$s 경유, %2$s 도착</string>
+    <string name="bus_alternative_a11y_card">대체 경로</string>
+    <string name="bus_alternative_mode_shuttle">셔틀</string>
+    <string name="bus_alternative_mode_line4">4호선</string>
+    <string name="bus_alternative_mode_suin">수인분당</string>
+    <string name="bus_alternative_mode_line2">2호선</string>
+    <string name="bus_alternative_mode_walk">도보</string>
+    <string name="bus_alternative_place_shuttlecock">셔틀콕</string>
+    <string name="bus_alternative_place_dormitory">기숙사</string>
+    <string name="bus_alternative_place_kitech">생기원</string>
+    <string name="bus_alternative_place_convention">컨벤션센터</string>
+    <string name="bus_alternative_place_handae">한대앞</string>
+    <string name="bus_alternative_place_sangnoksu">상록수</string>
+    <string name="bus_alternative_place_sadang">사당</string>
+    <string name="bus_alternative_place_hanyang_entrance">한양대입구</string>
+    <string name="bus_alternative_place_suwon">수원역</string>
 </resources>

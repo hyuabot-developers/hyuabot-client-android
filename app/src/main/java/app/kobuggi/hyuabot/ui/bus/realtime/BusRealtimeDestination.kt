@@ -124,6 +124,7 @@ fun BusRealtimeDestination(
     val lifecycleOwner = LocalLifecycleOwner.current
 
     val liveState by viewModel.state.collectAsStateWithLifecycle()
+    val liveAlternative by viewModel.alternative.collectAsStateWithLifecycle()
     val liveLayout by viewModel.layout.collectAsStateWithLifecycle()
     val liveTab by viewModel.selectedTab.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
@@ -221,6 +222,8 @@ fun BusRealtimeDestination(
             isRefreshing = fixture == null && isRefreshing,
             actions = actions,
             autoRefresh = autoRefresh.takeIf { fixture == null },
+            // 고정 화면(fixture)은 네트워크에 따라 카드가 생기거나 사라지지 않게 대체 경로를 그리지 않는다.
+            alternative = liveAlternative.takeIf { fixture == null },
         )
     }
 

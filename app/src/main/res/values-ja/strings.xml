@@ -1253,4 +1253,22 @@
     <string name="bus_route_type_village">マウル</string>
     <string name="bus_stop_operator_a11y">運行会社 %1$s</string>
     <string name="bus_stop_operator_call_a11y">%1$sに電話をかける、%2$s</string>
+    <string name="bus_alternative_depart_in">%1$d分後に出発</string>
+    <string name="bus_alternative_depart_now">まもなく出発</string>
+    <string name="bus_alternative_a11y_option">%1$s経由、%2$s着</string>
+    <string name="bus_alternative_a11y_card">代替ルート</string>
+    <string name="bus_alternative_mode_shuttle">シャトル</string>
+    <string name="bus_alternative_mode_line4">4号線</string>
+    <string name="bus_alternative_mode_suin">水仁·盆唐線</string>
+    <string name="bus_alternative_mode_line2">2号線</string>
+    <string name="bus_alternative_mode_walk">徒歩</string>
+    <string name="bus_alternative_place_shuttlecock">シャトルコック</string>
+    <string name="bus_alternative_place_dormitory">寮</string>
+    <string name="bus_alternative_place_kitech">KITECH</string>
+    <string name="bus_alternative_place_convention">コンベンションセンター</string>
+    <string name="bus_alternative_place_handae">漢大前</string>
+    <string name="bus_alternative_place_sangnoksu">常緑樹</string>
+    <string name="bus_alternative_place_sadang">舎堂</string>
+    <string name="bus_alternative_place_hanyang_entrance">漢陽大入口</string>
+    <string name="bus_alternative_place_suwon">水原駅</string>
 </resources>

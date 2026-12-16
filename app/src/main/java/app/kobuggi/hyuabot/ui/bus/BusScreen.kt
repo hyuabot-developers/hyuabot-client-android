@@ -35,6 +35,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.bus.alternative.BusAlternativeCard
+import app.kobuggi.hyuabot.ui.bus.alternative.BusAlternativeCardModel
 import app.kobuggi.hyuabot.ui.common.compose.ServiceEndedCard
 import app.kobuggi.hyuabot.ui.common.compose.AutoRefreshController
 import app.kobuggi.hyuabot.ui.common.compose.AutoRefreshFab
@@ -62,7 +64,7 @@ data class BusActions(
     val onSegmentBounds: (Rect) -> Unit = {},
 )
 
-private enum class BusItem { Segments, Notice, Hero, Card, Error }
+private enum class BusItem { Segments, Notice, Hero, Card, Alternative, Error }
 
 /** 탭의 페이지 색조. 세그먼트와 새로고침 FAB가 같이 쓴다. */
 private val BusTab.tone: HyuabotSegmentTone
@@ -91,6 +93,8 @@ fun BusScreen(
     actions: BusActions,
     modifier: Modifier = Modifier,
     autoRefresh: AutoRefreshController? = null,
+    /** 정류장 카드 아래 대체 경로 카드. 없으면 그리지 않는다. */
+    alternative: BusAlternativeCardModel? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -187,6 +191,7 @@ fun BusScreen(
                             model = state.model,
                             noticeRotation = noticeRotation,
                             actions = actions,
+                            alternative = alternative,
                         )
                     }
                 }
@@ -200,6 +205,7 @@ private fun LazyListScope.busReadyItems(
     model: BusScreenModel,
     noticeRotation: NoticeRotation,
     actions: BusActions,
+    alternative: BusAlternativeCardModel?,
 ) {
     val tabModel = model.tab(tab)
     if (model.notices.isNotEmpty()) {
@@ -242,6 +248,9 @@ private fun LazyListScope.busReadyItems(
                 BusCardFooter(card.spec, { actions.onTimetable(card.spec) }, { actions.onLog(card.spec) })
             }
         }
+    }
+    if (alternative != null) {
+        item(key = "alternative-$tab", contentType = BusItem.Alternative) { BusAlternativeCard(alternative) }
     }
 }
 
