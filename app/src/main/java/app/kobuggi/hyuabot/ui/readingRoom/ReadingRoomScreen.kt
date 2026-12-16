@@ -62,13 +62,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -245,7 +240,7 @@ private fun RoomTopBar(onBack: () -> Unit, scrollBehavior: TopAppBarScrollBehavi
                     .clearAndSetSemantics {},
             )
             IconButton(onClick = onBack) {
-                Icon(RoomIcons.Back, contentDescription = stringResource(R.string.reading_room_back))
+                Icon(HyuabotIcons.ArrowBack, contentDescription = stringResource(R.string.reading_room_back))
             }
         }
         Box(
@@ -363,7 +358,7 @@ private fun AlarmCard(state: ReadingRoomUiState, actions: ReadingRoomActions, mo
                 modifier = Modifier.size(RoomDimens.HeadIcon).clip(CircleShape).background(brand.brandTint),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(RoomIcons.Timer, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(20.dp))
+                Icon(HyuabotIcons.Timer, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(20.dp))
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
@@ -667,7 +662,7 @@ private fun BellToggle(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                if (on) RoomIcons.BellFilled else RoomIcons.Bell,
+                if (on) HyuabotIcons.NotificationsFilled else HyuabotIcons.Notifications,
                 contentDescription = null,
                 tint = if (on) scheme.primary else scheme.onSurfaceVariant,
                 modifier = Modifier.size(16.dp),
@@ -978,48 +973,4 @@ private fun messageText(message: ReadingRoomMessage, state: ReadingRoomUiState):
         ReadingRoomMessage.AlarmCancelled -> resources.getString(R.string.reading_room_snack_alarm_cancelled)
         ReadingRoomMessage.PermissionDenied -> resources.getString(R.string.reading_room_noti_denied)
     }
-}
-
-// ───────────────────────── 아이콘 (보드 SVG 24 격자 선 아이콘) ─────────────────────────
-
-private object RoomIcons {
-    private fun line(name: String, width: Float, vararg paths: Pair<String, Boolean>): ImageVector =
-        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
-            paths.forEach { (data, filled) ->
-                addPath(
-                    pathData = addPathNodes(data),
-                    fill = if (filled) SolidColor(Color.Black) else null,
-                    stroke = SolidColor(Color.Black),
-                    strokeLineWidth = width,
-                    strokeLineCap = StrokeCap.Round,
-                    strokeLineJoin = StrokeJoin.Round,
-                )
-            }
-        }.build()
-
-    val Back = line("RoomBack", 2f, "M19 12H5" to false, "M12 19 5 12 12 5" to false)
-    val Timer = line("RoomTimer", 2.2f, "M20 13a8 8 0 1 1 -16 0 8 8 0 0 1 16 0" to false, "M12 9v4l2.5 2.5M9 2h6" to false)
-    val Bell = line(
-        "RoomBell",
-        2.2f,
-        "M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" to false,
-        "M10.3 21a1.94 1.94 0 0 0 3.4 0" to false,
-    )
-    val BellFilled = line(
-        "RoomBellFilled",
-        2.2f,
-        "M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" to true,
-        "M10.3 21a1.94 1.94 0 0 0 3.4 0" to true,
-    )
-    val WifiOff = line(
-        "RoomWifiOff",
-        1.75f,
-        "M12 20h.01" to false,
-        "M8.5 16.43a5 5 0 0 1 7 0" to false,
-        "M5 12.86a10 10 0 0 1 5.17-2.69" to false,
-        "M19 12.86a10 10 0 0 0-2.01-1.52" to false,
-        "M2 8.82a15 15 0 0 1 4.18-2.65" to false,
-        "M22 8.82a15 15 0 0 0-11.29-3.76" to false,
-        "m2 2 20 20" to false,
-    )
 }

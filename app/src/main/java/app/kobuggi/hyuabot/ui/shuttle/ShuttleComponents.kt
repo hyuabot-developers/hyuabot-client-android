@@ -71,7 +71,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.ui.common.compose.bodyMediumLarge
-import app.kobuggi.hyuabot.ui.bus.BusIcons
 import app.kobuggi.hyuabot.ui.bus.BusRowDivider
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentTone
@@ -155,7 +154,7 @@ internal fun ShuttleStopChipGrid(
                 horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
             ) {
                 Icon(
-                    if (favorites.selected) HyuabotIcons.Star else HyuabotIcons.StarBorder,
+                    if (favorites.selected) HyuabotIcons.StarFilled else HyuabotIcons.Star,
                     contentDescription = null,
                     tint = ink,
                     modifier = Modifier.size(16.dp),
@@ -259,7 +258,7 @@ internal fun ShuttleLocationRow(
                 modifier = Modifier.alpha(if (infoEnabled) 1f else 0.5f),
             ) {
                 Icon(
-                    BusIcons.Info,
+                    HyuabotIcons.Info,
                     contentDescription = stringResource(R.string.shuttle_c_stop_info_a11y, stop.displayName()),
                     tint = scheme.primary,
                     modifier = Modifier.size(22.dp),
@@ -416,7 +415,7 @@ private fun ShuttleFavoriteStar(favorite: ShuttleFavoriteToggle) {
     )
     IconButton(onClick = favorite.onToggle, modifier = Modifier.offset(x = (-6).dp)) {
         Icon(
-            if (favorite.on) HyuabotIcons.Star else HyuabotIcons.StarBorder,
+            if (favorite.on) HyuabotIcons.StarFilled else HyuabotIcons.Star,
             contentDescription = description,
             tint = if (favorite.on) scheme.primary else scheme.onSurfaceVariant,
             modifier = Modifier.size(20.dp),
@@ -448,7 +447,7 @@ internal fun ShuttleCardLink(text: String, description: String, onClick: () -> U
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         ) {
-            Icon(BusIcons.Clock, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(16.dp))
+            Icon(HyuabotIcons.Schedule, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(16.dp))
             Text(text, style = MaterialTheme.typography.labelLarge, color = scheme.primary, maxLines = 2, textAlign = TextAlign.Center)
         }
     }
@@ -467,7 +466,7 @@ internal fun ShuttleEndedRow() {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
     ) {
-        Icon(ShuttleIcons.Moon, contentDescription = null, tint = LocalHyuabotColors.current.iconTertiary, modifier = Modifier.size(14.dp))
+        Icon(HyuabotIcons.Bedtime, contentDescription = null, tint = LocalHyuabotColors.current.iconTertiary, modifier = Modifier.size(14.dp))
         Text(
             stringResource(R.string.shuttle_c_ended),
             style = MaterialTheme.typography.bodySmall,
@@ -613,7 +612,7 @@ internal fun ShuttleAltRowView(row: ShuttleAltRow, badgeWidth: Dp, onInfo: () ->
         }
         IconButton(onClick = onInfo) {
             Icon(
-                BusIcons.Info,
+                HyuabotIcons.Info,
                 contentDescription = stringResource(R.string.shuttle_c_alt_info_a11y, row.badge),
                 tint = scheme.primary,
                 modifier = Modifier.size(22.dp),

@@ -57,7 +57,7 @@ class AlarmReceiver: BroadcastReceiver() {
             .setGroup(NOTIFICATION_GROUP_ID)
             .setContentTitle(context.getString(R.string.reading_room_extend_noti_title))
             .setContentText(context.getString(R.string.reading_room_extend_noti_content))
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_notification_alarm)
             .setContentIntent(libraryAppIntent?.let { PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE) })
             .setVibrate(longArrayOf(1000, 1000, 1000, 1000, 1000))
             .setPriority(NotificationManager.IMPORTANCE_HIGH)

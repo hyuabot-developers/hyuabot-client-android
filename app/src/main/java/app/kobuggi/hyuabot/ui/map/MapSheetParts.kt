@@ -60,6 +60,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
 import app.kobuggi.hyuabot.ui.common.compose.MessageBlock
 import app.kobuggi.hyuabot.ui.common.compose.animationsEnabled
 import app.kobuggi.hyuabot.ui.common.compose.rememberSkeletonPulse
@@ -331,7 +332,7 @@ internal fun MapSelectionBlock(
                 }
             }
             IconButton(onClick = onClose, modifier = Modifier.align(Alignment.Top).negativeMargin(end = 12.dp, top = 4.dp).size(48.dp)) {
-                Icon(MapIcons.Close, contentDescription = closeDescription, tint = scheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
+                Icon(HyuabotIcons.Close, contentDescription = closeDescription, tint = scheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -359,7 +360,7 @@ internal fun MapSelectionBlock(
                     disabledContentColor = scheme.onSurfaceVariant,
                 ),
             ) {
-                Icon(MapIcons.Document, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(HyuabotIcons.Description, contentDescription = null, modifier = Modifier.size(18.dp))
                 Text(
                     stringResource(R.string.map_guide_open),
                     style = MaterialTheme.typography.titleSmall,

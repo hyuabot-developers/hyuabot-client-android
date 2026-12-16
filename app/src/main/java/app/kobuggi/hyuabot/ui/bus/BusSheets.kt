@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
 import app.kobuggi.hyuabot.ui.common.compose.bodyMediumLarge
 import app.kobuggi.hyuabot.ui.common.compose.NoticeSheet
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
@@ -133,7 +134,7 @@ internal fun BusSettingsSheet(
                     checked = showSecondaryEta,
                     onCheckedChange = null,
                     thumbContent = if (showSecondaryEta) {
-                        { Icon(BusIcons.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                        { Icon(HyuabotIcons.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
                     } else {
                         null
                     },
@@ -153,9 +154,9 @@ internal fun BusSettingsSheet(
         }
         SheetSectionHeader(stringResource(R.string.bus_settings_section_support))
         BusSheetCard {
-            SupportRow(BusIcons.CircleHelp, stringResource(R.string.bus_settings_help), onHelp)
+            SupportRow(HyuabotIcons.Help, stringResource(R.string.bus_settings_help), onHelp)
             HorizontalDivider(Modifier.padding(start = 56.dp), color = scheme.outlineVariant)
-            SupportRow(BusIcons.MessageCircle, stringResource(R.string.bus_settings_inquiry), onInquiry)
+            SupportRow(HyuabotIcons.ChatBubble, stringResource(R.string.bus_settings_inquiry), onInquiry)
         }
     }
 }
@@ -213,14 +214,14 @@ private fun SeoulTargetRow(enabled: Boolean, target: BusSeoulTargetStop, onSelec
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(targetName, style = MaterialTheme.typography.titleSmall, color = scheme.primary, maxLines = 1)
-                Icon(BusIcons.ChevronsUpDown, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(14.dp))
+                Icon(HyuabotIcons.UnfoldMore, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(14.dp))
             }
             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                 BusSeoulTargetStop.entries.forEach { option ->
                     DropdownMenuItem(
                         text = { Text(stringResource(option.titleRes), style = MaterialTheme.typography.bodyLarge) },
                         leadingIcon = {
-                            if (option == target) Icon(BusIcons.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                            if (option == target) Icon(HyuabotIcons.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                         },
                         onClick = {
                             expanded = false
@@ -436,7 +437,7 @@ private fun RouteOperatorRow(company: BusRouteCompany) {
         )
         if (dialNumber.isNotEmpty()) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(BusIcons.Phone, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(16.dp))
+                Icon(HyuabotIcons.Call, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(16.dp))
                 Text(
                     company.telephone,
                     style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = BUS_TNUM),
@@ -764,7 +765,7 @@ private fun ApproachMarker(row: BusApproachRow, routeName: String, first: Boolea
                 Modifier.size(22.dp).clip(CircleShape).background(busBadgeBackground(routeName)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(BusIcons.BusFront, contentDescription = null, tint = BusBadgeInk, modifier = Modifier.size(13.dp))
+                Icon(HyuabotIcons.DirectionsBus, contentDescription = null, tint = BusBadgeInk, modifier = Modifier.size(13.dp))
             }
             row.isCurrent -> Box(
                 Modifier

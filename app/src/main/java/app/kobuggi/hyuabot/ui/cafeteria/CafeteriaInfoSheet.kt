@@ -53,6 +53,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
 import app.kobuggi.hyuabot.ui.common.compose.bodyMediumLarge
 import app.kobuggi.hyuabot.service.time.MealPeriod
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
@@ -120,7 +121,7 @@ fun CafeteriaInfoSheet(source: CafeteriaSource, nowMinutes: Int, onOpenMap: () -
                     onClick = { scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() } },
                     modifier = Modifier.size(48.dp).semantics { contentDescription = close },
                 ) {
-                    Icon(CafeteriaIcons.Close, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
+                    Icon(HyuabotIcons.Close, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
                 }
             }
             // 시트 제목 줄 바로 아래는 12, 묶음 사이는 기본 16.
@@ -202,7 +203,7 @@ private fun LocationGroup(source: CafeteriaSource, name: String, onOpenMap: () -
                 color = scheme.primary,
                 modifier = Modifier.weight(1f),
             )
-            Icon(CafeteriaIcons.ChevronRight, contentDescription = null, tint = LocalHyuabotColors.current.iconTertiary, modifier = Modifier.size(14.dp))
+            Icon(HyuabotIcons.ChevronRight, contentDescription = null, tint = LocalHyuabotColors.current.iconTertiary, modifier = Modifier.size(14.dp))
         }
     }
 }

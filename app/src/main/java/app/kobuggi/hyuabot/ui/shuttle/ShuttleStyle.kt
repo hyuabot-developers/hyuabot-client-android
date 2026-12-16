@@ -5,11 +5,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -114,70 +109,5 @@ internal fun heroColors(): ShuttleHeroColors {
         ink = Color.White,
         sub = Color.White.copy(alpha = if (dark) 0.78f else 0.82f),
         divider = Color.White.copy(alpha = if (dark) 0.24f else 0.32f),
-    )
-}
-
-/** 셔틀 보드의 24 격자 선 아이콘(lucide)과 새로 만든 모양. */
-private fun lineIcon(name: String, stroke: Float, vararg paths: String): ImageVector =
-    ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
-        paths.forEach { data ->
-            addPath(
-                pathData = addPathNodes(data),
-                fill = null,
-                stroke = SolidColor(Color.Black),
-                strokeLineWidth = stroke,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round,
-            )
-        }
-    }.build()
-
-internal object ShuttleIcons {
-    /** 모든 정류장 버튼. */
-    val ListBullet = lineIcon(
-        "ShuttleListBullet", 2.4f,
-        "M8 6h13", "M8 12h13", "M8 18h13", "M3 6h.01", "M3 12h.01", "M3 18h.01",
-    )
-
-    /** 끝난 방면의 달. */
-    val Moon = lineIcon("ShuttleMoon", 2.2f, "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z")
-
-    /** 상단바 날씨(lucide sun · cloud-sun · cloud-moon · cloud · cloud-rain · cloud-hail · cloud-snow). 맑은 밤은 [Moon]. */
-    val Sun = lineIcon(
-        "ShuttleSun", 2.2f,
-        "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z", "M12 2v2", "M12 20v2", "m4.93 4.93 1.41 1.41", "m17.66 17.66 1.41 1.41",
-        "M2 12h2", "M20 12h2", "m6.34 17.66-1.41 1.41", "m19.07 4.93-1.41 1.41",
-    )
-    val CloudSun = lineIcon(
-        "ShuttleCloudSun", 2.2f,
-        "M12 2v2", "m4.93 4.93 1.41 1.41", "M20 12h2", "m19.07 4.93-1.41 1.41", "M15.947 12.65a4 4 0 0 0-5.925-4.128",
-        "M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z",
-    )
-    val CloudMoon = lineIcon(
-        "ShuttleCloudMoon", 2.2f,
-        "M13 16a3 3 0 0 1 0 6H7a5 5 0 1 1 4.9-6z",
-        "M18.376 14.512a6 6 0 0 0 3.461-4.127c.148-.625-.659-.97-1.248-.714a4 4 0 0 1-5.259-5.26c.255-.589-.09-1.395-.716-1.248a6 6 0 0 0-4.594 5.36",
-    )
-    val Cloud = lineIcon("ShuttleCloud", 2.2f, "M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z")
-    val CloudRain = lineIcon("ShuttleCloudRain", 2.2f, "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242", "M16 14v6", "M8 14v6", "M12 16v6")
-    val CloudSleet = lineIcon(
-        "ShuttleCloudSleet", 2.2f,
-        "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242", "M16 14v2", "M8 14v2", "M16 20h.01", "M8 20h.01", "M12 16v2", "M12 22h.01",
-    )
-    val CloudSnow = lineIcon(
-        "ShuttleCloudSnow", 2.2f,
-        "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242", "M8 15h.01", "M8 19h.01", "M12 17h.01", "M12 21h.01", "M16 15h.01", "M16 19h.01",
-    )
-
-    /** 막차 플래그의 느낌표 원. */
-    val ErrorOutline = lineIcon(
-        "ShuttleErrorOutline", 2.4f,
-        "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Z", "M12 8v4", "M12 16h.01",
-    )
-
-    /** 탑승 위치 확인: 경고 삼각형 느낌표. */
-    val Warning = lineIcon(
-        "ShuttleWarning", 2.4f,
-        "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z", "M12 9v4", "M12 17h.01",
     )
 }

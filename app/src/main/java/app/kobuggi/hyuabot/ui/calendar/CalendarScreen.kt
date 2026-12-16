@@ -83,6 +83,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kobuggi.hyuabot.R
 import androidx.compose.runtime.State
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
 import app.kobuggi.hyuabot.ui.common.compose.MessageBlock
 import app.kobuggi.hyuabot.ui.common.compose.animatorDurationScale
 import app.kobuggi.hyuabot.ui.common.compose.rememberSkeletonPulse
@@ -223,7 +224,7 @@ private fun CalendarTopBar(scrolled: Boolean, titleGone: Boolean, actions: Calen
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = actions.onBack, modifier = Modifier.size(CalendarDimens.Touch)) {
-            Icon(CalendarIcons.Back, contentDescription = stringResource(R.string.calendar_back), tint = scheme.onSurface, modifier = Modifier.size(24.dp))
+            Icon(HyuabotIcons.ArrowBack, contentDescription = stringResource(R.string.calendar_back), tint = scheme.onSurface, modifier = Modifier.size(24.dp))
         }
         Box(Modifier.weight(1f).padding(start = 4.dp)) {
             Text(
@@ -282,8 +283,8 @@ private fun MonthHeader(state: CalendarUiState, actions: CalendarActions) {
             style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
             modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
         )
-        MonthButton(CalendarIcons.ChevronLeft, stringResource(R.string.calendar_previous_month), state.canGoPrevious, actions.onPreviousMonth)
-        MonthButton(CalendarIcons.ChevronRight, stringResource(R.string.calendar_next_month), state.canGoNext, actions.onNextMonth)
+        MonthButton(HyuabotIcons.ChevronLeft, stringResource(R.string.calendar_previous_month), state.canGoPrevious, actions.onPreviousMonth)
+        MonthButton(HyuabotIcons.ChevronRight, stringResource(R.string.calendar_next_month), state.canGoNext, actions.onNextMonth)
     }
 }
 

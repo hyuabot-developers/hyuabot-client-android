@@ -57,12 +57,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -89,6 +85,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
 import app.kobuggi.hyuabot.ui.common.compose.MessageBlock
 import app.kobuggi.hyuabot.ui.common.compose.sectionHeaderStyle
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
@@ -122,52 +119,6 @@ class InquiryActions(
     /** 전화 앱을 연다. 열 수 없으면 false를 돌려주고 화면이 스낵바로 알린다. */
     val onDial: (String) -> Boolean,
 )
-
-/** 보드의 24 격자 선 아이콘. 같은 경로·선 두께를 그대로 쓴다. */
-private fun lineIcon(name: String, strokeWidth: Float, vararg paths: String): ImageVector =
-    ImageVector.Builder(name = name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f).apply {
-        paths.forEach { path ->
-            addPath(
-                pathData = addPathNodes(path),
-                fill = null,
-                stroke = SolidColor(Color.Black),
-                strokeLineWidth = strokeWidth,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round,
-            )
-        }
-    }.build()
-
-private object InquiryIcons {
-    val Back = lineIcon("Back", 2f, "M19 12H5", "m12 19-7-7 7-7")
-    val ChatBubble = lineIcon("ChatBubble", 2.25f, "M7.9 20A9 9 0 1 0 4 16.1L2 22Z")
-    val Bolt = lineIcon(
-        "Bolt", 2f,
-        "M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z",
-    )
-    val Bag = lineIcon("Bag", 1.75f, "M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z", "M3 6h18", "M16 10a4 4 0 0 1-8 0")
-    val Clock = lineIcon("Clock", 1.75f, "M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0", "M12 6v6l4 2")
-    val Pin = lineIcon(
-        "Pin", 1.75f,
-        "M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0",
-        "M9 10a3 3 0 1 0 6 0a3 3 0 1 0-6 0",
-    )
-    val Phone = lineIcon(
-        "Phone", 1.75f,
-        "M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z",
-    )
-    val Calendar = lineIcon("Calendar", 1.75f, "M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z", "M16 2v4", "M8 2v4", "M3 10h18")
-    val WifiOff = lineIcon(
-        "WifiOff", 1.75f,
-        "M12 20h.01", "M8.5 16.43a5 5 0 0 1 7 0", "M5 12.86a10 10 0 0 1 5.17-2.69", "M19 12.86a10 10 0 0 0-2.01-1.52",
-        "M2 8.82a15 15 0 0 1 4.18-2.65", "M22 8.82a15 15 0 0 0-11.29-3.76", "m2 2 20 20",
-    )
-    val ArrowUp = lineIcon("ArrowUp", 2.5f, "m5 12 7-7 7 7", "M12 19V5")
-    val Resend = lineIcon(
-        "Resend", 2.5f,
-        "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8", "M21 3v5h-5", "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16", "M8 16H3v5",
-    )
-}
 
 private fun TextStyle.sized(size: Int, line: Int, bold: Boolean = false, spacing: Float = 0f) = copy(
     fontSize = size.sp,
@@ -204,8 +155,8 @@ private fun InquiryQuickReply.chip(): String = stringResource(
 )
 
 private fun InquiryQuickReply.icon(): ImageVector = when (this) {
-    InquiryQuickReply.LostItem -> InquiryIcons.Bag
-    InquiryQuickReply.Timetable -> InquiryIcons.Clock
+    InquiryQuickReply.LostItem -> HyuabotIcons.ShoppingBag
+    InquiryQuickReply.Timetable -> HyuabotIcons.Schedule
 }
 
 private const val LAST_ITEM_SCROLL_PX = 100_000f
@@ -310,7 +261,7 @@ private fun InquiryTopBar(entryScreenName: String, onBack: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-            Icon(InquiryIcons.Back, contentDescription = stringResource(R.string.inquiry_back_to, entryScreenName), modifier = Modifier.size(24.dp))
+            Icon(HyuabotIcons.ArrowBack, contentDescription = stringResource(R.string.inquiry_back_to, entryScreenName), modifier = Modifier.size(24.dp))
         }
         Text(
             stringResource(R.string.inquiry_title),
@@ -353,7 +304,7 @@ private fun WelcomeBlock() {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            BotAvatar(InquiryIcons.ChatBubble, 13)
+            BotAvatar(HyuabotIcons.ChatBubble, 13)
             Text(
                 stringResource(R.string.inquiry_welcome_sender),
                 style = body.sized(12, 16, bold = true),
@@ -557,7 +508,7 @@ private fun MessageBubble(row: InquiryRow.Bubble, live: Boolean, onResend: () ->
                         },
                     ) {
                         Icon(
-                            InquiryIcons.Resend,
+                            HyuabotIcons.Refresh,
                             contentDescription = stringResource(R.string.inquiry_resend),
                             tint = scheme.error,
                             modifier = Modifier.size(16.dp),
@@ -614,7 +565,7 @@ private fun AnswerLabel() {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        BotAvatar(InquiryIcons.Bolt, 13)
+        BotAvatar(HyuabotIcons.Bolt, 13)
         Text(
             stringResource(R.string.inquiry_quick_reply_sender),
             style = MaterialTheme.typography.bodyLarge.sized(12, 16, bold = true),
@@ -675,19 +626,19 @@ private fun AnswerCard(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (lost) {
-                Pill(stringResource(R.string.inquiry_shuttle_lost_map), InquiryIcons.Pin, tonal = true, onClick = onOpenMap, modifier = Modifier.weight(1f))
+                Pill(stringResource(R.string.inquiry_shuttle_lost_map), HyuabotIcons.LocationOn, tonal = true, onClick = onOpenMap, modifier = Modifier.weight(1f))
                 Pill(
                     stringResource(R.string.inquiry_shuttle_lost_call),
-                    InquiryIcons.Phone,
+                    HyuabotIcons.Call,
                     tonal = false,
                     onClick = { onDial(InquiryLogic.LOST_PHONE_DIAL) },
                     modifier = Modifier.weight(1f),
                 )
             } else {
-                Pill(stringResource(R.string.inquiry_timetable_view), InquiryIcons.Calendar, tonal = true, onClick = onOpenTimetable, modifier = Modifier.weight(1f))
+                Pill(stringResource(R.string.inquiry_timetable_view), HyuabotIcons.CalendarMonth, tonal = true, onClick = onOpenTimetable, modifier = Modifier.weight(1f))
                 Pill(
                     stringResource(R.string.inquiry_call_school),
-                    InquiryIcons.Phone,
+                    HyuabotIcons.Call,
                     tonal = false,
                     onClick = { onDial(InquiryLogic.TIMETABLE_PHONE_DIAL) },
                     modifier = Modifier.weight(1f),
@@ -930,7 +881,7 @@ private fun InputRow(draft: String, canSend: Boolean, onDraftChange: (String) ->
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        InquiryIcons.ArrowUp,
+                        HyuabotIcons.ArrowUpward,
                         contentDescription = null,
                         tint = if (canSend) scheme.onPrimary else LocalHyuabotColors.current.iconTertiary,
                         modifier = Modifier.size(18.dp),

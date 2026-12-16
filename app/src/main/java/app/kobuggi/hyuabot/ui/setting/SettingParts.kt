@@ -24,6 +24,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
 
 /** 묶음 카드: r16 · surfaceContainerLow · 좌우 20. 행은 [SettingRow]. */
@@ -97,7 +98,7 @@ internal fun SettingRow(
 @Composable
 internal fun ExternalMark() {
     Icon(
-        SettingIcons.ArrowUpRight,
+        HyuabotIcons.ArrowOutward,
         contentDescription = null,
         tint = LocalHyuabotColors.current.iconTertiary,
         modifier = Modifier.size(14.dp).clearAndSetSemantics {},

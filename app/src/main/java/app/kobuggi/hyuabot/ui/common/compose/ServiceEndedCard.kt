@@ -22,7 +22,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import app.kobuggi.hyuabot.ui.shuttle.ShuttleIcons
 
 /**
  * 히어로 자리에 놓는 '운행 없음' 카드(셔틀 · 버스 · 전철 공통).
@@ -42,7 +41,7 @@ fun ServiceEndedCard(title: String, body: String, modifier: Modifier = Modifier)
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(ShuttleIcons.Moon, contentDescription = null, tint = LocalHyuabotColors.current.iconTertiary, modifier = Modifier.size(24.dp))
+        Icon(HyuabotIcons.Bedtime, contentDescription = null, tint = LocalHyuabotColors.current.iconTertiary, modifier = Modifier.size(24.dp))
         Spacer(Modifier.height(10.dp))
         Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         Spacer(Modifier.height(2.dp))

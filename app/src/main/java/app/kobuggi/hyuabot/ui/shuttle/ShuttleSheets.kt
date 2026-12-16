@@ -52,7 +52,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.kobuggi.hyuabot.R
-import app.kobuggi.hyuabot.ui.bus.BusIcons
 import app.kobuggi.hyuabot.ui.bus.BusSheet
 import app.kobuggi.hyuabot.ui.bus.BusSheetCard
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
@@ -132,7 +131,7 @@ internal fun ShuttleSwitchRow(
             onCheckedChange = null,
             enabled = enabled,
             thumbContent = if (checked) {
-                { Icon(BusIcons.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                { Icon(HyuabotIcons.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
             } else {
                 null
             },
@@ -287,7 +286,7 @@ internal fun ShuttleSettingsSheet(
         }
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ShuttleTonalButton(stringResource(R.string.shuttle_c_set_help), onHelp, Modifier.weight(1f), HyuabotIcons.Help, height = 48.dp)
-            ShuttleTonalButton(stringResource(R.string.shuttle_c_set_inquiry), onInquiry, Modifier.weight(1f), HyuabotIcons.Chat, height = 48.dp)
+            ShuttleTonalButton(stringResource(R.string.shuttle_c_set_inquiry), onInquiry, Modifier.weight(1f), HyuabotIcons.ChatBubble, height = 48.dp)
         }
     }
 }
@@ -364,7 +363,7 @@ private fun SubwayDestinationRow(enabled: Boolean, destination: HomeSubwayTransf
                                 color = if (selected) scheme.primary else scheme.onSurface,
                             )
                         }
-                        if (selected) Icon(BusIcons.Check, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(18.dp))
+                        if (selected) Icon(HyuabotIcons.Check, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(18.dp))
                     }
                 }
             }

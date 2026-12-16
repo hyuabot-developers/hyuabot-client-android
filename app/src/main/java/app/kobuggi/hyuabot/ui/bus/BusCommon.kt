@@ -1,5 +1,6 @@
 package app.kobuggi.hyuabot.ui.bus
 
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
 import app.kobuggi.hyuabot.ui.common.compose.isLargeFont
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -202,7 +203,7 @@ internal fun BusFoldButton(text: String, expanded: Boolean, color: Color, onClic
     ) {
         Text(text, style = MaterialTheme.typography.titleSmall, color = color, maxLines = 2)
         Icon(
-            BusIcons.ChevronDown,
+            HyuabotIcons.ExpandMore,
             contentDescription = null,
             tint = color,
             modifier = Modifier.size(14.dp).rotate(rotation.value),
@@ -295,7 +296,7 @@ internal fun BusSheet(
                     )
                     IconButton(onClick = onDismiss) {
                         Icon(
-                            BusIcons.Close,
+                            HyuabotIcons.Close,
                             contentDescription = stringResource(R.string.bus_sheet_close),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(24.dp),

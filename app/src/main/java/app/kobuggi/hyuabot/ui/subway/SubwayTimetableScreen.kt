@@ -1,5 +1,6 @@
 package app.kobuggi.hyuabot.ui.subway
 
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
 import app.kobuggi.hyuabot.ui.common.compose.isLargeFont
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
@@ -205,7 +206,7 @@ private fun SubwayFoldButton(hiddenCount: Int, line: SubwayLine, onExpand: () ->
                 color = ink,
                 maxLines = 2,
             )
-            Icon(SubwayIcons.ChevronDown, contentDescription = null, tint = ink, modifier = Modifier.size(14.dp))
+            Icon(HyuabotIcons.ExpandMore, contentDescription = null, tint = ink, modifier = Modifier.size(14.dp))
         }
     }
 }

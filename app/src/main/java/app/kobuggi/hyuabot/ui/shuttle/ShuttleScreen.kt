@@ -1,5 +1,6 @@
 package app.kobuggi.hyuabot.ui.shuttle
 
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
 import app.kobuggi.hyuabot.ui.common.compose.sectionHeaderStyle
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -44,7 +45,6 @@ import androidx.compose.ui.unit.dp
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.ui.bus.RotatingNoticeRow
 import app.kobuggi.hyuabot.ui.bus.rememberNoticeRotation
-import app.kobuggi.hyuabot.ui.bus.BusIcons
 import app.kobuggi.hyuabot.ui.bus.BusNotice
 import app.kobuggi.hyuabot.ui.bus.BusRowDivider
 import app.kobuggi.hyuabot.ui.common.compose.ServiceEndedCard
@@ -214,7 +214,7 @@ internal fun ShuttleScreen(
                     IconButton(onClick = actions.onSettings) {
                         // 옆 날씨 아이콘(18dp)과 크기를 맞춘다. 누르는 영역은 IconButton이 48dp로 유지한다.
                         Icon(
-                            BusIcons.SlidersHorizontal,
+                            HyuabotIcons.Tune,
                             contentDescription = stringResource(R.string.shuttle_c_settings_a11y),
                             modifier = Modifier.size(18.dp),
                         )

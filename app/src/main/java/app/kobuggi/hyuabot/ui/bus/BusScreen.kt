@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.ui.bus.alternative.BusAlternativeCard
 import app.kobuggi.hyuabot.ui.bus.alternative.BusAlternativeCardModel
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
 import app.kobuggi.hyuabot.ui.common.compose.ServiceEndedCard
 import app.kobuggi.hyuabot.ui.common.compose.AutoRefreshController
 import app.kobuggi.hyuabot.ui.common.compose.AutoRefreshFab
@@ -134,7 +135,7 @@ fun BusScreen(
                 actions = {
                     IconButton(onClick = actions.onSettings) {
                         Icon(
-                            BusIcons.SlidersHorizontal,
+                            HyuabotIcons.Tune,
                             contentDescription = stringResource(R.string.bus_settings_a11y),
                             // 상단바 아이콘은 탭마다 18dp로 맞춘다(셔틀 날씨 · 설정).
                             modifier = Modifier.size(18.dp),

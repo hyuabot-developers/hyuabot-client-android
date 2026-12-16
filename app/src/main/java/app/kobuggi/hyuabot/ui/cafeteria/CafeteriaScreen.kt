@@ -51,6 +51,7 @@ import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.service.cafeteria.CafeteriaMenuReportTarget
 import app.kobuggi.hyuabot.service.time.MealPeriod
 import app.kobuggi.hyuabot.ui.common.compose.AutoRefreshFabClearance
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
 import app.kobuggi.hyuabot.ui.common.compose.ReportBarCollapsed
 import app.kobuggi.hyuabot.ui.navigation.TabReselect
 import app.kobuggi.hyuabot.ui.navigation.TopLevelTab
@@ -248,6 +249,6 @@ private fun ShareButton(shareText: String?, description: String, onShare: (Strin
         enabled = shareText != null,
         modifier = Modifier.size(CafeteriaTouch).semantics { contentDescription = description },
     ) {
-        Icon(CafeteriaIcons.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+        Icon(HyuabotIcons.IosShare, contentDescription = null, modifier = Modifier.size(18.dp))
     }
 }

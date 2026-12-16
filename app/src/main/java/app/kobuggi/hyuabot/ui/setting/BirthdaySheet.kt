@@ -44,6 +44,7 @@ import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
 import kotlinx.coroutines.launch
 
@@ -147,7 +148,7 @@ private fun BirthdayHero() {
                 .clearAndSetSemantics {},
             contentAlignment = Alignment.Center,
         ) {
-            Icon(SettingIcons.Cake, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
+            Icon(HyuabotIcons.Cake, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
             Box(
                 Modifier
                     .align(Alignment.TopStart)
