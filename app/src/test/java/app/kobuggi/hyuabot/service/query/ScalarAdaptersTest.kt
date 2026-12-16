@@ -33,6 +33,15 @@ class ScalarAdaptersTest {
     }
 
     @Test
+    fun localTimeAdapterAlwaysWritesSeconds() {
+        val writer = MapJsonWriter()
+
+        LocalTimeAdapter.toJson(writer, CustomScalarAdapters.Empty, LocalTime.of(14, 5))
+
+        assertEquals("14:05:00", writer.root())
+    }
+
+    @Test
     fun zonedDateTimeAdapterReadsAndWritesIsoDateTime() {
         val value = ZonedDateTimeAdapter.fromJson(
             MapJsonReader("2026-06-24T12:30:00+09:00[Asia/Seoul]"),
