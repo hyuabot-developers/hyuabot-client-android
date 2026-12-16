@@ -121,7 +121,7 @@ internal fun ShuttleViaSheet(
                 stringResource(R.string.shuttle_c_via_alarm),
                 { onAlarm(alarm) },
                 Modifier.fillMaxWidth().padding(top = 16.dp),
-                icon = HyuabotIcons.Bell,
+                icon = HyuabotIcons.Notifications,
             )
         }
     }
@@ -435,7 +435,7 @@ private fun PermissionBanner(onOpenSettings: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Icon(HyuabotIcons.BellOff, contentDescription = null, tint = colors.text, modifier = Modifier.size(18.dp))
+        Icon(HyuabotIcons.NotificationsOff, contentDescription = null, tint = colors.text, modifier = Modifier.size(18.dp))
         Text(
             stringResource(R.string.shuttle_c_al_denied),
             style = MaterialTheme.typography.titleSmall,

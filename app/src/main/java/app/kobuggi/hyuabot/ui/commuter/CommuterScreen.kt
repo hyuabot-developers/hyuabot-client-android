@@ -77,6 +77,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
 import app.kobuggi.hyuabot.ui.common.compose.MessageBlock
 import app.kobuggi.hyuabot.ui.common.compose.animationsEnabled
 import app.kobuggi.hyuabot.ui.common.compose.rememberSkeletonPulse
@@ -152,7 +153,7 @@ fun CommuterScreen(state: CommuterUiState, actions: CommuterActions) {
                 },
                 navigationIcon = {
                     IconButton(onClick = actions.onBack) {
-                        Icon(CommuterIcons.Back, contentDescription = stringResource(R.string.commuter_back))
+                        Icon(HyuabotIcons.ArrowBack, contentDescription = stringResource(R.string.commuter_back))
                     }
                 },
                 actions = { if (showReset) ResetAction(collapsed, actions.onReset) },
@@ -181,7 +182,7 @@ private fun ResetAction(collapsed: Boolean, onReset: () -> Unit) {
     val label = stringResource(R.string.commuter_route_reset_nearest)
     if (collapsed) {
         IconButton(onClick = onReset, modifier = Modifier.padding(end = 2.dp).testTag("commuter.reset_nearest")) {
-            Icon(CommuterIcons.NearMe, contentDescription = label, modifier = Modifier.size(18.dp))
+            Icon(HyuabotIcons.NearMe, contentDescription = label, modifier = Modifier.size(18.dp))
         }
     } else {
         TextButton(
@@ -191,7 +192,7 @@ private fun ResetAction(collapsed: Boolean, onReset: () -> Unit) {
             contentPadding = PaddingValues(horizontal = 8.dp),
         ) {
             // 셔틀의 '가장 가까운 정류장'과 같은 아이콘 14 · 13/18 B.
-            Icon(CommuterIcons.NearMe, contentDescription = null, modifier = Modifier.size(14.dp))
+            Icon(HyuabotIcons.NearMe, contentDescription = null, modifier = Modifier.size(14.dp))
             Spacer(Modifier.width(6.dp))
             Text(label, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold))
         }
@@ -415,7 +416,7 @@ private fun LocationOffNote(onOpenSettings: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Icon(CommuterIcons.LocationOff, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+        Icon(HyuabotIcons.LocationOff, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
         Text(
             stringResource(R.string.commuter_location_off),
             modifier = Modifier.weight(1f),
@@ -438,7 +439,7 @@ private fun LocationOffNote(onOpenSettings: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
                 color = scheme.primary,
             )
-            Icon(CommuterIcons.ChevronRight, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(12.dp))
+            Icon(HyuabotIcons.ChevronRight, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(12.dp))
         }
     }
 }
@@ -517,7 +518,7 @@ private fun FoldRow(fold: CommuterTimelineRow.Fold, onExpand: () -> Unit) {
                 style = MaterialTheme.typography.titleSmall,
                 color = scheme.primary,
             )
-            Icon(CommuterIcons.ChevronDown, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(14.dp))
+            Icon(HyuabotIcons.ExpandMore, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(14.dp))
         }
     }
 }
@@ -628,7 +629,7 @@ private fun StopRow(row: CommuterStopRow, onOpenMap: (CommuterStop) -> Unit) {
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        CommuterIcons.Map,
+                        HyuabotIcons.Map,
                         contentDescription = null,
                         tint = scheme.primary,
                         modifier = Modifier.size(20.dp),
@@ -727,7 +728,7 @@ private fun BusMarker(description: String, modifier: Modifier) {
         }
         Box(Modifier.size(24.dp).clip(CircleShape).background(scheme.surface))
         Box(Modifier.size(20.dp).clip(CircleShape).background(BusMarkerColor), contentAlignment = Alignment.Center) {
-            Icon(CommuterIcons.Bus, contentDescription = null, tint = Color.White, modifier = Modifier.size(12.dp))
+            Icon(HyuabotIcons.DirectionsBus, contentDescription = null, tint = Color.White, modifier = Modifier.size(12.dp))
         }
     }
 }

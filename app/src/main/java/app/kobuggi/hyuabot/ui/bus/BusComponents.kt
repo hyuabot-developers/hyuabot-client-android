@@ -1,5 +1,6 @@
 package app.kobuggi.hyuabot.ui.bus
 
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
 import app.kobuggi.hyuabot.ui.common.compose.isLargeFont
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
@@ -356,7 +357,7 @@ internal fun BusNoticeRow(
             Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)).background(LocalHyuabotColors.current.brandTint),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(BusIcons.Megaphone, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(18.dp))
+            Icon(HyuabotIcons.Campaign, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(18.dp))
         }
         // 제목(번역이 늦게 오면 번역문)이 바뀔 때마다 앞뒤 글자를 겹쳐 바꾼다.
         Crossfade(targetState = title, modifier = Modifier.weight(1f), label = "notice") { text ->
@@ -430,7 +431,7 @@ internal fun BusCardHeader(spec: BusSectionSpec, onInfo: () -> Unit) {
         }
         IconButton(onClick = onInfo) {
             Icon(
-                BusIcons.Info,
+                HyuabotIcons.Info,
                 contentDescription = stringResource(R.string.bus_stop_info_a11y, stop),
                 tint = scheme.primary,
                 modifier = Modifier.size(22.dp),
@@ -508,7 +509,7 @@ internal fun BusArrivalRowItem(
         }
         if (onClick != null) {
             Icon(
-                BusIcons.ChevronRight,
+                HyuabotIcons.ChevronRight,
                 contentDescription = null,
                 tint = scheme.onSurfaceVariant,
                 modifier = Modifier.size(14.dp),

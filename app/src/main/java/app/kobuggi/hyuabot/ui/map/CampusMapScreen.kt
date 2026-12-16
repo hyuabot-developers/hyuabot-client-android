@@ -78,6 +78,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
 
 /** 코치마크가 가리키는 자리: 시트 위 검색 바, 검색 바와 시트 사이의 지도. */
 enum class MapAnchor { Search, Map }
@@ -247,7 +248,7 @@ private fun MapAppBar(statusBarInset: Dp, onBack: () -> Unit, onRecenter: () -> 
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                    Icon(MapIcons.Back, contentDescription = stringResource(R.string.map_back), modifier = Modifier.size(24.dp))
+                    Icon(HyuabotIcons.ArrowBack, contentDescription = stringResource(R.string.map_back), modifier = Modifier.size(24.dp))
                 }
                 Text(
                     stringResource(R.string.menu_map),
@@ -257,7 +258,7 @@ private fun MapAppBar(statusBarInset: Dp, onBack: () -> Unit, onRecenter: () -> 
                     modifier = Modifier.weight(1f).semantics { heading() },
                 )
                 IconButton(onClick = onRecenter, modifier = Modifier.size(48.dp)) {
-                    Icon(MapIcons.MyLocation, contentDescription = centerLabel, tint = scheme.primary, modifier = Modifier.size(24.dp))
+                    Icon(HyuabotIcons.MyLocation, contentDescription = centerLabel, tint = scheme.primary, modifier = Modifier.size(24.dp))
                 }
             }
         }
@@ -321,7 +322,7 @@ private fun SearchRow(state: MapUiState, actions: MapActions, onBounds: (Rect) -
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Icon(MapIcons.Search, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
+            Icon(HyuabotIcons.Search, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
             BasicTextField(
                 value = text,
                 onValueChange = {
@@ -417,7 +418,7 @@ private fun BuildingList(state: MapUiState, actions: MapActions, modifier: Modif
             val name = rememberTranslated(building.name)
             MapRow(
                 title = name,
-                icon = MapIcons.Building,
+                icon = HyuabotIcons.CorporateFare,
                 description = if (on) stringResource(R.string.map_row_selected, name) else name,
                 selected = on,
                 divider = index > 0 && !on && !previousOn,
@@ -487,7 +488,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.resultSections(result
             val name = rememberTranslated(building.name)
             MapRow(
                 title = name,
-                icon = MapIcons.Building,
+                icon = HyuabotIcons.CorporateFare,
                 description = stringResource(R.string.map_result_building_a11y, name),
                 divider = results.buildings.first() != building,
                 onClick = { actions.onSelectBuilding(building) },
@@ -502,7 +503,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.resultSections(result
             MapRow(
                 title = title,
                 subtitle = building,
-                icon = MapIcons.Door,
+                icon = HyuabotIcons.DoorFront,
                 description = stringResource(R.string.map_result_room_a11y, "$building $title"),
                 divider = results.rooms.first() != room,
                 onClick = { actions.onSelectResult(room) },
@@ -524,7 +525,7 @@ private fun SelectionPanel(state: MapUiState, actions: MapActions) {
         MapSelectionBlock(
             title = roomTitleText(result),
             caption = rememberTranslated(result.building),
-            icon = MapIcons.Door,
+            icon = HyuabotIcons.DoorFront,
             closeDescription = stringResource(R.string.map_show_all),
             guideEnabled = guideEnabled,
             showAllButton = true,
@@ -537,7 +538,7 @@ private fun SelectionPanel(state: MapUiState, actions: MapActions) {
         MapSelectionBlock(
             title = rememberTranslated(state.selected?.name.orEmpty()),
             caption = null,
-            icon = MapIcons.Building,
+            icon = HyuabotIcons.CorporateFare,
             closeDescription = stringResource(R.string.map_deselect),
             guideEnabled = guideEnabled,
             showAllButton = false,

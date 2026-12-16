@@ -70,6 +70,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
 import kotlin.math.roundToInt
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.ui.common.compose.SectionHeading
@@ -118,12 +119,12 @@ private val StatusRing = Color(0xFFF08100).copy(alpha = 0.28f)
 private data class CampusTool(val destination: CampusDestination, val icon: ImageVector, val label: Int)
 
 private val baseTools = listOf(
-    CampusTool(CampusDestination.Map, CampusIcons.Map, R.string.campus_map_short),
-    CampusTool(CampusDestination.ReadingRoom, CampusIcons.Book, R.string.campus_reading_room_title),
-    CampusTool(CampusDestination.Contact, CampusIcons.Phone, R.string.campus_contact_short),
+    CampusTool(CampusDestination.Map, HyuabotIcons.Map, R.string.campus_map_short),
+    CampusTool(CampusDestination.ReadingRoom, HyuabotIcons.MenuBook, R.string.campus_reading_room_title),
+    CampusTool(CampusDestination.Contact, HyuabotIcons.Call, R.string.campus_contact_short),
 )
-private val commuterTool = CampusTool(CampusDestination.CommuterBus, CampusIcons.Bus, R.string.campus_commuter_title)
-private val calendarTool = CampusTool(CampusDestination.Calendar, CampusIcons.Calendar, R.string.campus_calendar_title)
+private val commuterTool = CampusTool(CampusDestination.CommuterBus, HyuabotIcons.DirectionsBus, R.string.campus_commuter_title)
+private val calendarTool = CampusTool(CampusDestination.Calendar, HyuabotIcons.CalendarMonth, R.string.campus_calendar_title)
 
 /**
  * 넷째 타일: 학사일정은 히어로나 '다가오는 일정' 카드가 이미 열어 주므로, 일정이 있으면 통학버스를 둔다
@@ -134,9 +135,9 @@ private fun tools(hasEvents: Boolean, hasCommuter: Boolean) = baseTools + if (ha
 private data class SupportRow(val destination: CampusDestination, val icon: ImageVector, val label: Int)
 
 private val supportRows = listOf(
-    SupportRow(CampusDestination.Setting, CampusIcons.Settings, R.string.menu_settings),
-    SupportRow(CampusDestination.Inquiry, CampusIcons.Chat, R.string.menu_chat),
-    SupportRow(CampusDestination.Donate, CampusIcons.Heart, R.string.menu_donate),
+    SupportRow(CampusDestination.Setting, HyuabotIcons.Settings, R.string.menu_settings),
+    SupportRow(CampusDestination.Inquiry, HyuabotIcons.ChatBubble, R.string.menu_chat),
+    SupportRow(CampusDestination.Donate, HyuabotIcons.Favorite, R.string.menu_donate),
 )
 
 /**
@@ -428,7 +429,7 @@ private fun BigNumber(text: String, crossedOut: Boolean = false) {
 @Composable
 private fun HeroChevron() {
     Icon(
-        CampusIcons.HeroChevron,
+        HyuabotIcons.ChevronRight,
         contentDescription = null,
         tint = HeroChevronTint,
         modifier = Modifier.size(16.dp),
@@ -724,7 +725,7 @@ private fun SupportRowItem(row: SupportRow, showsDivider: Boolean, actions: Camp
                         modifier = Modifier.weight(1f),
                     )
                     if (donate) {
-                        Icon(CampusIcons.ArrowUpRight, contentDescription = null, tint = colors.iconTertiary, modifier = Modifier.size(14.dp))
+                        Icon(HyuabotIcons.ArrowOutward, contentDescription = null, tint = colors.iconTertiary, modifier = Modifier.size(14.dp))
                     }
                 }
             }

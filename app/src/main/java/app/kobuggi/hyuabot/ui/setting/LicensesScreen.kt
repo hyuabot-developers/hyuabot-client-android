@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
 import app.kobuggi.hyuabot.ui.common.compose.bodyMediumLarge
 import androidx.compose.ui.res.colorResource
 import app.kobuggi.hyuabot.ui.common.compose.sectionHeaderStyle
@@ -125,7 +126,7 @@ private fun LicenseSearchField(query: String, onQuery: (String) -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Icon(SettingIcons.Search, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
+        Icon(HyuabotIcons.Search, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
         BasicTextField(
             value = query,
             onValueChange = onQuery,
@@ -214,7 +215,7 @@ private fun NoResults(query: String, onClear: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Icon(
-            SettingIcons.SearchLarge,
+            HyuabotIcons.Search,
             contentDescription = null,
             tint = LocalHyuabotColors.current.iconTertiary,
             modifier = Modifier.size(48.dp).clearAndSetSemantics {},
@@ -269,7 +270,7 @@ fun LicenseDetailScreen(library: LibraryLicense, onBack: () -> Unit) {
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        IconTile(SettingIcons.Link)
+                        IconTile(HyuabotIcons.Link)
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 source,

@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.service.cafeteria.CafeteriaMenuReportTarget
 import app.kobuggi.hyuabot.service.cafeteria.CafeteriaReportKind
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentTone
 import app.kobuggi.hyuabot.ui.common.compose.hyuabotSegmentPalette
 import kotlinx.coroutines.launch
@@ -63,9 +64,9 @@ internal fun reportActions(row: CafeteriaMenuRow): List<CafeteriaReportAction> {
             CafeteriaReportKind.Changed -> if (withdraw) R.string.cafeteria_report_action_withdraw_changed else R.string.cafeteria_report_action_changed
         }
         val icon = when {
-            withdraw -> CafeteriaIcons.Undo
-            kind == CafeteriaReportKind.SoldOut -> CafeteriaIcons.SoldOut
-            else -> CafeteriaIcons.Changed
+            withdraw -> HyuabotIcons.Undo
+            kind == CafeteriaReportKind.SoldOut -> HyuabotIcons.Cancel
+            else -> HyuabotIcons.Sync
         }
         CafeteriaReportAction(kind, withdraw, label, icon)
     }
@@ -157,7 +158,7 @@ internal fun CafeteriaReportFab(availability: CafeteriaReportAvailability, onOpe
             contentColor = content,
             elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
         ) {
-            Icon(CafeteriaIcons.Report, contentDescription = null, modifier = Modifier.size(24.dp))
+            Icon(HyuabotIcons.Feedback, contentDescription = null, modifier = Modifier.size(24.dp))
         }
     }
 }

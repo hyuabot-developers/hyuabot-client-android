@@ -253,7 +253,7 @@ fun SettingsScaffold(
                     },
                     navigationIcon = {
                         IconButton(onClick = onBack, modifier = Modifier.padding(start = 4.dp)) {
-                            Icon(HyuabotIcons.Back, contentDescription = backDescription ?: stringResource(R.string.setting_back))
+                            Icon(HyuabotIcons.ArrowBack, contentDescription = backDescription ?: stringResource(R.string.setting_back))
                         }
                     },
                     actions = actions,

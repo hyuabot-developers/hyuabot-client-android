@@ -61,6 +61,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
 import app.kobuggi.hyuabot.ui.common.compose.animatorDurationScale
 import java.time.Instant
@@ -131,8 +132,8 @@ internal fun CafeteriaDateBoard(
             MonthButton(monthLabel, stringResource(R.string.cafeteria_date_pick_a11y, fullDate)) { picking = true }
             Spacer(Modifier.weight(1f))
             Row(Modifier.offset(x = 8.dp)) {
-                WeekButton(CafeteriaIcons.ChevronLeft, stringResource(R.string.cafeteria_prev_week)) { onMoveWeek(-1) }
-                WeekButton(CafeteriaIcons.ChevronRight, stringResource(R.string.cafeteria_next_week)) { onMoveWeek(1) }
+                WeekButton(HyuabotIcons.ChevronLeft, stringResource(R.string.cafeteria_prev_week)) { onMoveWeek(-1) }
+                WeekButton(HyuabotIcons.ChevronRight, stringResource(R.string.cafeteria_next_week)) { onMoveWeek(1) }
             }
         }
         var drag by remember { mutableFloatStateOf(0f) }
@@ -193,7 +194,7 @@ private fun MonthButton(label: String, description: String, onClick: () -> Unit)
             color = Color.White,
             maxLines = 1,
         )
-        Icon(CafeteriaIcons.ChevronDown, contentDescription = null, tint = Color.White, modifier = Modifier.size(12.dp))
+        Icon(HyuabotIcons.ExpandMore, contentDescription = null, tint = Color.White, modifier = Modifier.size(12.dp))
     }
 }
 

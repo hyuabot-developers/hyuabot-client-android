@@ -52,6 +52,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.service.cafeteria.CafeteriaMenuReportTarget
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentTone
 import app.kobuggi.hyuabot.ui.common.compose.hyuabotSegmentPalette
 import app.kobuggi.hyuabot.ui.common.compose.sheetTitle
@@ -108,7 +109,7 @@ internal fun CafeteriaReportSheet(
                     onClick = { scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() } },
                     modifier = Modifier.size(CafeteriaTouch).semantics { contentDescription = close },
                 ) {
-                    Icon(CafeteriaIcons.Close, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
+                    Icon(HyuabotIcons.Close, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
                 }
             }
             groups.forEach { group ->
@@ -211,7 +212,7 @@ private fun ReportRow(
                 }
             }
             Icon(
-                CafeteriaIcons.ChevronDown,
+                HyuabotIcons.ExpandMore,
                 contentDescription = null,
                 tint = scheme.onSurfaceVariant,
                 modifier = Modifier.size(16.dp).rotate(chevron),

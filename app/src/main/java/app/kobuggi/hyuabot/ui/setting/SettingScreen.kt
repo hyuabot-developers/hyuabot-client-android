@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.service.preferences.StartScreen
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
 import app.kobuggi.hyuabot.ui.common.compose.SectionHeading
 import app.kobuggi.hyuabot.ui.common.compose.SettingsScaffold
@@ -123,15 +124,15 @@ fun SettingScreen(state: SettingState, actions: SettingActions) {
             SectionHeading(stringResource(R.string.setting_section_privacy))
             SettingsCard {
                 AnalyticsRow(state.analytics, actions.onAnalytics)
-                LinkRow(SettingIcons.ShieldCheck, stringResource(R.string.privacy_policy), actions.onPrivacy)
+                LinkRow(HyuabotIcons.VerifiedUser, stringResource(R.string.privacy_policy), actions.onPrivacy)
             }
 
             SectionHeading(stringResource(R.string.setting_section_help))
             SettingsCard {
-                LinkRow(SettingIcons.Help, stringResource(R.string.help), actions.onHelp, first = true)
+                LinkRow(HyuabotIcons.Help, stringResource(R.string.help), actions.onHelp, first = true)
                 ResetCoachmarkRow(actions.onResetCoachmarks)
                 SettingRow(
-                    icon = SettingIcons.Document,
+                    icon = HyuabotIcons.Description,
                     first = false,
                     modifier = Modifier.clickable(role = Role.Button, onClick = actions.onLicenses),
                 ) { RowTitle(stringResource(R.string.open_source_licenses)) }
@@ -202,7 +203,7 @@ private fun CampusChoiceCard(name: String, selected: Boolean, onClick: () -> Uni
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Icon(SettingIcons.GraduationCap, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(24.dp))
+            Icon(HyuabotIcons.School, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(24.dp))
             RadioMark(selected)
         }
         Spacer(Modifier.height(12.dp))
@@ -221,7 +222,7 @@ private fun ThemeRow(theme: String?, onClick: () -> Unit) {
     val current = stringResource(themeOptions.firstOrNull { it.first == theme }?.second ?: R.string.theme_system)
     val title = stringResource(R.string.theme_settings)
     SettingRow(
-        icon = SettingIcons.Theme,
+        icon = HyuabotIcons.Contrast,
         first = true,
         tall = true,
         modifier = Modifier
@@ -317,7 +318,7 @@ private fun StartScreenRow(current: String, onSelect: (String) -> Unit) {
     val title = stringResource(R.string.setting_start_screen)
     Box(modifier = Modifier.onSizeChanged { rowWidth = it.width }) {
         SettingRow(
-            icon = SettingIcons.Home,
+            icon = HyuabotIcons.Home,
             first = false,
             modifier = Modifier
                 .clickable(role = Role.Button, onClick = { expanded = true })
@@ -329,7 +330,7 @@ private fun StartScreenRow(current: String, onSelect: (String) -> Unit) {
             RowTitle(title)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(currentLabel, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant)
-                Icon(SettingIcons.ArrowDropDown, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                Icon(HyuabotIcons.ArrowDropDown, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
             }
         }
         DropdownMenu(
@@ -355,7 +356,7 @@ private fun StartScreenRow(current: String, onSelect: (String) -> Unit) {
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
-                            if (selected) Icon(SettingIcons.MenuCheck, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(20.dp))
+                            if (selected) Icon(HyuabotIcons.Check, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(20.dp))
                         }
                         Text(stringResource(label), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
@@ -370,7 +371,7 @@ private fun LanguageRow(languageName: String, system: Boolean, onClick: () -> Un
     val title = stringResource(R.string.language_settings)
     val hint = stringResource(R.string.setting_open_in_system)
     SettingRow(
-        icon = SettingIcons.Globe,
+        icon = HyuabotIcons.Language,
         first = false,
         modifier = Modifier
             .clickable(role = Role.Button, onClick = onClick)
@@ -386,7 +387,7 @@ private fun LanguageRow(languageName: String, system: Boolean, onClick: () -> Un
 private fun AnalyticsRow(checked: Boolean, onChange: (Boolean) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     SettingRow(
-        icon = SettingIcons.Analytics,
+        icon = HyuabotIcons.BarChart,
         first = true,
         tall = true,
         modifier = Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
@@ -399,7 +400,7 @@ private fun AnalyticsRow(checked: Boolean, onChange: (Boolean) -> Unit) {
             checked = checked,
             onCheckedChange = null,
             thumbContent = if (checked) {
-                { Icon(SettingIcons.SwitchCheck, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                { Icon(HyuabotIcons.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
             } else {
                 null
             },
@@ -434,7 +435,7 @@ private fun LinkRow(icon: ImageVector, title: String, onClick: () -> Unit, first
 @Composable
 private fun ResetCoachmarkRow(onClick: () -> Unit) {
     SettingRow(
-        icon = SettingIcons.Sparkles,
+        icon = HyuabotIcons.StarShine,
         first = false,
         modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
     ) {

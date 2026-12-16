@@ -100,6 +100,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
 import app.kobuggi.hyuabot.ui.common.compose.bodyMediumLarge
 import app.kobuggi.hyuabot.ui.common.compose.MessageBlock
 import app.kobuggi.hyuabot.ui.common.compose.rememberSkeletonPulse
@@ -296,7 +297,7 @@ private fun ContactTopBar(collapsed: Boolean, onBack: () -> Unit, modifier: Modi
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         IconButton(onClick = onBack, modifier = Modifier.size(ContactDimens.Touch)) {
-            Icon(ContactIcons.Back, contentDescription = stringResource(R.string.contact_back), tint = scheme.onSurface, modifier = Modifier.size(24.dp))
+            Icon(HyuabotIcons.ArrowBack, contentDescription = stringResource(R.string.contact_back), tint = scheme.onSurface, modifier = Modifier.size(24.dp))
         }
         if (collapsed) {
             Text(
@@ -334,7 +335,7 @@ private fun ContactSearchField(text: TextFieldState, onReset: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(ContactIcons.Search, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
+            Icon(HyuabotIcons.Search, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
             BasicTextField(
                 state = text,
                 modifier = Modifier.weight(1f).semantics { contentDescription = label },
@@ -361,7 +362,7 @@ private fun ContactSearchField(text: TextFieldState, onReset: () -> Unit) {
             if (text.text.isNotEmpty()) {
                 IconButton(onClick = { text.clearText() }, modifier = Modifier.size(ContactDimens.Touch)) {
                     Icon(
-                        ContactIcons.Close,
+                        HyuabotIcons.Close,
                         contentDescription = stringResource(R.string.contact_search_clear),
                         tint = scheme.onSurfaceVariant,
                         modifier = Modifier.size(24.dp),
@@ -504,7 +505,7 @@ private fun PhoneCircle() {
             .clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {
-        Icon(ContactIcons.Phone, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+        Icon(HyuabotIcons.Call, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -573,7 +574,7 @@ private fun ContactRowItem(
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.contact_action_call)) },
-                    leadingIcon = { Icon(ContactIcons.Phone, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    leadingIcon = { Icon(HyuabotIcons.Call, contentDescription = null, modifier = Modifier.size(18.dp)) },
                     onClick = {
                         menuOpen = false
                         onCall()
@@ -581,7 +582,7 @@ private fun ContactRowItem(
                 )
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.contact_action_copy_phone)) },
-                    leadingIcon = { Icon(ContactIcons.Copy, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    leadingIcon = { Icon(HyuabotIcons.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp)) },
                     onClick = {
                         menuOpen = false
                         onCopy()
@@ -589,7 +590,7 @@ private fun ContactRowItem(
                 )
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.contact_action_share)) },
-                    leadingIcon = { Icon(ContactIcons.Share, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    leadingIcon = { Icon(HyuabotIcons.IosShare, contentDescription = null, modifier = Modifier.size(18.dp)) },
                     onClick = {
                         menuOpen = false
                         onShare()

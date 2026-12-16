@@ -164,10 +164,10 @@ private fun ShuttleDepartureLine(row: ShuttleRow, env: ShuttleRowEnv, expanded: 
         ) {
             ShuttleChipView(row.chip)
             if (row.isAlarmOn) ShuttleFlag(alarmText, LocalHyuabotColors.current.brandTint, scheme.primary)
-            if (row.isLast) ShuttleFlag(lastText, last.fill, last.text, ShuttleIcons.ErrorOutline)
+            if (row.isLast) ShuttleFlag(lastText, last.fill, last.text, HyuabotIcons.Error)
             if (row.needsBoardingCheck) {
                 Icon(
-                    ShuttleIcons.Warning,
+                    HyuabotIcons.Warning,
                     contentDescription = checkText,
                     tint = warn.text,
                     modifier = Modifier
@@ -206,7 +206,7 @@ private fun ShuttleDepartureLine(row: ShuttleRow, env: ShuttleRowEnv, expanded: 
     if (showBoardingInfo) {
         AlertDialog(
             onDismissRequest = { showBoardingInfo = false },
-            icon = { Icon(ShuttleIcons.Warning, contentDescription = null, tint = warn.text, modifier = Modifier.size(24.dp)) },
+            icon = { Icon(HyuabotIcons.Warning, contentDescription = null, tint = warn.text, modifier = Modifier.size(24.dp)) },
             title = { Text(checkText) },
             text = { Text(stringResource(R.string.shuttle_c_boarding_check_body)) },
             confirmButton = { TextButton(onClick = { showBoardingInfo = false }) { Text(stringResource(R.string.shuttle_c_tt_date_ok)) } },
@@ -264,7 +264,7 @@ private fun ShuttleExpandedPanel(row: ShuttleRow, env: ShuttleRowEnv) {
                 ShuttleExpandButton(
                     label = stringResource(if (row.isAlarmOn) R.string.shuttle_c_alarm_on else R.string.shuttle_c_alarm),
                     description = stringResource(if (row.isAlarmOn) R.string.shuttle_c_alarm_on_a11y else R.string.shuttle_c_alarm_a11y, clock),
-                    icon = if (row.isAlarmOn) HyuabotIcons.BellFilled else HyuabotIcons.Bell,
+                    icon = if (row.isAlarmOn) HyuabotIcons.NotificationsFilled else HyuabotIcons.Notifications,
                     onClick = { alarmNow()?.let(env.actions.onAlarm) },
                     modifier = Modifier.weight(1f),
                 )
@@ -272,7 +272,7 @@ private fun ShuttleExpandedPanel(row: ShuttleRow, env: ShuttleRowEnv) {
             ShuttleExpandButton(
                 label = stringResource(R.string.shuttle_c_all_stops),
                 description = stringResource(R.string.shuttle_c_all_stops_a11y, clock),
-                icon = ShuttleIcons.ListBullet,
+                icon = HyuabotIcons.FormatListBulleted,
                 onClick = { env.actions.onVia(ShuttleDisplayLogic.viaSpec(row, alarmNow())) },
                 modifier = Modifier.weight(1f),
             )

@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.service.cafeteria.CafeteriaMenuReportTarget
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
 import app.kobuggi.hyuabot.ui.common.compose.LocalHyuabotColors
 
 /** 이 글자 배율부터 식당 이름을 두 줄까지 허용한다. */
@@ -101,7 +102,7 @@ internal fun CafeteriaMenuCard(
                 TimeLine(timeText, card.status)
             }
             IconButton(onClick = { onInfo(card.seq) }, modifier = Modifier.requiredSize(CafeteriaTouch).semantics { contentDescription = infoLabel }) {
-                Icon(CafeteriaIcons.Info, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
+                Icon(HyuabotIcons.Info, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
             }
         }
         card.rows.forEach { row ->

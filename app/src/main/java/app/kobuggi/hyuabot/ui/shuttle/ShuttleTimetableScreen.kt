@@ -339,7 +339,7 @@ private fun TimetableAppBar(color: Color, collapsed: Boolean, route: String, onB
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         IconButton(onClick = onBack) {
-            Icon(HyuabotIcons.Back, contentDescription = stringResource(R.string.shuttle_c_tt_back_a11y), modifier = Modifier.size(24.dp))
+            Icon(HyuabotIcons.ArrowBack, contentDescription = stringResource(R.string.shuttle_c_tt_back_a11y), modifier = Modifier.size(24.dp))
         }
         if (collapsed) {
             Text(

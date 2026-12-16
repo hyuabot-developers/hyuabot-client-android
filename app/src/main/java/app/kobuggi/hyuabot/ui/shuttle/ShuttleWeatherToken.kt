@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kobuggi.hyuabot.R
+import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
 
 /** 상단바의 날씨 표시. 누르는 컨트롤이 아니라 날씨를 알려 주는 글이다. 날씨가 없으면 그리지 않는다. */
 @Composable
@@ -52,12 +53,12 @@ internal fun ShuttleWeatherToken(weather: ShuttleWeather?, modifier: Modifier = 
 }
 
 private fun ShuttleWeather.icon(): ImageVector = when (condition) {
-    ShuttleWeather.Condition.Clear -> if (isNight) ShuttleIcons.Moon else ShuttleIcons.Sun
-    ShuttleWeather.Condition.MostlyCloudy -> if (isNight) ShuttleIcons.CloudMoon else ShuttleIcons.CloudSun
-    ShuttleWeather.Condition.Cloudy -> ShuttleIcons.Cloud
-    ShuttleWeather.Condition.Rain -> ShuttleIcons.CloudRain
-    ShuttleWeather.Condition.Sleet -> ShuttleIcons.CloudSleet
-    ShuttleWeather.Condition.Snow -> ShuttleIcons.CloudSnow
+    ShuttleWeather.Condition.Clear -> if (isNight) HyuabotIcons.Bedtime else HyuabotIcons.ClearDay
+    ShuttleWeather.Condition.MostlyCloudy -> if (isNight) HyuabotIcons.PartlyCloudyNight else HyuabotIcons.PartlyCloudyDay
+    ShuttleWeather.Condition.Cloudy -> HyuabotIcons.Cloud
+    ShuttleWeather.Condition.Rain -> HyuabotIcons.Rainy
+    ShuttleWeather.Condition.Sleet -> HyuabotIcons.WeatherMix
+    ShuttleWeather.Condition.Snow -> HyuabotIcons.WeatherSnowy
 }
 
 @Composable
