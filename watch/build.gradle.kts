@@ -12,10 +12,6 @@ file("../local.properties").inputStream().use { props.load(it) }
 apollo {
     service("query") {
         packageName = "app.kobuggi.hyuabot"
-        introspection {
-            endpointUrl.set("https://api.hyuabot.app/query")
-            schemaFile.set(file("src/main/graphql/schema.graphqls"))
-        }
         plugin("com.apollographql.cache:normalized-cache-apollo-compiler-plugin:1.0.3")
         pluginArgument("com.apollographql.cache.packageName", packageName.get())
         mapScalar("Date", "java.time.LocalDate", "app.kobuggi.hyuabot.service.LocalDateAdapter")

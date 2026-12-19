@@ -126,6 +126,13 @@ Custom scalar adapters are registered for `Date` â–¶ `LocalDate`, `LocalTime` â–
 
 GraphQL query files live in `app/src/main/graphql/` (shuttle, bus, subway, cafeteria, reading room, calendar, contact, building, etc.).
 
+The production backend does not serve introspection. To update `app/src/main/graphql/schema.graphqls` after a backend schema change, copy it from the backend repository:
+
+```bash
+scripts/sync-graphql-schema.sh                 # download from the backend main branch
+scripts/sync-graphql-schema.sh <path-to-file>  # copy from a local backend checkout
+```
+
 ---
 
 ## Build & Run
