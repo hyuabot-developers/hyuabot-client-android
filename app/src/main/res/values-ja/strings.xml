@@ -1271,4 +1271,7 @@
     <string name="bus_alternative_place_sadang">舎堂</string>
     <string name="bus_alternative_place_hanyang_entrance">漢陽大入口</string>
     <string name="bus_alternative_place_suwon">水原駅</string>
+    <string name="app_update_required_title">アップデートが必要です</string>
+    <string name="app_update_required_message">このバージョンはサポートが終了しました。引き続きご利用いただくには最新バージョンにアップデートしてください。</string>
+    <string name="app_update_required_action">アップデート</string>
 </resources>

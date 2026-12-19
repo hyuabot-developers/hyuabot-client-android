@@ -6,6 +6,8 @@ import android.app.NotificationManager
 import android.content.Context
 import app.kobuggi.hyuabot.service.assistant.AssistantShortcutPublisher
 import app.kobuggi.hyuabot.service.NotificationService
+import app.kobuggi.hyuabot.service.appauth.appCheckProviderFactory
+import com.google.firebase.appcheck.FirebaseAppCheck
 import app.kobuggi.hyuabot.service.preferences.UserPreferencesRepository
 import app.kobuggi.hyuabot.util.AnalyticsManager
 import app.kobuggi.hyuabot.util.CrashlyticsManager
@@ -30,12 +32,26 @@ class GlobalApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        installAppCheck()
         createNotificationChannels()
         AssistantShortcutPublisher.publish(this)
         applicationScope.launch {
             val enabled = userPreferencesRepository.analyticsConsent.first()
             AnalyticsManager.setCollectionEnabled(enabled)
             CrashlyticsManager.setCollectionEnabled(enabled)
+        }
+    }
+
+    /**
+     * Must run before anything asks App Check for a token. Auto-refresh is off: only the app session
+     * exchange needs a (limited-use) token, so background refreshes would only spend attestation quota.
+     */
+    private fun installAppCheck() {
+        runCatching {
+            FirebaseAppCheck.getInstance().apply {
+                installAppCheckProviderFactory(appCheckProviderFactory())
+                setTokenAutoRefreshEnabled(false)
+            }
         }
     }
 

@@ -1297,4 +1297,7 @@
     <string name="bus_alternative_place_sadang">Sadang</string>
     <string name="bus_alternative_place_hanyang_entrance">HYU Entrance</string>
     <string name="bus_alternative_place_suwon">Suwon Stn.</string>
+    <string name="app_update_required_title">Update required</string>
+    <string name="app_update_required_message">This version is no longer supported. Please update to the latest version to continue.</string>
+    <string name="app_update_required_action">Update</string>
 </resources>

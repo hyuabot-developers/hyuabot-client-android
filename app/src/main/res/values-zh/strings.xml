@@ -1271,4 +1271,7 @@
     <string name="bus_alternative_place_sadang">舍堂</string>
     <string name="bus_alternative_place_hanyang_entrance">汉阳大学入口</string>
     <string name="bus_alternative_place_suwon">水原站</string>
+    <string name="app_update_required_title">需要更新</string>
+    <string name="app_update_required_message">此版本已不再受支持。请更新到最新版本以继续使用。</string>
+    <string name="app_update_required_action">更新</string>
 </resources>

@@ -93,6 +93,8 @@ firebase = { group = "com.google.firebase", name = "firebase-bom", version.ref =
 firebaseAnalytics = { group = "com.google.firebase", name = "firebase-analytics" }
 firebaseCrashlytics = { group = "com.google.firebase", name = "firebase-crashlytics" }
 firebaseMessaging = { group = "com.google.firebase", name = "firebase-messaging" }
+firebaseAppCheckPlayIntegrity = { group = "com.google.firebase", name = "firebase-appcheck-playintegrity" }
+firebaseAppCheckDebug = { group = "com.google.firebase", name = "firebase-appcheck-debug" }
 splashScreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "splashScreen" }
 swipeRefreshLayout = { group = "androidx.swiperefreshlayout", name = "swiperefreshlayout", version.ref = "swipeRefreshLayout" }
 skeletonLayout = { group = "com.faltenreich", name = "skeletonlayout", version.ref = "skeletonLayout" }

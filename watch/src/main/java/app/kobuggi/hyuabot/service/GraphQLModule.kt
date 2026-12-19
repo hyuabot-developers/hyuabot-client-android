@@ -1,6 +1,7 @@
 package app.kobuggi.hyuabot.service
 
 import app.kobuggi.hyuabot.cache.Cache.cache
+import app.kobuggi.hyuabot.BuildConfig
 import app.kobuggi.hyuabot.SdBuildConfig
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.cache.normalized.memory.MemoryCacheFactory
@@ -15,11 +16,13 @@ class GraphQLModule {
         var mInstance: ApolloClient? = null
 
         private fun apolloClient(): ApolloClient {
+            // Body logging only in debug builds: release logs must not carry request or response bodies.
             val logging = HttpLoggingInterceptor().apply {
-                level = HttpLoggingInterceptor.Level.BODY
+                level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY else HttpLoggingInterceptor.Level.NONE
             }
 
             val okHttpClient = OkHttpClient.Builder()
+                .addInterceptor(WatchRequestHeadersInterceptor)
                 .addInterceptor(logging)
                 .connectTimeout(60, TimeUnit.SECONDS)
                 .readTimeout(60, TimeUnit.SECONDS)

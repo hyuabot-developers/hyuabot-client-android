@@ -46,6 +46,9 @@ import app.kobuggi.hyuabot.ui.bus.realtime.BusSeoulTargetStop
 import app.kobuggi.hyuabot.ui.common.applyGodoTypography
 import app.kobuggi.hyuabot.ui.common.applyPermissionDialogButtonColors
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotTheme
+import app.kobuggi.hyuabot.ui.common.compose.RequiredUpdateDialog
+import app.kobuggi.hyuabot.service.appauth.AppSessionManager
+import app.kobuggi.hyuabot.service.appauth.AppUpdatePolicy
 import app.kobuggi.hyuabot.ui.home.HomeSubwayTransferDestination
 import app.kobuggi.hyuabot.ui.navigation.HyuabotApp
 import app.kobuggi.hyuabot.ui.navigation.InquiryRoute
@@ -122,6 +125,15 @@ class MainActivity : AppCompatActivity(), DialogInterface.OnDismissListener {
     @Inject
     lateinit var inquiryService: InquiryService
 
+    @Inject
+    lateinit var appSessionManager: AppSessionManager
+
+    @Inject
+    lateinit var appUpdatePolicy: AppUpdatePolicy
+
+    // Set only from this launch's /api/v1/app/config response; never persisted, so a bad response cannot lock the app.
+    private var requiredUpdateUrl by mutableStateOf<String?>(null)
+
     private var startTab: TopLevelTab = TopLevelTab.Shuttle
     private var debugWebSheet by mutableStateOf<Pair<String, String>?>(null)
 
@@ -152,6 +164,7 @@ class MainActivity : AppCompatActivity(), DialogInterface.OnDismissListener {
                 debugWebSheet?.let { (title, url) ->
                     NoticeSheet(title = title, url = url, onDismiss = { debugWebSheet = null })
                 }
+                requiredUpdateUrl?.let { url -> RequiredUpdateDialog(onUpdate = { openStore(url) }) }
                 birthdayYear?.let { year ->
                     BirthdaySheet(
                         year = year,
@@ -173,11 +186,22 @@ class MainActivity : AppCompatActivity(), DialogInterface.OnDismissListener {
         requestInAppReview()
         syncShuttleServiceNotices()
         lifecycleScope.launch { inquiryService.syncPushToken() }
+        lifecycleScope.launch { requiredUpdateUrl = appUpdatePolicy.requiredUpdateUrl() }
         if (savedInstanceState == null) AssistantShortcutPublisher.reportUsedIfShortcut(this, intent)
         pendingBackgroundLocationRequest =
             intent.getBooleanExtra(EXTRA_REQUEST_BACKGROUND_LOCATION, false) ||
                 hasShuttleWidget()
         logLocationFlow("onCreate; pending=$pendingBackgroundLocationRequest widget=${hasShuttleWidget()} foreground=${hasLocationPermission()} background=${hasBackgroundLocationPermission()}")
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // Renews the app session in the background when due; requests never wait for it.
+        lifecycleScope.launch { appSessionManager.refreshIfNeeded() }
+    }
+
+    private fun openStore(url: String) {
+        runCatching { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
     }
 
     override fun onDestroy() {

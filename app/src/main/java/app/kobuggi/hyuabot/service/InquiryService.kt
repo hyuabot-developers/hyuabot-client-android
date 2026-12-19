@@ -2,6 +2,7 @@ package app.kobuggi.hyuabot.service
 
 import android.content.Context
 import app.kobuggi.hyuabot.BuildConfig
+import app.kobuggi.hyuabot.service.appauth.AppRequestHeadersInterceptor
 import dagger.hilt.android.qualifiers.ApplicationContext
 import com.google.android.gms.tasks.Task
 import com.google.firebase.Firebase
@@ -49,12 +50,15 @@ data class InquiryStreamEvent(
 @Singleton
 class InquiryService @Inject constructor(
     @ApplicationContext context: Context,
+    headersInterceptor: AppRequestHeadersInterceptor,
 ) {
     private val client = OkHttpClient.Builder()
         .callTimeout(10, TimeUnit.SECONDS)
+        .addInterceptor(headersInterceptor)
         .build()
     private val streamClient = OkHttpClient.Builder()
         .readTimeout(0, TimeUnit.MILLISECONDS)
+        .addInterceptor(headersInterceptor)
         .build()
     @Volatile
     private var lastRegisteredPushToken: String? = null

@@ -1306,4 +1306,7 @@
     <string name="bus_alternative_place_sadang">사당</string>
     <string name="bus_alternative_place_hanyang_entrance">한양대입구</string>
     <string name="bus_alternative_place_suwon">수원역</string>
+    <string name="app_update_required_title">업데이트가 필요해요</string>
+    <string name="app_update_required_message">이 버전은 더 이상 지원되지 않아요. 계속 사용하려면 최신 버전으로 업데이트해 주세요.</string>
+    <string name="app_update_required_action">업데이트</string>
 </resources>
