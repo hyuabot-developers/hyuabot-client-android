@@ -3,6 +3,7 @@ package app.kobuggi.hyuabot.service.query
 import app.kobuggi.hyuabot.cache.Cache.cache
 import app.kobuggi.hyuabot.BuildConfig
 import app.kobuggi.hyuabot.SdBuildConfig
+import app.kobuggi.hyuabot.service.appauth.AppRequestHeadersInterceptor
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.cache.normalized.memory.MemoryCacheFactory
 import com.apollographql.apollo.network.okHttpClient
@@ -20,8 +21,9 @@ import javax.inject.Singleton
 object GraphQLModule {
     private val BASE_URL = "${SdBuildConfig.API_URL}/graphql"
 
-    private fun createApolloClient(): ApolloClient {
+    private fun createApolloClient(headersInterceptor: AppRequestHeadersInterceptor): ApolloClient {
         val okHttpClientBuilder = OkHttpClient.Builder()
+            .addInterceptor(headersInterceptor)
             .callTimeout(20, TimeUnit.SECONDS)
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(12, TimeUnit.SECONDS)
@@ -46,5 +48,6 @@ object GraphQLModule {
 
     @Provides
     @Singleton
-    fun provideApolloClient(): ApolloClient = createApolloClient()
+    fun provideApolloClient(headersInterceptor: AppRequestHeadersInterceptor): ApolloClient =
+        createApolloClient(headersInterceptor)
 }

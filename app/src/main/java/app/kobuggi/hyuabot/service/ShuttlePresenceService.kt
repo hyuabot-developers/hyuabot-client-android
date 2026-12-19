@@ -2,6 +2,7 @@ package app.kobuggi.hyuabot.service
 
 import android.content.Context
 import app.kobuggi.hyuabot.BuildConfig
+import app.kobuggi.hyuabot.service.appauth.AppRequestHeadersInterceptor
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -17,9 +18,11 @@ import org.json.JSONObject
 @Singleton
 class ShuttlePresenceService @Inject constructor(
     @ApplicationContext context: Context,
+    headersInterceptor: AppRequestHeadersInterceptor,
 ) {
     private val client = OkHttpClient.Builder()
         .callTimeout(10, TimeUnit.SECONDS)
+        .addInterceptor(headersInterceptor)
         .build()
     private val sessionId = anonymousInstallationId(context)
 

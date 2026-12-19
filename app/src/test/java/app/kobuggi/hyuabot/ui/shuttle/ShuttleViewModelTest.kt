@@ -21,6 +21,8 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import app.kobuggi.hyuabot.service.appauth.AppRequestHeadersInterceptor
+import app.kobuggi.hyuabot.service.appauth.AppSessionManager
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -301,7 +303,7 @@ class ShuttleViewModelTest {
         assertTrue(first.favoritesMode.value)
         first.selectStop(ShuttleStop.Station)
 
-        val second = ShuttleViewModel(preferences, repository, ShuttlePresenceService(ApplicationProvider.getApplicationContext()))
+        val second = ShuttleViewModel(preferences, repository, presenceService())
         runCurrent()
 
         // 직접 고른 정류장이 남고, 즐겨찾기 탭으로 다시 바뀌지 않는다.
@@ -332,7 +334,7 @@ class ShuttleViewModelTest {
         repositoryFactory = UserPreferencesRepositoryTestFactory(scope)
         val preferences = repositoryFactory.create()
         favorites.forEach { preferences.toggleShuttleFavorite(it) }
-        val viewModel = ShuttleViewModel(preferences, repository, ShuttlePresenceService(ApplicationProvider.getApplicationContext()))
+        val viewModel = ShuttleViewModel(preferences, repository, presenceService())
         return viewModel to preferences
     }
 
@@ -341,7 +343,7 @@ class ShuttleViewModelTest {
         return ShuttleViewModel(
             repositoryFactory.create(),
             repository,
-            ShuttlePresenceService(ApplicationProvider.getApplicationContext()),
+            presenceService(),
         )
     }
 
@@ -408,5 +410,10 @@ class ShuttleViewModelTest {
 
         override suspend fun fetchLocations(fetchPolicy: FetchPolicy): Result<ShuttleLocationQuery.Shuttle> =
             Result.failure(IllegalStateException("offline"))
+    }
+
+    private fun presenceService(): ShuttlePresenceService {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        return ShuttlePresenceService(context, AppRequestHeadersInterceptor(AppSessionManager(context)))
     }
 }

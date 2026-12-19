@@ -2,6 +2,7 @@ package app.kobuggi.hyuabot.analytics
 
 import android.content.Context
 import app.kobuggi.hyuabot.BuildConfig
+import app.kobuggi.hyuabot.service.WatchRequestHeadersInterceptor
 import com.google.gson.Gson
 import okhttp3.Call
 import okhttp3.Callback
@@ -15,7 +16,7 @@ import java.util.UUID
 
 class WatchAnalyticsTracker(
     context: Context,
-    private val client: OkHttpClient = OkHttpClient(),
+    private val client: OkHttpClient = OkHttpClient.Builder().addInterceptor(WatchRequestHeadersInterceptor).build(),
 ) {
     enum class EntryPoint(val value: String) {
         APP("app"),

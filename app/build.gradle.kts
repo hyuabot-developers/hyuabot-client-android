@@ -162,6 +162,9 @@ dependencies {
     // Firebase
     implementation(platform(libs.firebase))
     implementation(libs.firebaseMessaging)
+    // App Check: Play Integrity everywhere; debug builds also get the debug provider (see src/debug and src/release).
+    implementation(libs.firebaseAppCheckPlayIntegrity)
+    debugImplementation(libs.firebaseAppCheckDebug)
     implementation(libs.firebaseAnalytics)
     implementation(libs.firebaseCrashlytics)
     // Map
