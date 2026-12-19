@@ -58,6 +58,9 @@ class AppSessionCore(
                         token = session.token,
                         expiresAt = session.expiresAt,
                         renewAt = session.expiresAt - randomRenewLead(session.expiresAt),
+                        // A device clock far off the server's could make renewal due at once; never attest more
+                        // than once an hour.
+                        nextAttemptAt = now() + MIN_RENEW_INTERVAL_MS,
                     )
                 } catch (e: Exception) {
                     if (e is kotlinx.coroutines.CancellationException) throw e
@@ -81,6 +84,7 @@ class AppSessionCore(
 
     companion object {
         const val EXPIRY_MARGIN_MS = 60_000L
+        const val MIN_RENEW_INTERVAL_MS = 60 * 60_000L
         private const val INITIAL_BACKOFF_MS = 5 * 60_000L
         private const val MAX_BACKOFF_MS = 6 * 60 * 60_000L
 

@@ -101,6 +101,25 @@ class AppSessionCoreTest {
         }
 
     @Test
+    fun aSkewedClockDoesNotAttestOnEveryForeground() =
+        runTest {
+            val core =
+                AppSessionCore(persistence, now = { now }, random = Random(42)) {
+                    calls++
+                    // The server's expiry is already in the past by this device's clock.
+                    IssuedSession("token-$calls", now - hour)
+                }
+            core.refreshIfNeeded()
+            now += 30 * 60_000L
+            core.refreshIfNeeded()
+            assertEquals(1, calls)
+
+            now += 30 * 60_000L
+            core.refreshIfNeeded()
+            assertEquals(2, calls)
+        }
+
+    @Test
     fun expiredTokensAreNotSent() =
         runTest {
             val core = core(AppSessionState(token = "old", expiresAt = now + 30_000L, renewAt = now - 1, nextAttemptAt = now + hour))
