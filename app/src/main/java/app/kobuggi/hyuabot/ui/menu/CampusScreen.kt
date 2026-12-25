@@ -454,9 +454,10 @@ private fun EventHero(hero: CampusHero.Events, onClick: () -> Unit) {
         stringResource(R.string.campus_event_row_desc, first.title, first.meta, badge),
     )
     HeroSurface(onClick, description) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            BigNumber(badge)
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        // 큰 글꼴(≥1.3)에서는 배지와 일정 이름을 세로로 쌓는다(통학버스 히어로와 같은 기준). 옆으로 두면 이름과 기간이 잘린다.
+        val stacked = LocalDensity.current.fontScale >= 1.3f
+        val texts: @Composable (Modifier) -> Unit = { m ->
+            Column(modifier = m, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     StatusDot(accent)
                     Text(stringResource(R.string.campus_events_title), style = HeroLabel.fullLine(), color = HeroDim)
@@ -467,11 +468,26 @@ private fun EventHero(hero: CampusHero.Events, onClick: () -> Unit) {
                     first.meta,
                     style = NumLabel.fullLine(),
                     color = HeroDim,
-                    maxLines = 1,
+                    maxLines = if (stacked) 2 else 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            HeroChevron()
+        }
+        if (stacked) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    BigNumber(badge)
+                    Spacer(Modifier.weight(1f))
+                    HeroChevron()
+                }
+                texts(Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                BigNumber(badge)
+                texts(Modifier.weight(1f))
+                HeroChevron()
+            }
         }
         if (hero.rest.isNotEmpty()) {
             Column(
@@ -557,11 +573,14 @@ private fun EventRow(event: CampusEvent, showsDivider: Boolean, onClick: () -> U
             .padding(start = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(modifier = Modifier.width(26.dp).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
+        // 큰 글씨에서 "20"이 두 줄로 쪼개지지 않게 최소 너비만 둔다.
+        Column(modifier = Modifier.widthIn(min = 26.dp).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
             Text(
                 event.start.dayOfMonth.toString(),
                 // 학사일정 화면의 날짜 열과 같은 17/22 B.
                 style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum").fullLine(),
+                maxLines = 1,
+                softWrap = false,
             )
             Text(
                 event.start.dayOfWeek.getDisplayName(DateTextStyle.SHORT, LocalLocale.current.platformLocale),

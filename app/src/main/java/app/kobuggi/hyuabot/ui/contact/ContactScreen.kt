@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -184,12 +185,14 @@ fun ContactScreen(state: ContactUiState, actions: ContactActions) {
     // 저장된 목록이 있으면 버전 확인은 조용히 한다: 들어올 때마다 상태 줄이 잠깐 생겼다 사라지며 목록이 밀리지 않게.
     val showStatus = state.sync is ContactSync.Downloading || (busy && !state.hasEntries)
     val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    // 검색 중에는 키보드가 내비게이션 바보다 높다: 마지막 결과까지 키보드 위로 올릴 수 있게 큰 쪽을 쓴다.
+    val bottomInset = maxOf(navigationBar, WindowInsets.ime.asPaddingValues().calculateBottomPadding())
 
     Box(modifier = Modifier.fillMaxSize().background(scheme.surface)) {
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 40.dp + navigationBar),
+            contentPadding = PaddingValues(bottom = 40.dp + bottomInset),
         ) {
             item(key = "bar-space") { Box(Modifier.height(ContactDimens.BarHeight)) }
             item(key = "title") {

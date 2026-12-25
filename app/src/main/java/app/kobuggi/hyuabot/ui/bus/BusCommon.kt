@@ -1,5 +1,7 @@
 package app.kobuggi.hyuabot.ui.bus
 
+import app.kobuggi.hyuabot.ui.common.compose.sheetHandleLabel
+import androidx.compose.foundation.layout.statusBarsPadding
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
 import app.kobuggi.hyuabot.ui.common.compose.isLargeFont
 import androidx.compose.animation.core.animateFloatAsState
@@ -156,7 +158,7 @@ internal fun <T> BusSegmentedRow(
     val large = isLargeFont()
     SingleChoiceSegmentedButtonRow(
         modifier = modifier
-            .padding(start = BusGutter, end = BusGutter, top = 17.dp, bottom = 1.dp)
+            .padding(start = BusGutter, end = BusGutter, top = 16.dp)
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
             .alpha(if (enabled) 1f else 0.5f)
@@ -265,13 +267,15 @@ internal fun BusSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        modifier = modifier,
+        // 내용이 긴 시트도 상태 바 아래에서 멈춘다(끌기 손잡이가 상태 바에 들어가지 않게).
+        modifier = modifier.statusBarsPadding(),
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         dragHandle = {
             Box(
                 Modifier
+                    .sheetHandleLabel()
                     .padding(top = 16.dp)
                     .size(width = 32.dp, height = 4.dp)
                     .clip(RoundedCornerShape(2.dp))

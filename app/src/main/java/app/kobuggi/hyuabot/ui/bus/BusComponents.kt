@@ -365,7 +365,7 @@ internal fun BusNoticeRow(
                 text,
                 style = MaterialTheme.typography.bodyMediumLarge,
                 color = scheme.onSurface,
-                maxLines = 1,
+                maxLines = if (isLargeFont()) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }

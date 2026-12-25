@@ -1,5 +1,6 @@
 package app.kobuggi.hyuabot.ui.commuter
 
+import app.kobuggi.hyuabot.ui.common.compose.sheetHandleLabel
 import android.view.View
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -64,6 +65,7 @@ fun CommuterStopMapSheet(stop: CommuterStop, onDismiss: () -> Unit) {
         dragHandle = {
             Box(
                 Modifier
+                    .sheetHandleLabel()
                     .padding(top = 16.dp, bottom = 12.dp)
                     .size(width = 32.dp, height = 4.dp)
                     .clip(RoundedCornerShape(2.dp))
@@ -71,7 +73,7 @@ fun CommuterStopMapSheet(stop: CommuterStop, onDismiss: () -> Unit) {
             )
         },
     ) {
-        Column(modifier = Modifier.navigationBarsPadding().padding(bottom = 16.dp)) {
+        Column(modifier = Modifier.navigationBarsPadding().padding(bottom = 20.dp)) {
             Box(modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 12.dp)) {
                 Column(
                     modifier = Modifier.align(Alignment.CenterStart).padding(end = 16.dp),
@@ -90,7 +92,7 @@ fun CommuterStopMapSheet(stop: CommuterStop, onDismiss: () -> Unit) {
                     }
                 }
             }
-            StopMap(stop, dark, Modifier.padding(horizontal = 16.dp))
+            StopMap(stop, dark, Modifier.padding(horizontal = 20.dp))
         }
     }
 }

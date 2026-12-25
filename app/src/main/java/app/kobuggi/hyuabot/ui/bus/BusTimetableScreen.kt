@@ -186,7 +186,7 @@ fun BusTimetableScreen(
                     } else {
                         if (layout.hiddenPastCount > 0 || (isToday && expanded)) {
                             item(key = "fold", contentType = TimetableItem.Fold) {
-                                Box(Modifier.fillMaxWidth().padding(top = 4.dp).animateContentSize(), contentAlignment = Alignment.Center) {
+                                Box(Modifier.fillMaxWidth().padding(top = 8.dp).animateContentSize(), contentAlignment = Alignment.Center) {
                                     BusFoldButton(
                                         text = if (expanded) {
                                             stringResource(R.string.bus_timetable_fold_hide)

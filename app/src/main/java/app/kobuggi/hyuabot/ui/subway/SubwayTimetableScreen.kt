@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.ui.common.compose.timetableBottomPadding
@@ -122,7 +123,8 @@ fun SubwayTimetableScreen(state: SubwayTimetableUiState, actions: SubwayTimetabl
                             if (block !== layout.blocks.first()) {
                                 HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
                             }
-                            HourBlockRow(block, columns, state.merged)
+                            val first = block === layout.blocks.first()
+                            HourBlockRow(block, columns, state.merged, topGap = if (first && layout.hiddenPastCount > 0) 4.dp else 12.dp)
                         }
                     }
                 }
@@ -189,7 +191,8 @@ private fun SubwayLegend() {
 @Composable
 private fun SubwayFoldButton(hiddenCount: Int, line: SubwayLine, onExpand: () -> Unit) {
     val ink = line.ink()
-    Box(Modifier.fillMaxWidth().padding(top = 16.dp).animateContentSize(), contentAlignment = Alignment.Center) {
+    // 버스·셔틀 시간표와 같은 간격: 구분 선택 아래 8, 버튼 아래 첫 시간대까지 4.
+    Box(Modifier.fillMaxWidth().padding(top = 8.dp).animateContentSize(), contentAlignment = Alignment.Center) {
         Row(
             modifier = Modifier
                 .minimumInteractiveComponentSize()
@@ -213,7 +216,7 @@ private fun SubwayFoldButton(hiddenCount: Int, line: SubwayLine, onExpand: () ->
 
 /** 시 블록: 시 열(폭 44) + 칸 격자. 다음 열차가 있는 시는 그 열차 노선의 글자색, 자정 이후 블록은 00시로 보인다. */
 @Composable
-private fun HourBlockRow(block: SubwayHourBlock, columns: Int, merged: Boolean) {
+private fun HourBlockRow(block: SubwayHourBlock, columns: Int, merged: Boolean, topGap: Dp = 12.dp) {
     val scheme = MaterialTheme.colorScheme
     val afterMidnight = SubwayDisplayLogic.isAfterMidnight(block.hour)
     val displayHour = block.hour % 24
@@ -226,7 +229,7 @@ private fun HourBlockRow(block: SubwayHourBlock, columns: Int, merged: Boolean) 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = SubwayGutter, vertical = 12.dp)
+            .padding(start = SubwayGutter, end = SubwayGutter, top = topGap, bottom = 12.dp)
             .semantics { contentDescription = description },
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

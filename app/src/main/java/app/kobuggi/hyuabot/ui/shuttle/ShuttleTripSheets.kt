@@ -1,5 +1,6 @@
 package app.kobuggi.hyuabot.ui.shuttle
 
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import android.Manifest.permission.ACCESS_COARSE_LOCATION
@@ -198,7 +199,9 @@ private fun ViaRow(spec: ShuttleViaSpec, name: String, via: ShuttleVia, index: I
             color = if (passed) scheme.onSurfaceVariant else scheme.onSurface,
             textAlign = TextAlign.End,
             maxLines = 1,
-            modifier = Modifier.width(48.dp),
+            softWrap = false,
+            // 큰 글씨에서 "14:05"가 잘리지 않게 최소 너비만 둔다.
+            modifier = Modifier.widthIn(min = 48.dp),
         )
     }
 }

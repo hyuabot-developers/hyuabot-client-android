@@ -384,8 +384,9 @@ internal fun ShuttleHelpSheet(onDismiss: () -> Unit) {
         R.string.shuttle_help_departure_title to R.string.shuttle_c_help_row_content,
     )
     BusSheet(title = stringResource(R.string.shuttle_c_help_title), onDismiss = onDismiss) {
-        sections.forEach { (title, body) ->
-            BusSheetCard(Modifier.padding(bottom = 12.dp)) {
+        sections.forEachIndexed { index, (title, body) ->
+            // 카드 사이만 12: 마지막 카드 아래는 시트의 아래 여백만 남긴다.
+            BusSheetCard(Modifier.padding(bottom = if (index == sections.lastIndex) 0.dp else 12.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(stringResource(title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
                     Text(stringResource(body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

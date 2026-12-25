@@ -1,5 +1,6 @@
 package app.kobuggi.hyuabot.ui.readingRoom
 
+import app.kobuggi.hyuabot.ui.common.compose.sheetHandleLabel
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.tween
@@ -802,6 +803,7 @@ private fun PermissionSheet(sheet: ReadingRoomSheet, state: ReadingRoomUiState, 
         dragHandle = {
             Box(
                 Modifier
+                    .sheetHandleLabel()
                     .padding(top = 16.dp)
                     .width(32.dp)
                     .height(4.dp)

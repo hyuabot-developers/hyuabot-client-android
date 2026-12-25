@@ -514,7 +514,7 @@ internal fun ShuttleRouteMatrix(matrix: ShuttleMatrix, directionName: String, mo
     val description = stringResource(R.string.shuttle_c_diagram_a11y, directionName, labels)
     Column(
         modifier = modifier
-            .padding(start = 12.dp, end = 12.dp, bottom = 4.dp)
+            .padding(start = 16.dp, end = 16.dp, bottom = 4.dp)
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(background)

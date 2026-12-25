@@ -58,6 +58,8 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:clickable="true"
                 android:focusable="true"
+                android:gravity="center"
+                android:minHeight="48dp"
                 android:paddingHorizontal="12dp"
                 android:paddingVertical="8dp"
                 android:text="@string/coachmark_skip"

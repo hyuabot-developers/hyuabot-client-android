@@ -1273,4 +1273,5 @@
     <string name="app_update_required_title">アップデートが必要です</string>
     <string name="app_update_required_message">このバージョンはサポートが終了しました。引き続きご利用いただくには最新バージョンにアップデートしてください。</string>
     <string name="app_update_required_action">アップデート</string>
+    <string name="sheet_handle">シートのハンドル</string>
 </resources>

@@ -1308,4 +1308,5 @@
     <string name="app_update_required_title">업데이트가 필요해요</string>
     <string name="app_update_required_message">이 버전은 더 이상 지원되지 않아요. 계속 사용하려면 최신 버전으로 업데이트해 주세요.</string>
     <string name="app_update_required_action">업데이트</string>
+    <string name="sheet_handle">시트 손잡이</string>
 </resources>

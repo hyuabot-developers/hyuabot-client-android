@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -104,7 +105,7 @@ fun LicensesScreen(
                     LicenseRow(library, groupName, first = library == group.libraries.first(), twoLines = twoLines, onClick = { onOpen(library) })
                 }
             }
-            item(key = "end") { Spacer(Modifier.navigationBarsPadding().height(40.dp)) }
+            item(key = "end") { Spacer(Modifier.imePadding().navigationBarsPadding().height(40.dp)) }
         }
     }
 }

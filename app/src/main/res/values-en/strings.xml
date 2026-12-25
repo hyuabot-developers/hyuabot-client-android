@@ -1299,4 +1299,5 @@
     <string name="app_update_required_title">Update required</string>
     <string name="app_update_required_message">This version is no longer supported. Please update to the latest version to continue.</string>
     <string name="app_update_required_action">Update</string>
+    <string name="sheet_handle">Sheet handle</string>
 </resources>
