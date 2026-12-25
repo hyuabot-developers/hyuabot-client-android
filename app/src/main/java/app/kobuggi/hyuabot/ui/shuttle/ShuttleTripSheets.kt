@@ -331,7 +331,7 @@ internal fun ShuttleAlarmSheet(
     }
 
     fun cancelAlarm() {
-        context.startAlarmService(Intent(context, ShuttleAlarmService::class.java).apply {
+        context.cancelAlarmService(Intent(context, ShuttleAlarmService::class.java).apply {
             action = ShuttleAlarmService.ACTION_CANCEL
             putExtra(ShuttleAlarmService.EXTRA_ALARM_KEY, spec.alarmKey)
         })
@@ -507,6 +507,15 @@ private fun notificationSettingsIntent(context: Context): Intent =
 
 private fun Context.startAlarmService(intent: Intent) {
     ContextCompat.startForegroundService(this, intent)
+}
+
+/**
+ * 알림 끄기는 일반 startService로 보낸다. startForegroundService로 보내면 서비스가 startForeground를 다시 부르지 않고
+ * 멈추기 때문에 시스템이 ForegroundServiceDidNotStartInTimeException으로 앱을 죽인다.
+ * 시트가 떠 있는 동안에만 부르므로 앱은 포그라운드다. 그래도 시작이 막히면 조용히 넘어간다.
+ */
+private fun Context.cancelAlarmService(intent: Intent) {
+    runCatching { startService(intent) }
 }
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
