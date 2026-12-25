@@ -748,7 +748,6 @@
     <string name="reading_room_row_accessibility">%1$s、残り%2$d席、全%3$d席、%4$s</string>
     <string name="reading_room_bell_on_a11y">%1$sの空席通知をオンにする</string>
     <string name="reading_room_bell_off_a11y">%1$sの空席通知をオフにする</string>
-    <string name="reading_room_notice">ベルを押すと、空席ができたときにお知らせします。</string>
     <string name="reading_room_snack_subscribed">%1$sの空席通知が設定されました。</string>
     <string name="reading_room_snack_unsubscribed">%1$sの空席通知が解除されました。</string>
     <string name="reading_room_snack_alarm_scheduled">%1$sに利用終了通知をお送りします。</string>

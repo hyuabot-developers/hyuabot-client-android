@@ -312,20 +312,9 @@ private fun RoomBody(state: ReadingRoomUiState, actions: ReadingRoomActions, fab
                         },
                         modifier = Modifier
                             .padding(horizontal = RoomDimens.Gutter)
-                            .padding(top = if (index == 0) RoomDimens.CardGap else 0.dp),
+                            // 제목 상자(52)가 글자보다 높아, 첫 카드 위는 12만 줘야 다른 뒤로 가기 화면처럼 제목 아래 28이 된다.
+                            .padding(top = if (index == 0) 12.dp else 0.dp),
                     )
-                }
-                if (state.rooms.isNotEmpty()) {
-                    item(key = "footnote") {
-                        Text(
-                            stringResource(R.string.reading_room_notice),
-                            style = MaterialTheme.typography.bodySmall
-                                .copy(fontSize = 12.5.sp, lineHeight = 18.sp)
-                                .fullLine(),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 6.dp),
-                        )
-                    }
                 }
             }
         }

@@ -803,7 +803,6 @@
     <string name="reading_room_row_accessibility">%1$s, 잔여 %2$d석, 전체 %3$d석, %4$s</string>
     <string name="reading_room_bell_on_a11y">%1$s 빈자리 알림 받기</string>
     <string name="reading_room_bell_off_a11y">%1$s 빈자리 알림 해제</string>
-    <string name="reading_room_notice">벨을 누르면 빈자리가 생길 때 알려드려요.</string>
     <string name="reading_room_snack_subscribed">%1$s의 빈자리 알림을 설정했어요.</string>
     <string name="reading_room_snack_unsubscribed">%1$s의 빈자리 알림을 해제했어요.</string>
     <string name="reading_room_snack_alarm_scheduled">%1$s에 이용 종료 알림을 보내드려요.</string>
