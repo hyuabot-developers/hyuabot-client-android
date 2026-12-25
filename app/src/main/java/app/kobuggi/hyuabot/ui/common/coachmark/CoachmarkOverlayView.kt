@@ -148,14 +148,18 @@ class CoachmarkOverlayView(context: Context) : FrameLayout(context) {
 
     private fun positionBubble() {
         val bubble = bubbleBinding.root
-        bubble.doOnLayout {
-            if (!hasSpotlight) {
-                bubble.updateLayoutParams<LayoutParams> {
-                    gravity = Gravity.CENTER
-                    topMargin = 0
-                }
-                return@doOnLayout
+        if (!hasSpotlight) {
+            // 가운데 단계는 크기를 잴 필요가 없으니 바로 바꾼다. doOnLayout 안에서 바꾸면 레이아웃 도중이라
+            // 다시 배치해 달라는 요청이 버려져, 말풍선이 이전 단계 위치에 남는다.
+            bubble.updateLayoutParams<LayoutParams> {
+                gravity = Gravity.CENTER
+                topMargin = 0
             }
+            return
+        }
+        bubble.doOnLayout {
+            // 기다리는 사이 가운데 단계로 넘어갔으면 위쪽에 다시 붙이지 않는다.
+            if (!hasSpotlight) return@doOnLayout
             val below = spotlight.bottom + gap
             val topMargin = if (below + bubble.height <= height - paddingBottom) {
                 below

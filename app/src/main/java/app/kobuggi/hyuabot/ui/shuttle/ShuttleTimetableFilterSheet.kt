@@ -120,10 +120,11 @@ internal fun ShuttleTimetableFilterSheet(
     val route = shuttleRouteTitle(stop, direction)
     val shownStop = stop
     BusSheet(title = stringResource(R.string.shuttle_c_tt_filter_title), onDismiss = onDismiss) {
+        // 머리글은 칩 묶음(간격 8) 밖에 둔다: 안에 두면 머리글 아래만 8이 더 벌어진다.
+        ShuttleSectionHeader(stringResource(R.string.shuttle_c_tt_filter_from), first = true)
         Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 44.dp) {
                 val columns = if (large) 2 else 3
-                ShuttleSectionHeader(stringResource(R.string.shuttle_c_tt_filter_from), first = true)
                 DepartureChoices.chunked(columns).forEach { line ->
                     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         line.forEach { option ->

@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -49,14 +50,14 @@ import app.kobuggi.hyuabot.ui.common.compose.skeletonPulse
  * 큰 글꼴은 칸을 세로로 쌓는다. 접근성은 요약 한 줄만 읽는다.
  */
 @Composable
-internal fun ShuttleHero(cells: List<ShuttleHeroCell>, showDeparture: Boolean, modifier: Modifier = Modifier) {
+internal fun ShuttleHero(cells: List<ShuttleHeroCell>, showDeparture: Boolean, modifier: Modifier = Modifier, topGap: Dp = 4.dp) {
     if (cells.isEmpty()) return
     val colors = heroColors()
     val large = isLargeFont()
     val description = stringResource(R.string.shuttle_c_hero_a11y, cells.map { cell -> heroCellDescription(cell) }.joinToString(". "))
     Column(
         modifier = modifier
-            .padding(start = ShuttleGutter, end = ShuttleGutter, top = 4.dp)
+            .padding(start = ShuttleGutter, end = ShuttleGutter, top = topGap)
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
             .background(LocalHyuabotColors.current.brandDeep)

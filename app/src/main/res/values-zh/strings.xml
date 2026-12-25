@@ -748,7 +748,6 @@
     <string name="reading_room_row_accessibility">%1$s，剩余%2$d座，共%3$d座，%4$s</string>
     <string name="reading_room_bell_on_a11y">开启%1$s的空位提醒</string>
     <string name="reading_room_bell_off_a11y">关闭%1$s的空位提醒</string>
-    <string name="reading_room_notice">点按铃铛，有空位时会提醒你。</string>
     <string name="reading_room_snack_subscribed">%1$s的空位通知已开启。</string>
     <string name="reading_room_snack_unsubscribed">%1$s的空位通知已关闭。</string>
     <string name="reading_room_snack_alarm_scheduled">将在%1$s发送使用结束提醒。</string>
@@ -1274,4 +1273,5 @@
     <string name="app_update_required_title">需要更新</string>
     <string name="app_update_required_message">此版本已不再受支持。请更新到最新版本以继续使用。</string>
     <string name="app_update_required_action">更新</string>
+    <string name="sheet_handle">面板拖动条</string>
 </resources>

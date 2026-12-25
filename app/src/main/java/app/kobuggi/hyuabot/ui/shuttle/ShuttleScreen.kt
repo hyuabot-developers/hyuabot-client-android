@@ -328,7 +328,10 @@ private fun LazyListScope.shuttleReadyItems(
     // 배지 너비는 화면 전체 배지 글자로 정한다. 도착 분만 바뀌면 같은 목록이라 다른 카드는 다시 그리지 않는다.
     val badges = model.allAlts().map { it.badge }
     if (model.hero.isNotEmpty()) {
-        item(key = "hero", contentType = ShuttleItem.Hero) { ShuttleHero(model.hero, env.showDeparture, dim) }
+        item(key = "hero", contentType = ShuttleItem.Hero) {
+            // 위치 줄 바로 아래는 4, '오래된 정보' 배너 아래는 다른 블록처럼 16.
+            ShuttleHero(model.hero, env.showDeparture, dim, topGap = if (ready.isStale) 16.dp else 4.dp)
+        }
     }
     when (val content = model.content) {
         is ShuttleContent.Directions -> content.cards.forEach { card ->

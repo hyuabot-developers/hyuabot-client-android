@@ -97,8 +97,8 @@ fun CampusNaverMap(
     DisposableEffect(naverMap, topPaddingDp, bottomPaddingDp) {
         naverMap?.let { map ->
             map.setContentPadding(0, (topPaddingDp * density).toInt(), 0, (bottomPaddingDp * density).toInt())
-            // 지도 로고는 시트에 가려지지 않도록 시트 작은 단계 위에 둔다.
-            map.uiSettings.setLogoMargin((12 * density).toInt(), 0, 0, ((bottomPaddingDp + 8) * density).toInt())
+            // 지도 로고는 시트 작은 단계 바로 위 8dp에 둔다. 로고 여백은 위의 콘텐츠 패딩 안쪽에서 재므로 시트 높이를 다시 더하지 않는다.
+            map.uiSettings.setLogoMargin((12 * density).toInt(), 0, 0, (8 * density).toInt())
         }
         onDispose { }
     }

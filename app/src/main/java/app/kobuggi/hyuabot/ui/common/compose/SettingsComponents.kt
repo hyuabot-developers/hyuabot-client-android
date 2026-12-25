@@ -1,5 +1,6 @@
 package app.kobuggi.hyuabot.ui.common.compose
 
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -242,7 +243,7 @@ fun SettingsScaffold(
         topBar = {
             Column {
                 LargeTopAppBar(
-                    // 보드: 뒤로 화살표와 큰 제목 모두 왼쪽 20(M3 기본 16 + 4).
+                    // 보드: 큰 제목은 왼쪽 20(M3 기본 16 + 4). 뒤로 버튼은 다른 화면처럼 M3 기본 자리(48 상자가 왼쪽 4)에 둔다.
                     title = {
                         Text(
                             title,
@@ -252,7 +253,7 @@ fun SettingsScaffold(
                         )
                     },
                     navigationIcon = {
-                        IconButton(onClick = onBack, modifier = Modifier.padding(start = 4.dp)) {
+                        IconButton(onClick = onBack) {
                             Icon(HyuabotIcons.ArrowBack, contentDescription = backDescription ?: stringResource(R.string.setting_back))
                         }
                     },
@@ -357,9 +358,16 @@ fun SettingsSheet(
     }
 }
 
+/** 시트 손잡이에 이름을 붙인다. 시트가 손잡이를 누를 수 있는 요소로 감싸는데, 이름이 없으면 스크린 리더가 빈 버튼으로 읽는다. */
+@Composable
+internal fun Modifier.sheetHandleLabel(): Modifier {
+    val label = stringResource(R.string.sheet_handle)
+    return semantics { contentDescription = label }
+}
+
 @Composable
 private fun SheetHandle() {
-    Box(modifier = Modifier.padding(vertical = 16.dp)) {
+    Box(modifier = Modifier.sheetHandleLabel().padding(vertical = 16.dp)) {
         Box(
             Modifier
                 .width(32.dp)

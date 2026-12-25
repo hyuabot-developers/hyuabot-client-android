@@ -1,5 +1,6 @@
 package app.kobuggi.hyuabot.ui.cafeteria
 
+import app.kobuggi.hyuabot.ui.common.compose.sheetHandleLabel
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -90,7 +91,7 @@ internal fun CafeteriaReportSheet(
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = scheme.surfaceContainer,
         tonalElevation = 0.dp,
-        dragHandle = { Box(Modifier.padding(top = 12.dp, bottom = 4.dp).size(width = 32.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(scheme.outline)) },
+        dragHandle = { Box(Modifier.sheetHandleLabel().padding(top = 12.dp, bottom = 4.dp).size(width = 32.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(scheme.outline)) },
     ) {
         Column(
             modifier = Modifier

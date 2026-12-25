@@ -1,7 +1,10 @@
 package app.kobuggi.hyuabot.ui.cafeteria
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SegmentedButton
@@ -19,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.service.time.MealPeriod
 import app.kobuggi.hyuabot.ui.common.compose.hyuabotSegmentedButtonColors
+import app.kobuggi.hyuabot.ui.common.compose.isLargeFont
 import app.kobuggi.hyuabot.ui.common.compose.hyuabotSegmentTrack
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentHeight
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotSegmentLabel
@@ -42,10 +46,12 @@ internal fun CafeteriaMealSegments(
 ) {
     val colors = hyuabotSegmentedButtonColors(HyuabotSegmentTone.Brand)
     val groupLabel = stringResource(R.string.cafeteria_meal_group)
+    val large = isLargeFont()
     SingleChoiceSegmentedButtonRow(
         modifier = Modifier
             .padding(start = CafeteriaGutter, end = CafeteriaGutter, top = 8.dp)
             .fillMaxWidth()
+            .height(IntrinsicSize.Min)
             .alpha(if (enabled) 1f else 0.5f)
             .hyuabotSegmentTrack(HyuabotSegmentTone.Brand)
             .semantics { contentDescription = groupLabel }
@@ -57,7 +63,8 @@ internal fun CafeteriaMealSegments(
                 selected = meal == selected,
                 onClick = { onSelect(meal) },
                 shape = HyuabotSegmentShape,
-                modifier = Modifier.heightIn(min = HyuabotSegmentHeight),
+                // 다른 화면의 세그먼트와 같은 높이: 보통 글자는 고정, 큰 글자만 늘어난다.
+                modifier = if (large) Modifier.fillMaxHeight().heightIn(min = HyuabotSegmentHeight) else Modifier.height(HyuabotSegmentHeight),
                 enabled = enabled,
                 colors = colors,
                 contentPadding = HyuabotSegmentPadding,

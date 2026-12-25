@@ -1,5 +1,6 @@
 package app.kobuggi.hyuabot.ui.setting
 
+import app.kobuggi.hyuabot.ui.common.compose.sheetHandleLabel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -121,7 +122,7 @@ internal fun RadioMark(selected: Boolean, modifier: Modifier = Modifier) {
 /** 시트 드래그 핸들: 32×4 r2 outline · 위 16 · 아래 16. */
 @Composable
 internal fun SheetDragHandle() {
-    Box(Modifier.padding(top = 16.dp, bottom = 16.dp)) {
+    Box(Modifier.sheetHandleLabel().padding(top = 16.dp, bottom = 16.dp)) {
         Box(
             Modifier
                 .size(width = 32.dp, height = 4.dp)

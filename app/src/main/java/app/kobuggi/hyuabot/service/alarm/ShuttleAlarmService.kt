@@ -94,6 +94,8 @@ class ShuttleAlarmService : Service() {
                 val alarmKey = intent.getStringExtra(EXTRA_ALARM_KEY)
                 if (alarmKey == null || alarmKey == activeAlarmKey) {
                     stopAlarm()
+                } else {
+                    stopIfIdle()
                 }
                 return START_NOT_STICKY
             }
@@ -123,6 +125,8 @@ class ShuttleAlarmService : Service() {
                 val checkpointTimes = intent.getLongArrayExtra(EXTRA_CHECKPOINT_TIMES_MILLIS) ?: LongArray(0)
                 startAlightingAlert(alarmKey, destName, destLat, destLng, arrivalTimeMillis, checkpointNames, checkpointTimes)
             }
+            // 프로세스가 죽은 뒤 인텐트 없이 다시 시작된 경우: 이어 갈 알림이 없으면 남아 있지 않는다.
+            else -> stopIfIdle()
         }
         return START_STICKY
     }
@@ -430,6 +434,11 @@ class ShuttleAlarmService : Service() {
         activeAlarmKey = null
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
+    }
+
+    /** 켜진 알림이 없는데 끄기 요청 등으로 시작됐으면 바로 멈춘다(포그라운드가 아닌 채로 남지 않게). */
+    private fun stopIfIdle() {
+        if (activeAlarmType == null) stopSelf()
     }
 
     override fun onBind(intent: Intent?): IBinder? = null

@@ -792,7 +792,6 @@
     <string name="reading_room_row_accessibility">%1$s, %2$d of %3$d seats available, %4$s</string>
     <string name="reading_room_bell_on_a11y">Turn on empty seat alert for %1$s</string>
     <string name="reading_room_bell_off_a11y">Turn off empty seat alert for %1$s</string>
-    <string name="reading_room_notice">Tap the bell to be notified when a seat opens up.</string>
     <string name="reading_room_snack_subscribed">Empty seat notification for %1$s is on.</string>
     <string name="reading_room_snack_unsubscribed">Empty seat notification for %1$s turns off.</string>
     <string name="reading_room_snack_alarm_scheduled">We\'ll send an end-of-session alert at %1$s.</string>
@@ -1300,4 +1299,5 @@
     <string name="app_update_required_title">Update required</string>
     <string name="app_update_required_message">This version is no longer supported. Please update to the latest version to continue.</string>
     <string name="app_update_required_action">Update</string>
+    <string name="sheet_handle">Sheet handle</string>
 </resources>

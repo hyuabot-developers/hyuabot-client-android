@@ -1,5 +1,6 @@
 package app.kobuggi.hyuabot.ui.cafeteria
 
+import app.kobuggi.hyuabot.ui.common.compose.sheetHandleLabel
 import android.graphics.PointF
 import android.view.View
 import androidx.compose.foundation.background
@@ -71,8 +72,8 @@ import kotlinx.coroutines.launch
 private val GroupGutter = 20.dp
 private val RowMin = 48.dp
 
-/** 시트 제목의 왼쪽 여백: 묶음 카드 안쪽 글자선(20 + 12)에 맞춘다. */
-private val TitleInset = GroupGutter + 12.dp
+/** 시트 제목의 왼쪽 여백: 다른 시트 제목처럼 묶음 카드 왼쪽 선(20)에 맞춘다. */
+private val TitleInset = GroupGutter
 
 /**
  * 식당 하나의 오늘 운영 시간(과 좌표가 있으면 위치)을 보여 주는 시트.
@@ -95,7 +96,7 @@ fun CafeteriaInfoSheet(source: CafeteriaSource, nowMinutes: Int, onOpenMap: () -
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = scheme.surfaceContainer,
         tonalElevation = 0.dp,
-        dragHandle = { Box(Modifier.padding(top = 12.dp, bottom = 4.dp).size(width = 32.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(scheme.outline)) },
+        dragHandle = { Box(Modifier.sheetHandleLabel().padding(top = 12.dp, bottom = 4.dp).size(width = 32.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(scheme.outline)) },
     ) {
         Column(
             modifier = Modifier

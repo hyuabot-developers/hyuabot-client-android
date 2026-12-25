@@ -412,9 +412,9 @@ internal fun ShuttleHourBlock(group: ShuttleHourGroup, columns: Int, topGap: Dp,
                 Text(stringResource(R.string.shuttle_c_tt_midnight), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
             }
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             group.cells.chunked(columns).forEach { rowCells ->
-                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     rowCells.forEach { cell -> ShuttleTimetableCellView(cell, { onCell(cell) }, Modifier.weight(1f).fillMaxHeight()) }
                     repeat(columns - rowCells.size) { Spacer(Modifier.weight(1f)) }
                 }

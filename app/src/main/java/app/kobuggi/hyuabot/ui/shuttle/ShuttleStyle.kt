@@ -50,9 +50,9 @@ internal fun ShuttleChipKind.inkColor(): Color {
     }
 }
 
-/** 시내버스 배지 색(흰 글자): 일반 #00875A · 간선 #0068B7. */
+/** 시내버스 배지 색(흰 글자): 일반 #007A52(버스 탭과 같은 값, 밝은 바탕 글자색으로도 4.5:1 이상) · 간선 #0068B7. */
 internal fun ShuttleAltTone.color(): Color = when (this) {
-    ShuttleAltTone.General -> Color(0xFF00875A)
+    ShuttleAltTone.General -> Color(0xFF007A52)
     ShuttleAltTone.Trunk -> Color(0xFF0068B7)
 }
 

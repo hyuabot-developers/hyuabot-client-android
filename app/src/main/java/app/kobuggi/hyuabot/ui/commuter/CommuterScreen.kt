@@ -452,7 +452,7 @@ private fun RouteSegments(routes: List<CommuterRouteItem>, enabled: Boolean, onP
     val items = routes.ifEmpty { List(3) { CommuterRouteItem("", "", CommuterDirection.ToCampus, false) } }
     SingleChoiceSegmentedButtonRow(
         modifier = Modifier
-            .padding(start = CommuterDimens.ScreenPadding, end = CommuterDimens.ScreenPadding, top = 8.dp)
+            .padding(start = CommuterDimens.ScreenPadding, end = CommuterDimens.ScreenPadding, top = 16.dp)
             .fillMaxWidth()
             .alpha(if (enabled) 1f else 0.5f)
             .hyuabotSegmentTrack(),

@@ -828,7 +828,8 @@ private fun InputRow(draft: String, canSend: Boolean, onDraftChange: (String) ->
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .padding(start = 20.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+            // 보내기 버튼은 48 터치 안의 40 원이라 끝 16이면 보이는 여백이 20이 된다.
+            .padding(start = 20.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.Bottom,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
