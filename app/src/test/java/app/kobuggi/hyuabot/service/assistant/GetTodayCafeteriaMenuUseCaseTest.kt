@@ -113,7 +113,7 @@ class GetTodayCafeteriaMenuUseCaseTest {
         latitude = 0.0,
         longitude = 0.0,
         runningTime = CafeteriaPageQuery.RunningTime(__typename = "RunningTime", breakfast = null, lunch = "11:00-14:00", dinner = "17:00-19:00"),
-        menus = listOf(CafeteriaPageQuery.Menu(__typename = "Menu", type = menuType, food = "김치찌개", price = "0")),
+        menus = listOf(CafeteriaPageQuery.Menu(__typename = "Menu", type = menuType, food = "김치찌개", price = "0", imageUrl = null)),
     )
 
     private class FakeCafeteriaRepository(

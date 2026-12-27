@@ -66,5 +66,6 @@ class CafeteriaMenuSelectorTest {
         type = type,
         food = food,
         price = "0",
+        imageUrl = null,
     )
 }

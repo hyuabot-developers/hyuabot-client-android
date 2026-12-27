@@ -171,4 +171,14 @@ class CafeteriaDisplayLogicTest {
         // 하루 종일 없으면 그대로(빈 상태가 다른 날을 안내한다).
         assertEquals(b, CafeteriaDisplayLogic.defaultMeal(b, emptyMap()))
     }
+
+    @Test
+    fun rowsCarryTheirOwnSecurePhoto() {
+        val photo = "https://life.hanyang.ac.kr/uploads/facilities/menu_1.jpg"
+        val menus = listOf(photo, null, "", "http://life.hanyang.ac.kr/a.jpg", "/uploads/a.jpg", "https://")
+            .mapIndexed { index, url -> CafeteriaMenuSource("중식", "메뉴$index", "4,500", url) }
+        val source = CafeteriaSource(15, "", 0.0, 0.0, listOf(null, null, null), menus)
+        val rows = CafeteriaDisplayLogic.cards(listOf(source), MealPeriod.LUNCH, showsStatus = false, nowMinutes = 0, korean = true).single().rows
+        assertEquals(listOf(photo, null, null, null, null, null), rows.map { it.photoUrl })
+    }
 }

@@ -149,6 +149,9 @@ dependencies {
     implementation(libs.okhttpLogging)
     implementation(libs.apollo)
     implementation(libs.apolloNormalizedCache)
+    // Images
+    implementation(libs.coilCompose)
+    implementation(libs.coilOkhttp)
     // DataStore
     implementation(libs.dataStore)
     // ViewPager2

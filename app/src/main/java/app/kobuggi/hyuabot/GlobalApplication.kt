@@ -7,6 +7,10 @@ import android.content.Context
 import app.kobuggi.hyuabot.service.assistant.AssistantShortcutPublisher
 import app.kobuggi.hyuabot.service.NotificationService
 import app.kobuggi.hyuabot.service.appauth.appCheckProviderFactory
+import app.kobuggi.hyuabot.service.cafeteria.MenuPhotoLoader
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
 import com.google.firebase.appcheck.FirebaseAppCheck
 import app.kobuggi.hyuabot.service.preferences.UserPreferencesRepository
 import app.kobuggi.hyuabot.util.AnalyticsManager
@@ -21,7 +25,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltAndroidApp
-class GlobalApplication : Application() {
+class GlobalApplication : Application(), SingletonImageLoader.Factory {
     @Inject @ApplicationContext
     lateinit var context: Context
 
@@ -41,6 +45,8 @@ class GlobalApplication : Application() {
             CrashlyticsManager.setCollectionEnabled(enabled)
         }
     }
+
+    override fun newImageLoader(context: PlatformContext): ImageLoader = MenuPhotoLoader.create(context)
 
     /**
      * Must run before anything asks App Check for a token. Auto-refresh is off: only the app session

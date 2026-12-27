@@ -8,7 +8,7 @@ query CafeteriaPageQuery($date: Date!, $campusID: Int!) {
             breakfast, lunch, dinner
         }
         menus {
-            type, food, price
+            type, food, price, imageUrl
         }
     }
 }

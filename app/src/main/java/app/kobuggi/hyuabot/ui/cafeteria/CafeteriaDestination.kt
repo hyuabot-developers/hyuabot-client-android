@@ -59,7 +59,7 @@ fun CafeteriaDestination(
     LaunchedEffect(viewModel) { viewModel.start(tab.takeIf { it.isNotEmpty() }) }
 
     val liveState by viewModel.state.collectAsStateWithLifecycle()
-    // Debug only: hyuabot://debug/cafeteria?state=default|tomorrow|loading|failed|emptyMeal|emptyDay|sheet|sheetLocation|reports|reportSheet.
+    // Debug only: hyuabot://debug/cafeteria?state=default|tomorrow|loading|failed|emptyMeal|emptyDay|sheet|sheetLocation|reports|reportSheet|photos.
     val fixtureName = remember(fixture) {
         fixture.takeIf { BuildConfig.DEBUG && it.isNotEmpty() }?.substringAfter("state=")?.substringBefore("&")
     }
@@ -68,6 +68,7 @@ fun CafeteriaDestination(
     var sheetSeq by rememberSaveable { mutableStateOf(fixtureName?.let(CafeteriaFixture::sheetSeq)) }
     var reportSheetOpen by rememberSaveable { mutableStateOf(fixtureName?.let(CafeteriaFixture::opensReportSheet) == true) }
     var reportInitial by remember { mutableStateOf<CafeteriaMenuReportTarget?>(null) }
+    var photo by rememberSaveable { mutableStateOf<Pair<String, String>?>(null) }
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event -> Toast.makeText(context, reportEventMessage(event), Toast.LENGTH_SHORT).show() }
     }
@@ -108,6 +109,10 @@ fun CafeteriaDestination(
                 // 디버그 화면 값으로는 실제 서버에 제보하지 않는다.
                 if (fixtureName == null) viewModel.sendReport(kind, target, withdraw)
             },
+            onOpenPhoto = { url, title ->
+                AnalyticsManager.logSelect(AnalyticsItem.CAFETERIA_PHOTO_OPEN)
+                photo = url to title
+            },
         )
     }
     // 보이는 동안 매 분(0초에 맞춰) 그리고 다시 앞으로 올 때 시각을 갱신해 운영 중 배지를 다시 계산한다.
@@ -127,6 +132,8 @@ fun CafeteriaDestination(
         CoachmarkAnchorLayer(anchors)
         CafeteriaScreen(state, actions)
     }
+
+    photo?.let { (url, title) -> CafeteriaPhotoViewer(url, title, onDismiss = { photo = null }) }
 
     if (reportSheetOpen) {
         val korean = currentLocale().language == "ko"

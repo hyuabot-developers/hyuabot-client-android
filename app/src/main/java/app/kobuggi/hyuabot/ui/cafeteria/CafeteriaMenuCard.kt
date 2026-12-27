@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -38,7 +37,6 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -64,6 +62,7 @@ internal fun CafeteriaMenuCard(
     modifier: Modifier = Modifier,
     onReportRow: (CafeteriaMenuReportTarget) -> Unit = {},
     onSend: CafeteriaReportSend = { _, _, _ -> },
+    onPhoto: CafeteriaPhotoOpen = { _, _ -> },
 ) {
     val scheme = MaterialTheme.colorScheme
     val name = stringResource(cafeteriaNameRes(card.seq))
@@ -107,7 +106,7 @@ internal fun CafeteriaMenuCard(
         }
         card.rows.forEach { row ->
             HorizontalDivider(Modifier.padding(start = 16.dp), thickness = 1.dp, color = scheme.outlineVariant)
-            MenuRow(row, onReportRow, onSend)
+            MenuRow(row, onReportRow, onSend, onPhoto)
         }
     }
 }
@@ -161,12 +160,18 @@ internal fun StatusBadge(status: CafeteriaCardStatus, modifier: Modifier = Modif
 }
 
 /**
- * 메뉴 한 행: (천원의 아침밥 태그) · 대표 메뉴 · 가격, 아래에 반찬 두 줄까지와 제보 줄. TalkBack은 한 문장으로 읽는다.
+ * 메뉴 한 행: (천원의 아침밥 태그) · 대표 메뉴 · 반찬 · 가격 · 제보 줄, 사진이 있으면 오른쪽에 사진. TalkBack은 한 문장으로 읽는다.
+ * 가격은 사진이 있든 없든 같은 자리에 온다.
  * 제보할 수 있는 행은 길게 누르면 그 행을 펼친 제보 시트를 열고, TalkBack에는 제보 동작을 붙인다.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MenuRow(row: CafeteriaMenuRow, onReportRow: (CafeteriaMenuReportTarget) -> Unit, onSend: CafeteriaReportSend) {
+private fun MenuRow(
+    row: CafeteriaMenuRow,
+    onReportRow: (CafeteriaMenuReportTarget) -> Unit,
+    onSend: CafeteriaReportSend,
+    onPhoto: CafeteriaPhotoOpen,
+) {
     val scheme = MaterialTheme.colorScheme
     val badges = CafeteriaReportLogic.badges(row.report)
     val badgeTexts = badges.map { reportBadgeText(it) }
@@ -184,47 +189,46 @@ private fun MenuRow(row: CafeteriaMenuRow, onReportRow: (CafeteriaMenuReportTarg
             .padding(horizontal = 16.dp, vertical = 12.dp)
             .semantics(mergeDescendants = true) {
                 contentDescription = spoken
-                if (target != null) {
-                    customActions = reportActions.map { action ->
+                val photoActions = listOfNotNull(
+                    row.photoUrl?.let { url ->
+                        CustomAccessibilityAction(resources.getString(R.string.cafeteria_photo_open)) {
+                            onPhoto(url, row.main)
+                            true
+                        }
+                    },
+                )
+                val sendActions = target?.let { reported ->
+                    reportActions.map { action ->
                         CustomAccessibilityAction(resources.getString(action.label)) {
-                            onSend(action.kind, target, action.withdraw)
+                            onSend(action.kind, reported, action.withdraw)
                             true
                         }
                     }
-                }
+                }.orEmpty()
+                if (photoActions.isNotEmpty() || sendActions.isNotEmpty()) customActions = photoActions + sendActions
             },
         horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    row.tag?.let { MenuTag(it) }
-                    Text(
-                        row.main,
-                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold, textDecoration = decoration),
-                        color = if (soldOut) scheme.onSurfaceVariant else Color.Unspecified,
-                    )
-                }
-                row.price?.let { price ->
-                    Text(
-                        price,
-                        style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = TABULAR_NUMBERS),
-                        textAlign = TextAlign.End,
-                        maxLines = 1,
-                        softWrap = false,
-                        // 태그가 있으면 가격을 대표 메뉴 줄에 맞춘다(태그 22 + 간격 4).
-                        modifier = Modifier.widthIn(min = 56.dp).padding(top = if (row.tag != null) 26.dp else 0.dp),
-                    )
-                }
-            }
+            row.tag?.let { MenuTag(it) }
+            Text(
+                row.main,
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold, textDecoration = decoration),
+                color = if (soldOut) scheme.onSurfaceVariant else Color.Unspecified,
+            )
             row.sides?.let {
                 Text(
                     it,
                     style = MaterialTheme.typography.bodySmall.copy(textDecoration = decoration),
                     color = scheme.onSurfaceVariant,
-                    maxLines = 2,
+                    // 사진이 글자 폭을 줄이므로 한 줄을 더 준다.
+                    maxLines = if (row.photoUrl == null) 2 else 3,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+            row.price?.let {
+                Text(it, style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = TABULAR_NUMBERS), maxLines = 1)
             }
             if (badges.isNotEmpty()) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -232,6 +236,7 @@ private fun MenuRow(row: CafeteriaMenuRow, onReportRow: (CafeteriaMenuReportTarg
                 }
             }
         }
+        row.photoUrl?.let { url -> CafeteriaMenuPhoto(url, dimmed = soldOut, onOpen = { onPhoto(url, row.main) }) }
     }
 }
 
