@@ -1242,6 +1242,8 @@
     <string name="cafeteria_report_toast_menu_changed">菜单已更改，已重新加载</string>
     <string name="cafeteria_report_toast_rate_limited">反馈过多，请稍后再试</string>
     <string name="cafeteria_report_toast_failed">反馈失败，请稍后再试</string>
+    <string name="cafeteria_photo_open">查看照片</string>
+    <string name="cafeteria_photo_failed">无法加载照片。</string>
     <!-- 정류장 정보 시트: 노선 유형 · 운수사 -->
     <string name="bus_route_type_express_seat">直达座席</string>
     <string name="bus_route_type_seat">座席</string>

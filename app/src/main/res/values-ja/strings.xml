@@ -1242,6 +1242,8 @@
     <string name="cafeteria_report_toast_menu_changed">メニューが変わったため再読み込みしました</string>
     <string name="cafeteria_report_toast_rate_limited">報告が多すぎます。しばらくしてからお試しください</string>
     <string name="cafeteria_report_toast_failed">報告できませんでした。しばらくしてからお試しください</string>
+    <string name="cafeteria_photo_open">写真を見る</string>
+    <string name="cafeteria_photo_failed">写真を読み込めませんでした。</string>
     <!-- 정류장 정보 시트: 노선 유형 · 운수사 -->
     <string name="bus_route_type_express_seat">直行座席</string>
     <string name="bus_route_type_seat">座席</string>

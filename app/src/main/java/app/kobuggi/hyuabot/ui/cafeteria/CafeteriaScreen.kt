@@ -72,6 +72,7 @@ data class CafeteriaActions(
     /** 제보 시트를 연다. 카드 행을 길게 눌렀으면 그 행을 펼쳐 둔다. */
     val onOpenReport: (CafeteriaMenuReportTarget?) -> Unit = {},
     val onSendReport: CafeteriaReportSend = { _, _, _ -> },
+    val onOpenPhoto: (url: String, title: String) -> Unit = { _, _ -> },
 )
 
 /** 리스트 항목 종류. 같은 종류끼리만 재사용되게 [LazyColumn]에 알린다. */
@@ -202,6 +203,7 @@ fun CafeteriaScreen(state: CafeteriaUiState, actions: CafeteriaActions, modifier
                             onInfo = actions.onInfo,
                             onReportRow = actions.onOpenReport,
                             onSend = actions.onSendReport,
+                            onPhoto = actions.onOpenPhoto,
                         )
                     }
                 }

@@ -163,7 +163,7 @@ class CafeteriaViewModelTest {
         vm.start(null)
         advanceUntilIdle()
 
-        assertEquals(listOf(LocalDate.of(2026, 11, 9) to 2), repository.calls)
+        assertEquals(setOf(LocalDate.of(2026, 11, 9) to 2), repository.calls.toSet())
     }
 
     @Test
@@ -253,6 +253,81 @@ class CafeteriaViewModelTest {
         vm.retry()
         advanceUntilIdle()
         assertEquals(ready, vm.state.value.load)
+    }
+
+    /** Opens today's lunch, forgets the calls so far and returns the policies used once [minutes] have passed. */
+    private fun TestScope.policiesAfter(minutes: Long, vm: CafeteriaViewModel): List<FetchPolicy> {
+        vm.start(null)
+        advanceUntilIdle()
+        repository.policies.clear()
+        now = now.plusMinutes(minutes)
+        vm.tick()
+        advanceUntilIdle()
+        return repository.policies.toList()
+    }
+
+    @Test
+    fun todayIsShownFromCacheThenCheckedOnTheServer() = runTest {
+        repository.result = Result.success(listOf(cafeteria(12, "중식", "김치찌개")))
+        val vm = viewModel()
+        vm.start(null)
+        advanceUntilIdle()
+
+        assertEquals(listOf(FetchPolicy.CacheOnly, FetchPolicy.NetworkOnly), repository.policies.take(2))
+    }
+
+    @Test
+    fun photoUploadedLaterAppearsAfterFiveMinutes() = runTest {
+        repository.result = Result.success(listOf(cafeteria(12, "중식", "김치찌개")))
+        val vm = viewModel()
+        assertTrue(policiesAfter(4, vm).isEmpty())
+
+        repository.result = Result.success(listOf(cafeteria(12, "중식", "김치찌개", "https://example.com/a.jpg")))
+        assertTrue(FetchPolicy.NetworkOnly in policiesAfter(1, vm))
+        val menu = (vm.state.value.load as CafeteriaLoad.Ready).sources.single().menus.single()
+        assertEquals("https://example.com/a.jpg", menu.imageUrl)
+    }
+
+    @Test
+    fun failedRefreshKeepsMenusAndWaitsAgain() = runTest {
+        repository.result = Result.success(listOf(cafeteria(12, "중식", "김치찌개")))
+        val vm = viewModel()
+        vm.start(null)
+        advanceUntilIdle()
+        val ready = vm.state.value.load
+
+        repository.result = Result.failure(IOException())
+        assertTrue(FetchPolicy.NetworkOnly in policiesAfter(5, vm))
+        assertEquals(ready, vm.state.value.load)
+        assertTrue(policiesAfter(1, vm).isEmpty())
+    }
+
+    @Test
+    fun onlyTheCampusOnScreenIsRefreshed() = runTest {
+        repository.result = Result.success(listOf(cafeteria(12, "중식", "김치찌개")))
+        factory = UserPreferencesRepositoryTestFactory(this)
+        val preferences = factory.create()
+        val vm = CafeteriaViewModel(repository, reportRepository, preferences) { now }
+        backgroundScope.launch { vm.state.collect {} }
+        vm.start(null)
+        advanceUntilIdle()
+        now = now.plusMinutes(4)
+        preferences.setCampusID(1)
+        advanceUntilIdle()
+
+        // Erica's menus are six minutes old, Seoul's two.
+        assertTrue(policiesAfter(2, vm).isEmpty())
+    }
+
+    @Test
+    fun otherDaysAreNotRefreshed() = runTest {
+        repository.result = Result.success(listOf(cafeteria(12, "중식", "김치찌개")))
+        val vm = viewModel()
+        vm.start(null)
+        vm.select(LocalDate.of(2026, 11, 12))
+        advanceUntilIdle()
+
+        assertTrue(policiesAfter(10, vm).isEmpty())
     }
 
     private val today = LocalDate.of(2026, 11, 9)
@@ -405,7 +480,7 @@ class CafeteriaViewModelTest {
         assertEquals(listOf(CafeteriaReportEvent.RateLimited), events)
     }
 
-    private fun cafeteria(seq: Int, type: String, food: String) = CafeteriaPageQuery.Cafeterium(
+    private fun cafeteria(seq: Int, type: String, food: String, imageUrl: String? = null) = CafeteriaPageQuery.Cafeterium(
         __typename = "Cafeterium",
         seq = seq,
         name = "Cafeteria $seq",
@@ -417,7 +492,7 @@ class CafeteriaViewModelTest {
             lunch = "11:00-14:00",
             dinner = "17:00-19:00",
         ),
-        menus = listOf(CafeteriaPageQuery.Menu(__typename = "Menu", type = type, food = food, price = "0")),
+        menus = listOf(CafeteriaPageQuery.Menu(__typename = "Menu", type = type, food = food, price = "0", imageUrl = imageUrl)),
     )
 
     private class FakeCafeteriaRepository : CafeteriaRepository {

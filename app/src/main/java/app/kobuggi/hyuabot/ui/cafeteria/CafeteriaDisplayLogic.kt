@@ -5,11 +5,13 @@ import app.kobuggi.hyuabot.service.cafeteria.CafeteriaMenuReportSnapshot
 import app.kobuggi.hyuabot.service.cafeteria.CafeteriaMenuReportTarget
 import app.kobuggi.hyuabot.service.time.MealPeriod
 import java.time.DayOfWeek
+import java.time.Duration
 import java.time.LocalDate
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 
 /** 식당 하나의 하루치 값. 서버 응답([CafeteriaPageQuery])을 화면 계산에 쓰기 좋게 줄인 것이다. */
-data class CafeteriaMenuSource(val type: String, val food: String, val price: String)
+data class CafeteriaMenuSource(val type: String, val food: String, val price: String, val imageUrl: String? = null)
 
 data class CafeteriaSource(
     val seq: Int,
@@ -32,7 +34,7 @@ fun CafeteriaPageQuery.Cafeterium.toSource() = CafeteriaSource(
     latitude = latitude,
     longitude = longitude,
     runningTimes = listOf(runningTime.breakfast, runningTime.lunch, runningTime.dinner),
-    menus = menus.map { CafeteriaMenuSource(it.type, it.food, it.price) },
+    menus = menus.map { CafeteriaMenuSource(it.type, it.food, it.price, it.imageUrl) },
 )
 
 enum class CafeteriaCardStatus { BeforeOpen, Open, ClosingSoon, Closed }
@@ -42,6 +44,7 @@ data class CafeteriaMenuRow(
     val main: String,
     val sides: String?,
     val price: String?,
+    val photoUrl: String? = null,
     /** 제보에 쓰는 행의 원래 값. 번역하거나 다듬은 글자로 만들지 않는다. */
     val target: CafeteriaMenuReportTarget? = null,
     val report: CafeteriaMenuReportSnapshot? = null,
@@ -79,6 +82,7 @@ private val DEFAULT_PRICE_FORMAT: (String) -> String = { "${it}원" }
 object CafeteriaDisplayLogic {
     /** 곧 마감으로 보는 마감 전 시간(분). */
     private const val CLOSING_SOON_MINUTES = 30
+    private val MENU_REFRESH_INTERVAL = Duration.ofMinutes(5)
 
     private val tagPattern = Regex("""^\s*(?:\[([^\]]+)]|<([^>]+)>|([\w가-힣]+\)))\s*""")
     private val hangul = Regex("""\p{IsHangul}""")
@@ -116,6 +120,13 @@ object CafeteriaDisplayLogic {
             price = priceText(price, priceFormat),
         )
     }
+
+    /** 앱은 암호화되지 않은 연결을 쓰지 않으므로 https 사진만 보여 준다. */
+    fun photoUrl(url: String?): String? = url?.takeIf { it.startsWith("https://") && it.length > "https://".length }
+
+    /** 서버가 메뉴를 10분 동안 저장해 두므로 5분보다 자주 확인해도 얻는 것이 없다. */
+    fun shouldRefreshMenus(checkedAt: ZonedDateTime?, now: ZonedDateTime): Boolean =
+        checkedAt == null || Duration.between(checkedAt, now).abs() >= MENU_REFRESH_INTERVAL
 
     /** 운영 시간 문자열에서 시작 · 종료 분(0–1439). 시각이 둘보다 적거나 종료가 시작보다 빠르면 null. */
     fun minutesRange(runningTime: String?): Pair<Int, Int>? {
@@ -170,7 +181,8 @@ object CafeteriaDisplayLogic {
                 status = status,
                 rows = source.menus.filter { it.type.contains(meal.typeString) }.map { menu ->
                     val target = CafeteriaMenuReportTarget(source.seq, menu.type, menu.food)
-                    menuRow(menu.food, menu.price, korean, priceFormat).copy(target = target, report = reports[target], canReport = canReport)
+                    menuRow(menu.food, menu.price, korean, priceFormat)
+                        .copy(photoUrl = photoUrl(menu.imageUrl), target = target, report = reports[target], canReport = canReport)
                 },
             )
         }

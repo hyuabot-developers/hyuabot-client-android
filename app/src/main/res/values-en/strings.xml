@@ -1268,6 +1268,8 @@
     <string name="cafeteria_report_toast_menu_changed">The menu changed, so it was reloaded</string>
     <string name="cafeteria_report_toast_rate_limited">Too many reports. Please try again later</string>
     <string name="cafeteria_report_toast_failed">Couldn\'t send the report. Please try again later</string>
+    <string name="cafeteria_photo_open">View photo</string>
+    <string name="cafeteria_photo_failed">Couldn\'t load the photo.</string>
     <!-- 정류장 정보 시트: 노선 유형 · 운수사 -->
     <string name="bus_route_type_express_seat">Express Seat</string>
     <string name="bus_route_type_seat">Seat</string>

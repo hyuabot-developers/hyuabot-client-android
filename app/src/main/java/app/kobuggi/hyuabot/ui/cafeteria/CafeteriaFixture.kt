@@ -65,6 +65,20 @@ object CafeteriaFixture {
         ),
     )
 
+    /** 사진 표본(iOS `photos`와 같다): 사진 있는 행 · 없는 행 · 받지 못하는 사진이 섞여 있다. */
+    val photos: CafeteriaUiState = run {
+        val portal = "https://life.hanyang.ac.kr/uploads/facilities/"
+        val files = listOf("menu_1796608308_6b161134c4206.jpg", "menu_1796608314_6b16113a3e418.jpg", null, "missing.jpg")
+        val withPhotos = sources.mapIndexed { offset, source ->
+            source.copy(
+                menus = source.menus.mapIndexed { index, menu ->
+                    menu.copy(imageUrl = files[(offset * 2 + index) % files.size]?.let { portal + it })
+                },
+            )
+        }
+        default.copy(load = CafeteriaLoad.Ready(withPhotos))
+    }
+
     private fun target(source: Int, menu: Int) = sources[source].let { CafeteriaMenuReportTarget(it.seq, it.menus[menu].type, it.menus[menu].food) }
 
     val loading = default.copy(load = CafeteriaLoad.Loading)
@@ -92,6 +106,7 @@ object CafeteriaFixture {
         "emptyMeal" -> emptyMeal
         "emptyDay" -> emptyDay
         "reports", "reportSheet" -> reports
+        "photos" -> photos
         else -> null
     }
 

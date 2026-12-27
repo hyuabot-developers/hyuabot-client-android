@@ -1277,6 +1277,8 @@
     <string name="cafeteria_report_toast_menu_changed">메뉴가 바뀌어 최신 메뉴를 불러왔어요</string>
     <string name="cafeteria_report_toast_rate_limited">제보가 너무 많아요. 잠시 후 다시 시도해 주세요</string>
     <string name="cafeteria_report_toast_failed">제보하지 못했어요. 잠시 후 다시 시도해 주세요</string>
+    <string name="cafeteria_photo_open">사진 보기</string>
+    <string name="cafeteria_photo_failed">사진을 불러오지 못했어요.</string>
     <!-- 정류장 정보 시트: 노선 유형 · 운수사 -->
     <string name="bus_route_type_express_seat">직행좌석</string>
     <string name="bus_route_type_seat">좌석</string>

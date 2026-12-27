@@ -100,19 +100,35 @@ class CafeteriaViewModel internal constructor(
     /** 날짜·캠퍼스별 마지막 성공 값. 다시 고르거나 재조회할 때 로딩 대신 바로 보여 주고, 앞뒤 날짜를 미리 채워 둔다. */
     private val lastReady = ConcurrentHashMap<Pair<LocalDate, Int>, CafeteriaLoad.Ready>()
 
+    /** 날짜·캠퍼스별로 메뉴를 서버에서 마지막으로 확인한 시각. 사진은 그날 식사 직전에 올라오므로 오늘 메뉴는 다시 받아야 한다. */
+    private val checkedAt = ConcurrentHashMap<Pair<LocalDate, Int>, ZonedDateTime>()
+
+    /** 화면이 마지막으로 받은 날짜·캠퍼스. */
+    private var shownKey: Pair<LocalDate, Int>? = null
+
+    private fun isStaleToday(key: Pair<LocalDate, Int>): Boolean =
+        key.first == now().toLocalDate() && CafeteriaDisplayLogic.shouldRefreshMenus(checkedAt[key], now())
+
     /** 어느 날짜의 결과인지 함께 실어, 화면이 새 날짜에 이전 날짜 메뉴를 잠깐이라도 짝지어 그리지 않게 한다. */
     private data class DatedLoad(val date: LocalDate, val load: CafeteriaLoad)
 
     /**
      * 날짜나 캠퍼스가 바뀌면 이전 요청(과 미리 받기)은 취소된다. 캐시가 있으면 먼저 그것을 보여 주고 다시 받아 바꾼다.
+     * 오늘 메뉴를 확인한 지 오래됐으면 캐시에 있는 것을 먼저 보여 준 뒤 서버에서 다시 받는다.
      * 받은 뒤에는 앞뒤 하루와 오늘(정보 시트 기준)을 미리 받아, 바로 옆 날짜로 옮길 때 스켈레톤이 뜨지 않게 한다.
      */
     private val load: Flow<DatedLoad> = combine(date, campusID, reload) { date, campus, _ -> date to campus }
         .flatMapLatest { (date, campus) ->
             flow {
                 val key = date to campus
+                shownKey = key
                 emit(DatedLoad(date, lastReady[key] ?: CafeteriaLoad.Loading))
-                val result = fetch(date, campus)
+                val result = if (isStaleToday(key)) {
+                    val cached = fetch(date, campus, FetchPolicy.CacheOnly)?.also { emit(DatedLoad(date, it)) }
+                    fetch(date, campus, FetchPolicy.NetworkOnly) ?: cached
+                } else {
+                    fetch(date, campus)
+                }
                 emit(DatedLoad(date, result ?: lastReady[key] ?: CafeteriaLoad.Failed))
                 if (result != null) prefetch(campus, listOf(date.minusDays(1), date.plusDays(1), clock.value.toLocalDate()))
             }
@@ -161,10 +177,12 @@ class CafeteriaViewModel internal constructor(
     )
 
     /** 받아서 [lastReady]에 넣는다. 실패하면 null. */
-    private suspend fun fetch(date: LocalDate, campus: Int, policy: FetchPolicy = FetchPolicy.CacheFirst): CafeteriaLoad.Ready? =
-        repository.fetchCafeterias(date, campus, policy).getOrNull()
+    private suspend fun fetch(date: LocalDate, campus: Int, policy: FetchPolicy = FetchPolicy.CacheFirst): CafeteriaLoad.Ready? {
+        if (policy == FetchPolicy.NetworkOnly) checkedAt[date to campus] = now()
+        return repository.fetchCafeterias(date, campus, policy).getOrNull()
             ?.let { list -> CafeteriaLoad.Ready(list.map { it.toSource() }) }
             ?.also { lastReady[date to campus] = it }
+    }
 
     /** 아직 없는 날짜만 함께 받는다. 실패는 조용히 넘긴다(그 날짜로 옮기면 다시 받는다). */
     private suspend fun prefetch(campus: Int, dates: List<LocalDate>) = coroutineScope {
@@ -251,9 +269,12 @@ class CafeteriaViewModel internal constructor(
         if (date.value == today) retry()
     }
 
-    /** 화면이 보이는 동안 매 분 부른다. 배지가 지금 시각을 따라가고, 자정을 넘기면 '오늘'도 바뀐다. */
+    /** 화면이 보이는 동안 매 분 부른다. 배지가 지금 시각을 따라가고, 자정을 넘기면 '오늘'도 바뀐다. 오래된 오늘 메뉴는 다시 받는다. */
     fun tick() {
         clock.value = now()
+        // 아직 받지 못한 날은 처음 받기나 다시 시도가 맡는다.
+        val key = shownKey ?: return
+        if (key.first == date.value && lastReady.containsKey(key) && isStaleToday(key)) retry()
     }
 
     /** 식당 정보 시트는 고른 날짜와 상관없이 오늘 기준이다. 이미 받아 둔 값이 있으면 다시 받지 않는다. 받지 못하면 null. */

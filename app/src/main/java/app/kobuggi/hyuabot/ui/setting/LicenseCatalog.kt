@@ -48,6 +48,7 @@ object LicenseCatalog {
         LibraryLicense("Apollo Kotlin", "5.0.0", LicenseKind.Mit, "Apollo Graph, Inc.", "https://github.com/apollographql/apollo-kotlin"),
         LibraryLicense("Apollo Normalized Cache", "1.0.4", LicenseKind.Mit, "Apollo Graph, Inc.", "https://github.com/apollographql/apollo-kotlin-normalized-cache"),
         // UI 라이브러리
+        LibraryLicense("Coil", "3.7.0", LicenseKind.Apache, "Coil Contributors", "https://github.com/coil-kt/coil"),
         LibraryLicense("Calendar (kizitonwose)", "2.10.1", LicenseKind.Mit, "Kizito Nwose", "https://github.com/kizitonwose/Calendar"),
         LibraryLicense("SkeletonLayout", "6.0.0", LicenseKind.Apache, "Faltenreich", "https://github.com/Faltenreich/SkeletonLayout"),
         // Firebase
