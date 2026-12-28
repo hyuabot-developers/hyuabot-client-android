@@ -91,7 +91,14 @@ private fun heroCellDescription(cell: ShuttleHeroCell): String {
     } else {
         stringResource(R.string.shuttle_c_after_minutes, row.minutes)
     }
-    return stringResource(R.string.shuttle_c_item_a11y, direction, row.chip.label.text(), row.trip.time.clock(), remaining).trim()
+    return stringResource(R.string.shuttle_c_item_a11y, direction, heroRouteText(row), row.trip.time.clock(), remaining).trim()
+}
+
+/** 노선 이름. 임시 편이면 "직행 · 임시". */
+@Composable
+private fun heroRouteText(row: ShuttleRow): String {
+    val route = row.chip.label.text()
+    return if (row.trip.temporary) "$route · ${stringResource(R.string.shuttle_c_flag_temporary)}" else route
 }
 
 @Composable
@@ -136,7 +143,7 @@ private fun ShuttleHeroCellView(cell: ShuttleHeroCell, count: Int, showDeparture
                     }
                 }
             }
-            Box { ShuttleFlag(row.chip.label.text(), fill = Color.White.copy(alpha = 0.2f), ink = Color.White) }
+            Box { ShuttleFlag(heroRouteText(row), fill = Color.White.copy(alpha = 0.2f), ink = Color.White) }
         },
     ) { measurables, constraints ->
         val loose = constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)

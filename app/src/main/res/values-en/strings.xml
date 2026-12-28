@@ -1095,6 +1095,7 @@
     <string name="shuttle_c_departs_at">Departs %1$s</string>
     <string name="shuttle_c_flag_alarm_on">Alert on</string>
     <string name="shuttle_c_flag_last">Last</string>
+    <string name="shuttle_c_flag_temporary">Extra</string>
     <string name="shuttle_c_flag_boarding_check">Check boarding spot</string>
     <string name="shuttle_c_hint_expand">Tap to show stops and transfer info</string>
     <string name="shuttle_c_hint_collapse">Tap to collapse</string>

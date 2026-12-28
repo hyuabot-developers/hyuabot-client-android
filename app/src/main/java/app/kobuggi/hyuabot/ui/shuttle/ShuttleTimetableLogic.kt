@@ -32,8 +32,9 @@ internal data class ShuttleTimetableItem(
     val routeTag: String,
     val routeName: String,
     val stops: List<ShuttleVia>,
+    val temporary: Boolean = false,
 ) {
-    fun toTrip(): ShuttleTrip = ShuttleTrip(0, routeTag, routeName, time, stops)
+    fun toTrip(): ShuttleTrip = ShuttleTrip(0, routeTag, routeName, time, stops, temporary)
 }
 
 /** 칸의 시각 상태: 지난 편 · 다음 편(오늘 탭의 지금 이후 첫 편) · 그 밖. */

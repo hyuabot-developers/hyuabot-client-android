@@ -1,4 +1,4 @@
-query ShuttleTimetablePageQuery ($period: [String!]!, $stopID: String!, $destination: [String!]!) {
+query ShuttleTimetablePageQuery ($serviceDate: Date!, $period: [String!]!, $stopID: String!, $destination: [String!]!) {
     shuttle (
         input: {
             stops: [{
@@ -7,7 +7,8 @@ query ShuttleTimetablePageQuery ($period: [String!]!, $stopID: String!, $destina
                 destinations: $destination
             }],
             periods: $period,
-            weekdays: [true, false]
+            weekdays: [true, false],
+            serviceDate: $serviceDate
         }
     ) {
         stops {
@@ -15,6 +16,7 @@ query ShuttleTimetablePageQuery ($period: [String!]!, $stopID: String!, $destina
                 order {
                     time
                     weekday
+                    temporary
                     route {
                         tag
                         name

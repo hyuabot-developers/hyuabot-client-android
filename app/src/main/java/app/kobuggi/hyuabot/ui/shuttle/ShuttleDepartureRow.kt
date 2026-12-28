@@ -127,12 +127,14 @@ private fun ShuttleDepartureLine(row: ShuttleRow, env: ShuttleRowEnv, expanded: 
     val warn = warnFlagColors()
     val alarmText = stringResource(R.string.shuttle_c_flag_alarm_on)
     val lastText = stringResource(R.string.shuttle_c_flag_last)
+    val temporaryText = stringResource(R.string.shuttle_c_flag_temporary)
     val checkText = stringResource(R.string.shuttle_c_flag_boarding_check)
     val soonText = stringResource(R.string.shuttle_c_soon)
     // 1분이 남았어도 남은 시간을 숫자로 보여 주고(강조색은 유지), 1분도 안 남았을 때만 '곧 출발'로 쓴다.
     val afterText = if (row.minutes == 0) soonText else stringResource(R.string.shuttle_c_after_minutes, row.minutes)
     val directionPrefix = row.direction?.let { stringResource(R.string.shuttle_c_direction_header, it.displayName()) + " " }.orEmpty()
     val flags = listOfNotNull(
+        temporaryText.takeIf { row.trip.temporary },
         alarmText.takeIf { row.isAlarmOn },
         lastText.takeIf { row.isLast },
         checkText.takeIf { row.needsBoardingCheck },
@@ -163,6 +165,7 @@ private fun ShuttleDepartureLine(row: ShuttleRow, env: ShuttleRowEnv, expanded: 
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             ShuttleChipView(row.chip)
+            if (row.trip.temporary) ShuttleFlag(temporaryText, scheme.surfaceContainerHighest, scheme.onSurfaceVariant)
             if (row.isAlarmOn) ShuttleFlag(alarmText, LocalHyuabotColors.current.brandTint, scheme.primary)
             if (row.isLast) ShuttleFlag(lastText, last.fill, last.text, HyuabotIcons.Error)
             if (row.needsBoardingCheck) {

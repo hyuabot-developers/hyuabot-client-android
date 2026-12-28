@@ -104,6 +104,8 @@ internal data class ShuttleTrip(
     val routeName: String,
     val time: LocalTime,
     val stops: List<ShuttleVia>,
+    /** 정규 시간표에 없이 정해진 날짜에만 다니는 임시 편. */
+    val temporary: Boolean = false,
 ) : Serializable
 
 /** 한 정류장의 하루치 응답: 출발 순서 목록과 방면 묶음. */
