@@ -965,9 +965,7 @@
     <string name="bus_timetable_fold_show">查看%1$d班过去的巴士</string>
     <string name="bus_timetable_fold_hide">收起过去的巴士</string>
     <string name="bus_timetable_hour">%1$d时</string>
-    <string name="bus_timetable_midnight">午夜后</string>
     <string name="bus_timetable_hour_a11y">%1$d时发车</string>
-    <string name="bus_timetable_hour_midnight_a11y">午夜后%1$d时发车</string>
     <string name="bus_timetable_cell_a11y">%1$s %2$s路</string>
     <string name="bus_timetable_cell_next_a11y">，下一班%1$d分钟后</string>
     <string name="bus_timetable_cell_next_only_a11y">，下一班</string>
@@ -1170,10 +1168,9 @@
     <string name="shuttle_c_tt_fold_show">查看已过的%1$d班</string>
     <string name="shuttle_c_tt_fold_hide">收起已过班次</string>
     <string name="shuttle_c_tt_hour">%1$d时</string>
-    <string name="shuttle_c_tt_midnight">午夜后</string>
     <string name="shuttle_c_tt_hour_a11y">%1$d时发车</string>
-    <string name="shuttle_c_tt_hour_midnight_a11y">午夜后%1$d时发车</string>
     <string name="shuttle_c_tt_cell_a11y">%1$s %2$s</string>
+    <string name="shuttle_c_tt_temporary_route">%1$s(临时)</string>
     <string name="shuttle_c_tt_cell_next_a11y">，下一班 %1$d分钟后</string>
     <string name="shuttle_c_tt_cell_soon_a11y">，下一班即将发车</string>
     <string name="shuttle_c_tt_cell_first_a11y">，首班</string>

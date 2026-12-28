@@ -965,9 +965,7 @@
     <string name="bus_timetable_fold_show">過去のバス%1$d本を表示</string>
     <string name="bus_timetable_fold_hide">過去のバスを隠す</string>
     <string name="bus_timetable_hour">%1$d時</string>
-    <string name="bus_timetable_midnight">深夜</string>
     <string name="bus_timetable_hour_a11y">%1$d時発</string>
-    <string name="bus_timetable_hour_midnight_a11y">深夜%1$d時発</string>
     <string name="bus_timetable_cell_a11y">%1$s %2$s番</string>
     <string name="bus_timetable_cell_next_a11y">、次のバスは%1$d分後</string>
     <string name="bus_timetable_cell_next_only_a11y">、次のバス</string>
@@ -1170,10 +1168,9 @@
     <string name="shuttle_c_tt_fold_show">過ぎたシャトル%1$d本を表示</string>
     <string name="shuttle_c_tt_fold_hide">過ぎたシャトルを隠す</string>
     <string name="shuttle_c_tt_hour">%1$d時</string>
-    <string name="shuttle_c_tt_midnight">深夜</string>
     <string name="shuttle_c_tt_hour_a11y">%1$d時出発</string>
-    <string name="shuttle_c_tt_hour_midnight_a11y">深夜 %1$d時出発</string>
     <string name="shuttle_c_tt_cell_a11y">%1$s %2$s</string>
+    <string name="shuttle_c_tt_temporary_route">%1$s(臨時)</string>
     <string name="shuttle_c_tt_cell_next_a11y">、次のシャトル %1$d分後</string>
     <string name="shuttle_c_tt_cell_soon_a11y">、次のシャトル まもなく出発</string>
     <string name="shuttle_c_tt_cell_first_a11y">、始発</string>

@@ -98,7 +98,6 @@ class ShuttleTimetableLogicTest {
         val groups = layout(items, nowSeconds = null).groups
         assertEquals(listOf(23, 24), groups.map { it.hour })
         assertEquals(0, groups.last().displayHour)
-        assertTrue(groups.last().afterMidnight)
     }
 
     @Test
