@@ -1020,9 +1020,7 @@
     <string name="bus_timetable_fold_show">지난 버스 %1$d회 보기</string>
     <string name="bus_timetable_fold_hide">지난 버스 접기</string>
     <string name="bus_timetable_hour">%1$d시</string>
-    <string name="bus_timetable_midnight">자정 이후</string>
     <string name="bus_timetable_hour_a11y">%1$d시 출발</string>
-    <string name="bus_timetable_hour_midnight_a11y">자정 이후 %1$d시 출발</string>
     <string name="bus_timetable_cell_a11y">%1$s %2$s번</string>
     <string name="bus_timetable_cell_next_a11y">, 다음 버스 %1$d분 후</string>
     <string name="bus_timetable_cell_next_only_a11y">, 다음 버스</string>

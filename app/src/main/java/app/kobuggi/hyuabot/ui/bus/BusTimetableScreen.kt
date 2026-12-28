@@ -259,17 +259,13 @@ private fun RouteChips(routes: List<String>, selected: String?, tone: HyuabotSeg
     }
 }
 
-/** 시 블록: 시 열(폭 44) + 칸 격자(칸 사이 6). 04:00 이전은 '00시' + '자정 이후'. */
+/** 시 블록: 시 열(폭 44) + 칸 격자(칸 사이 6). */
 @Composable
 private fun HourBlock(group: BusTimetableHourGroup, columns: Int, theme: BusTheme, stopId: Int, topGap: androidx.compose.ui.unit.Dp) {
     val scheme = MaterialTheme.colorScheme
     val colors = theme.colors()
-    val afterMidnight = group.hour >= 24
     val displayHour = group.hour % 24
-    val description = stringResource(
-        if (afterMidnight) R.string.bus_timetable_hour_midnight_a11y else R.string.bus_timetable_hour_a11y,
-        displayHour,
-    )
+    val description = stringResource(R.string.bus_timetable_hour_a11y, displayHour)
     val hasNext = group.rows.any { it.state is BusTimetableState.Next }
     Row(
         modifier = Modifier
@@ -285,13 +281,6 @@ private fun HourBlock(group: BusTimetableHourGroup, columns: Int, theme: BusThem
                 color = if (hasNext) colors.text else scheme.onSurface,
                 maxLines = 1,
             )
-            if (afterMidnight) {
-                Text(
-                    stringResource(R.string.bus_timetable_midnight),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = scheme.onSurfaceVariant,
-                )
-            }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             group.rows.chunked(columns).forEach { rowCells ->

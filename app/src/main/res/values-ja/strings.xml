@@ -965,9 +965,7 @@
     <string name="bus_timetable_fold_show">過去のバス%1$d本を表示</string>
     <string name="bus_timetable_fold_hide">過去のバスを隠す</string>
     <string name="bus_timetable_hour">%1$d時</string>
-    <string name="bus_timetable_midnight">深夜</string>
     <string name="bus_timetable_hour_a11y">%1$d時発</string>
-    <string name="bus_timetable_hour_midnight_a11y">深夜%1$d時発</string>
     <string name="bus_timetable_cell_a11y">%1$s %2$s番</string>
     <string name="bus_timetable_cell_next_a11y">、次のバスは%1$d分後</string>
     <string name="bus_timetable_cell_next_only_a11y">、次のバス</string>

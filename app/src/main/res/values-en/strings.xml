@@ -1011,9 +1011,7 @@
     <string name="bus_timetable_fold_show">Show %1$d earlier buses</string>
     <string name="bus_timetable_fold_hide">Hide earlier buses</string>
     <string name="bus_timetable_hour">%1$d:00</string>
-    <string name="bus_timetable_midnight">After midnight</string>
     <string name="bus_timetable_hour_a11y">Departures at %1$d o\'clock</string>
-    <string name="bus_timetable_hour_midnight_a11y">Departures at %1$d after midnight</string>
     <string name="bus_timetable_cell_a11y">%1$s route %2$s</string>
     <string name="bus_timetable_cell_next_a11y">, next bus in %1$d min</string>
     <string name="bus_timetable_cell_next_only_a11y">, next bus</string>

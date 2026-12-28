@@ -107,7 +107,7 @@ fun busRouteCompanyOf(name: String, telephone: String): BusRouteCompany? =
 fun busRouteTypeFallbackName(code: String, serverName: String): String? =
     if (BusRouteKind.fromCode(code) != null) null else serverName.trim().ifEmpty { null }
 
-/** [hour]는 0~27. 24 이상은 자정 이후 블록('00시' + '자정 이후')이다. */
+/** [hour]는 0~27. 24 이상은 자정 이후 블록이라 24로 나눈 나머지로 보여 준다. */
 data class BusTimetableHourGroup(val hour: Int, val rows: List<BusTimetableRow>)
 
 data class BusTimetableLayout(val groups: List<BusTimetableHourGroup>, val hiddenPastCount: Int)
