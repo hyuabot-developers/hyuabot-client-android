@@ -1216,10 +1216,9 @@
     <string name="shuttle_c_tt_fold_show">Show %1$d past trips</string>
     <string name="shuttle_c_tt_fold_hide">Hide past trips</string>
     <string name="shuttle_c_tt_hour">%1$d:00</string>
-    <string name="shuttle_c_tt_midnight">After midnight</string>
     <string name="shuttle_c_tt_hour_a11y">Departures at %1$d o\'clock</string>
-    <string name="shuttle_c_tt_hour_midnight_a11y">Departures after midnight, %1$d o\'clock</string>
     <string name="shuttle_c_tt_cell_a11y">%1$s %2$s</string>
+    <string name="shuttle_c_tt_temporary_route">%1$s (Extra)</string>
     <string name="shuttle_c_tt_cell_next_a11y">, next shuttle in %1$d min</string>
     <string name="shuttle_c_tt_cell_soon_a11y">, next shuttle departing now</string>
     <string name="shuttle_c_tt_cell_first_a11y">, first trip</string>

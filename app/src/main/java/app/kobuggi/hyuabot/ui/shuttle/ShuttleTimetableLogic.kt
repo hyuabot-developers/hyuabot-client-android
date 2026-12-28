@@ -57,7 +57,6 @@ internal data class ShuttleTimetableCell(
 /** 시 블록 하나. [hour]는 운행일 기준 시(04시 이전은 24 이상)라 자정 넘은 편이 23시대 뒤에 온다. */
 internal data class ShuttleHourGroup(val hour: Int, val cells: List<ShuttleTimetableCell>) {
     val displayHour: Int get() = hour % 24
-    val afterMidnight: Boolean get() = hour >= 24
     val hasNext: Boolean get() = cells.any { it.state is ShuttleCellState.Next }
 }
 

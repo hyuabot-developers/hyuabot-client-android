@@ -147,7 +147,8 @@ internal fun ShuttleTimetableScreen(
     val layout = remember(tabItems, isToday, nowSeconds / 60, expanded, query.stop, query.direction) {
         ShuttleTimetableLogic.layout(query.stop, query.direction, tabItems, if (isToday) nowSeconds else null, expanded)
     }
-    val columns = if (isLargeFont()) 3 else 4
+    // "기숙사(임시)"가 들어가도록 임시 편이 있는 탭은 칸을 넓힌다.
+    val columns = if (isLargeFont() || tabItems.any { it.temporary }) 3 else 4
     val routeTitle = shuttleRouteTitle(query.stop, query.direction)
     val caption = captionOf(state)
     val listState = rememberLazyListState()
@@ -386,14 +387,11 @@ private fun RouteButton(route: String, caption: String, onBounds: (Rect) -> Unit
 
 // ───────────────────────── 시 블록 ─────────────────────────
 
-/** 시 블록(ShuttleHourBlock): 시 열(폭 44) + 칸 격자(간격 6). 04:00 이전은 '00시' + '자정 이후'. */
+/** 시 블록(ShuttleHourBlock): 시 열(폭 44) + 칸 격자(간격 6). 04:00 이전은 23시 뒤의 '0시'. */
 @Composable
 internal fun ShuttleHourBlock(group: ShuttleHourGroup, columns: Int, topGap: Dp, onCell: (ShuttleTimetableCell) -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    val description = stringResource(
-        if (group.afterMidnight) R.string.shuttle_c_tt_hour_midnight_a11y else R.string.shuttle_c_tt_hour_a11y,
-        group.displayHour,
-    )
+    val description = stringResource(R.string.shuttle_c_tt_hour_a11y, group.displayHour)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -408,9 +406,6 @@ internal fun ShuttleHourBlock(group: ShuttleHourGroup, columns: Int, topGap: Dp,
                 color = if (group.hasNext) scheme.primary else scheme.onSurface,
                 maxLines = 1,
             )
-            if (group.afterMidnight) {
-                Text(stringResource(R.string.shuttle_c_tt_midnight), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
-            }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             group.cells.chunked(columns).forEach { rowCells ->
@@ -436,8 +431,8 @@ private fun ShuttleTimetableCellView(cell: ShuttleTimetableCell, onClick: () -> 
         isPast -> Modifier.border(BorderStroke(1.dp, scheme.outlineVariant), shape)
         else -> Modifier.background(scheme.surfaceContainerLow, shape)
     }
-    val label = cell.chip.label.text()
-    val temporaryText = stringResource(R.string.shuttle_c_flag_temporary)
+    val route = cell.chip.label.text()
+    val label = if (cell.item.temporary) stringResource(R.string.shuttle_c_tt_temporary_route, route) else route
     val parts = StringBuilder(stringResource(R.string.shuttle_c_tt_cell_a11y, cell.item.time.clock(), label))
     if (state is ShuttleCellState.Next) {
         parts.append(
@@ -448,7 +443,6 @@ private fun ShuttleTimetableCellView(cell: ShuttleTimetableCell, onClick: () -> 
             },
         )
     }
-    if (cell.item.temporary) parts.append(", ").append(temporaryText)
     if (cell.isFirst) parts.append(stringResource(R.string.shuttle_c_tt_cell_first_a11y))
     if (cell.isLast) parts.append(stringResource(R.string.shuttle_c_tt_cell_last_a11y))
     parts.append(stringResource(R.string.shuttle_c_tt_cell_hint_a11y))
@@ -474,25 +468,17 @@ private fun ShuttleTimetableCellView(cell: ShuttleTimetableCell, onClick: () -> 
             },
             maxLines = 1,
         )
-        Text(
-            label,
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-            color = when {
-                isNext -> heroColors().ink
-                isPast -> scheme.onSurfaceVariant
-                else -> cell.chip.kind.inkColor()
-            },
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (cell.item.temporary) {
-            Text(
-                temporaryText,
-                style = MaterialTheme.typography.labelMedium,
-                color = if (isNext) heroColors().ink else scheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        val labelStyle = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+        val labelColor = when {
+            isNext -> heroColors().ink
+            isPast -> scheme.onSurfaceVariant
+            else -> cell.chip.kind.inkColor()
+        }
+        if (cell.item.temporary && ' ' !in label) {
+            ShuttleFitText(label, labelStyle, labelColor, minSize = 10f)
+        } else {
+            // 띄어 쓰는 언어는 "Shuttlecock (Extra)"처럼 길어 두 줄까지 쓴다.
+            Text(label, style = labelStyle, color = labelColor, maxLines = if (cell.item.temporary) 2 else 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

@@ -184,7 +184,7 @@ internal fun ShuttleHeroSkeleton() {
 
 /** 한 줄에 다 들어갈 때까지 글자 크기를 줄이는 글자('곧 출발'이 좁은 칸에서 잘리지 않게). */
 @Composable
-private fun ShuttleFitText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
+internal fun ShuttleFitText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier, minSize: Float = 12f) {
     var size by remember(text, style) { mutableStateOf(style.fontSize) }
     Text(
         text,
@@ -193,6 +193,6 @@ private fun ShuttleFitText(text: String, style: TextStyle, color: Color, modifie
         maxLines = 1,
         softWrap = false,
         modifier = modifier,
-        onTextLayout = { if (it.didOverflowWidth && size.value > 12f) size = (size.value - 1f).sp },
+        onTextLayout = { if (it.didOverflowWidth && size.value > minSize) size = (size.value - 1f).sp },
     )
 }
