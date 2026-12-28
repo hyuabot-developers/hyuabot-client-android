@@ -188,4 +188,16 @@ class ShuttleTimetableLogicTest {
         assertEquals(LocalTime.of(0, 20), span.last)
         assertNull(shuttleSpanOf(emptyList()))
     }
+
+    @Test
+    fun temporaryTripsKeepTheirMarkUnlessARegularTripLeavesAtTheSameTime() {
+        val regular = item(18, 0, true, "DH", "DHDD")
+        val duplicate = regular.copy(temporary = true)
+        val extra = item(22, 15, true, "DH", "DHDD").copy(temporary = true)
+
+        val items = ShuttleTimetableLogic.dedupe(listOf(regular, duplicate, extra))
+
+        assertEquals(listOf(false, true), items.map { it.temporary })
+        assertTrue(extra.toTrip().temporary)
+    }
 }

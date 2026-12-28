@@ -490,12 +490,18 @@ internal class ShuttleViewModel @Inject constructor(
                 latitude = apiStop.latitude,
                 longitude = apiStop.longitude,
                 order = apiStop.timetable.order.map { order ->
-                    ShuttleTrip(order.seq, order.route.tag, order.route.name, order.time, order.stops.map { ShuttleVia(it.stop, it.time) })
+                    ShuttleTrip(
+                        order.seq, order.route.tag, order.route.name, order.time,
+                        order.stops.map { ShuttleVia(it.stop, it.time) }, order.temporary,
+                    )
                 },
                 destinations = apiStop.timetable.destination.mapNotNull { bucket ->
                     ShuttleDirection.from(bucket.destination)?.let { direction ->
                         direction to bucket.entries.map { entry ->
-                            ShuttleTrip(entry.seq, entry.route.tag, entry.route.name, entry.time, entry.stops.map { ShuttleVia(it.stop, it.time) })
+                            ShuttleTrip(
+                                entry.seq, entry.route.tag, entry.route.name, entry.time,
+                                entry.stops.map { ShuttleVia(it.stop, it.time) }, entry.temporary,
+                            )
                         }
                     }
                 }.toMap(),

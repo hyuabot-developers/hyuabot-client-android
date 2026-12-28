@@ -93,7 +93,7 @@ internal class ShuttleTimetableViewModel @Inject constructor(private val apolloC
         if (explicit == null && info == null) return ShuttleTimetableUiState.Failed
         val periodType = explicit ?: info?.shuttle?.period?.type ?: return ShuttleTimetableUiState.NoPeriod(day)
         val response = apolloClient.query(
-            ShuttleTimetablePageQuery(listOf(periodType), query.stop.id, listOf(query.direction.key)),
+            ShuttleTimetablePageQuery(day, listOf(periodType), query.stop.id, listOf(query.direction.key)),
         ).fetchPolicy(FetchPolicy.CacheFirst).execute()
         val data = response.data
         if (data == null || response.exception != null) return ShuttleTimetableUiState.Failed
@@ -102,7 +102,7 @@ internal class ShuttleTimetableViewModel @Inject constructor(private val apolloC
             orders.map { order ->
                 ShuttleTimetableItem(
                     order.time, order.weekday, order.route.tag, order.route.name,
-                    order.stops.map { ShuttleVia(it.stop, it.time) },
+                    order.stops.map { ShuttleVia(it.stop, it.time) }, order.temporary,
                 )
             },
         )

@@ -1049,6 +1049,7 @@
     <string name="shuttle_c_departs_at">%1$s発</string>
     <string name="shuttle_c_flag_alarm_on">通知オン</string>
     <string name="shuttle_c_flag_last">終発</string>
+    <string name="shuttle_c_flag_temporary">臨時</string>
     <string name="shuttle_c_flag_boarding_check">乗車位置を確認</string>
     <string name="shuttle_c_hint_expand">タップして経由停留所と乗り換え情報を表示</string>
     <string name="shuttle_c_hint_collapse">タップして閉じる</string>

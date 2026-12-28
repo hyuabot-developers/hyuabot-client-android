@@ -437,6 +437,7 @@ private fun ShuttleTimetableCellView(cell: ShuttleTimetableCell, onClick: () -> 
         else -> Modifier.background(scheme.surfaceContainerLow, shape)
     }
     val label = cell.chip.label.text()
+    val temporaryText = stringResource(R.string.shuttle_c_flag_temporary)
     val parts = StringBuilder(stringResource(R.string.shuttle_c_tt_cell_a11y, cell.item.time.clock(), label))
     if (state is ShuttleCellState.Next) {
         parts.append(
@@ -447,6 +448,7 @@ private fun ShuttleTimetableCellView(cell: ShuttleTimetableCell, onClick: () -> 
             },
         )
     }
+    if (cell.item.temporary) parts.append(", ").append(temporaryText)
     if (cell.isFirst) parts.append(stringResource(R.string.shuttle_c_tt_cell_first_a11y))
     if (cell.isLast) parts.append(stringResource(R.string.shuttle_c_tt_cell_last_a11y))
     parts.append(stringResource(R.string.shuttle_c_tt_cell_hint_a11y))
@@ -483,6 +485,15 @@ private fun ShuttleTimetableCellView(cell: ShuttleTimetableCell, onClick: () -> 
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        if (cell.item.temporary) {
+            Text(
+                temporaryText,
+                style = MaterialTheme.typography.labelMedium,
+                color = if (isNext) heroColors().ink else scheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 

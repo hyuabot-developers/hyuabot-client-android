@@ -1049,6 +1049,7 @@
     <string name="shuttle_c_departs_at">%1$s发车</string>
     <string name="shuttle_c_flag_alarm_on">提醒已开</string>
     <string name="shuttle_c_flag_last">末班</string>
+    <string name="shuttle_c_flag_temporary">临时</string>
     <string name="shuttle_c_flag_boarding_check">确认乘车位置</string>
     <string name="shuttle_c_hint_expand">点按展开途经站点和换乘信息</string>
     <string name="shuttle_c_hint_collapse">点按收起</string>
