@@ -147,8 +147,7 @@ internal fun ShuttleTimetableScreen(
     val layout = remember(tabItems, isToday, nowSeconds / 60, expanded, query.stop, query.direction) {
         ShuttleTimetableLogic.layout(query.stop, query.direction, tabItems, if (isToday) nowSeconds else null, expanded)
     }
-    // "기숙사(임시)"가 들어가도록 임시 편이 있는 탭은 칸을 넓힌다.
-    val columns = if (isLargeFont() || tabItems.any { it.temporary }) 3 else 4
+    val columns = if (isLargeFont()) 3 else 4
     val routeTitle = shuttleRouteTitle(query.stop, query.direction)
     val caption = captionOf(state)
     val listState = rememberLazyListState()
@@ -454,7 +453,7 @@ private fun ShuttleTimetableCellView(cell: ShuttleTimetableCell, onClick: () -> 
             .clip(shape)
             .then(surface)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .padding(start = 10.dp, end = if (cell.item.temporary) 4.dp else 10.dp, top = 6.dp, bottom = 6.dp)
             .semantics(mergeDescendants = true) { contentDescription = description },
         verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
     ) {
@@ -474,11 +473,15 @@ private fun ShuttleTimetableCellView(cell: ShuttleTimetableCell, onClick: () -> 
             isPast -> scheme.onSurfaceVariant
             else -> cell.chip.kind.inkColor()
         }
-        if (cell.item.temporary && ' ' !in label) {
-            ShuttleFitText(label, labelStyle, labelColor, minSize = 10f)
+        if (cell.item.temporary) {
+            // 칸 폭은 그대로 두고 "기숙사(임시)"의 글자를 줄인다. 띄어 쓰는 언어는 "Dormitory" / "(Extra)" 두 줄로 나눈다.
+            // 보이지 않는 원래 크기 글자로 줄 높이를 지켜 분 숫자가 옆 칸과 나란하다.
+            Box(contentAlignment = Alignment.CenterStart) {
+                Text("", style = labelStyle, maxLines = 1)
+                ShuttleFitText(label.replace(" (", "\n("), labelStyle, labelColor, minSize = 8f, maxLines = 2)
+            }
         } else {
-            // 띄어 쓰는 언어는 "Shuttlecock (Extra)"처럼 길어 두 줄까지 쓴다.
-            Text(label, style = labelStyle, color = labelColor, maxLines = if (cell.item.temporary) 2 else 1, overflow = TextOverflow.Ellipsis)
+            Text(label, style = labelStyle, color = labelColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
