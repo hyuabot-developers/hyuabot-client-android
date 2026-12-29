@@ -39,6 +39,7 @@ fun MapDestination(
     focusLat: Double = 0.0,
     focusLng: Double = 0.0,
     viewModel: MapViewModel = hiltViewModel(),
+    indoorViewModel: IndoorViewModel = hiltViewModel(),
 ) {
     val resources = LocalResources.current
     val activity = LocalActivity.current
@@ -74,6 +75,8 @@ fun MapDestination(
             }
             focusName.isNotEmpty() -> viewModel.focusOffice(focusName, focusLat, focusLng)
         }
+        // 화면이 뜰 때마다: 건물 목록이 없거나 하루가 지났으면 받는다(픽스처에서는 받지 않는다).
+        viewModel.loadCatalog()
     }
 
     // 지도가 자리 잡은 뒤 한 번만: 시트 위 검색 바 → 검색 바와 시트 사이 지도.
@@ -95,6 +98,7 @@ fun MapDestination(
         CoachmarkAnchorLayer(anchors)
         CampusMapRoute(
             viewModel = viewModel,
+            indoorViewModel = indoorViewModel,
             onBack = onBack,
             onStatusBarAppearance = setLightStatusBars,
             onAnchor = onAnchor,

@@ -44,6 +44,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -79,6 +80,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.kobuggi.hyuabot.R
 import app.kobuggi.hyuabot.ui.common.compose.HyuabotIcons
+import kotlinx.coroutines.delay
 
 /** 코치마크가 가리키는 자리: 시트 위 검색 바, 검색 바와 시트 사이의 지도. */
 enum class MapAnchor { Search, Map }
@@ -93,12 +95,25 @@ data class MapActions(
     val onClearQuery: () -> Unit = {},
     val onRetrySearch: () -> Unit = {},
     val onSelectBuilding: (MapBuilding) -> Unit = {},
+    /** 검색 결과 · 최근 검색에서 건물을 골랐다(최근 검색에 남는다). */
+    val onSelectSearchBuilding: (MapBuilding) -> Unit = {},
     val onSelectResult: (RoomItem) -> Unit = {},
+    /** A room chosen from the recent searches: shown as a search result is, but not one. */
+    val onSelectRecentRoom: (RoomItem) -> Unit = {},
+    /** A room chosen from a building's room list. */
+    val onSelectBuildingRoom: (RoomItem) -> Unit = {},
     val onDeselect: () -> Unit = {},
     val onShowAll: () -> Unit = {},
     val onOpenGuide: () -> Unit = {},
     val onCloseGuide: () -> Unit = {},
+    val onOpenRooms: () -> Unit = {},
+    val onCloseRooms: () -> Unit = {},
+    val onClearRecents: () -> Unit = {},
     val onListExpanded: (Boolean) -> Unit = {},
+    /** Open the indoor map of a building; with a room number, on that room (nothing happens when it is not on the drawings). */
+    val onOpenIndoor: (CatalogBuilding, String?) -> Unit = { _, _ -> },
+    /** The route action of the app bar. */
+    val onOpenDirections: () -> Unit = {},
     val onAnchor: (MapAnchor, Rect) -> Unit = { _, _ -> },
 )
 
@@ -117,6 +132,8 @@ fun CampusMapScreen(
     actions: MapActions,
     modifier: Modifier = Modifier,
     statusBarInset: Dp = WindowInsets.statusBars.asPaddingValues().calculateTopPadding(),
+    /** The bundled indoor data's building list. Null (not read, or a preview) leaves the screen as it is without indoor maps. */
+    indoor: IndoorCampus? = null,
     map: @Composable (topPaddingDp: Float, bottomPaddingDp: Float) -> Unit = { _, _ -> },
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -222,13 +239,37 @@ fun CampusMapScreen(
             statusBarInset = statusBarInset,
             onBack = actions.onBack,
             onRecenter = actions.onRecenter,
+            onDirections = actions.onOpenDirections,
             modifier = Modifier.onGloballyPositioned { barBottomPx = it.boundsInRoot().bottom },
         )
     }
 
-    val guideUrl = MapLogic.guideUrl(state.selected?.url)
+    val guideUrl = remember(state.selected, state.catalog) { MapCatalogLogic.selectionInfo(state.selected, state.catalog).guideUrl }
     if (state.guideOpen && guideUrl != null) {
         BuildingGuideSheet(title = rememberTranslated(state.selected?.name.orEmpty()), url = guideUrl, onClose = actions.onCloseGuide)
+    }
+    val roomsBuilding = remember(state.selected, state.catalog) { MapCatalogLogic.find(state.selected, state.catalog) }
+    if (state.roomsOpen && roomsBuilding != null && roomsBuilding.rooms.isNotEmpty()) {
+        val hasIndoor = remember(roomsBuilding, indoor) { IndoorLogic.campusBuilding(roomsBuilding, indoor)?.indoor == true }
+        BuildingRoomsSheet(
+            building = roomsBuilding,
+            // 강의실 결과에서 열었으면 그 강의실의 층에서 시작하고 그 행을 고른 모양으로 보여 준다.
+            selectedNumber = state.result?.takeIf { state.mode == MapMode.Result && it.building == roomsBuilding.name }?.number,
+            onSelect = { room ->
+                actions.onSelectBuildingRoom(room)
+                // A building with drawings also opens its indoor map on the room, when the room is on them.
+                if (hasIndoor) actions.onOpenIndoor(roomsBuilding, room.number)
+            },
+            onClose = actions.onCloseRooms,
+            onOpenIndoor = if (hasIndoor) {
+                {
+                    actions.onCloseRooms()
+                    actions.onOpenIndoor(roomsBuilding, null)
+                }
+            } else {
+                null
+            },
+        )
     }
 }
 
@@ -236,7 +277,7 @@ fun CampusMapScreen(
 
 /** 접힌 모양 고정 앱 바: 상태 표시줄 + 줄 64 · surfaceContainer 단색. 오른쪽 버튼은 내 위치로 이동한다. */
 @Composable
-private fun MapAppBar(statusBarInset: Dp, onBack: () -> Unit, onRecenter: () -> Unit, modifier: Modifier = Modifier) {
+private fun MapAppBar(statusBarInset: Dp, onBack: () -> Unit, onRecenter: () -> Unit, onDirections: () -> Unit, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     val centerLabel = stringResource(R.string.map_my_location)
     Surface(modifier = modifier.fillMaxWidth(), color = scheme.surfaceContainer, contentColor = scheme.onSurface) {
@@ -257,6 +298,14 @@ private fun MapAppBar(statusBarInset: Dp, onBack: () -> Unit, onRecenter: () -> 
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).semantics { heading() },
                 )
+                IconButton(onClick = onDirections, modifier = Modifier.size(48.dp)) {
+                    Icon(
+                        HyuabotIcons.Route,
+                        contentDescription = stringResource(R.string.directions_title),
+                        tint = scheme.primary,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
                 IconButton(onClick = onRecenter, modifier = Modifier.size(48.dp)) {
                     Icon(HyuabotIcons.MyLocation, contentDescription = centerLabel, tint = scheme.primary, modifier = Modifier.size(24.dp))
                 }
@@ -428,7 +477,7 @@ private fun BuildingList(state: MapUiState, actions: MapActions, modifier: Modif
     }
 }
 
-/** 검색 중 본문: 빈 검색어는 빈 패널, 불러오는 중은 스켈레톤, 실패·없음은 안내, 있으면 건물·강의실 섹션. */
+/** 검색 중 본문: 빈 검색어는 최근 검색(없으면 빈 패널), 불러오는 중은 스켈레톤, 실패·없음은 안내, 있으면 건물·강의실 섹션. */
 @Composable
 private fun SearchBody(state: MapUiState, actions: MapActions, modifier: Modifier, contentPadding: PaddingValues) {
     val keyboard = LocalSoftwareKeyboardController.current
@@ -443,8 +492,12 @@ private fun SearchBody(state: MapUiState, actions: MapActions, modifier: Modifie
             }
         }
     }
+    val recents = remember(state.recents, state.catalog) { MapCatalogLogic.resolveRecents(state.recents, state.catalog) }
     LazyColumn(modifier = modifier.fillMaxWidth().nestedScroll(dismissKeyboard), contentPadding = padding) {
-        if (!MapLogic.isSearchVisible(state.query)) return@LazyColumn
+        if (!MapLogic.isSearchVisible(state.query)) {
+            recentSection(recents, actions)
+            return@LazyColumn
+        }
         when (val search = state.search) {
             MapSearchState.Idle -> Unit
             MapSearchState.Loading -> item(key = "skeleton") { MapSearchSkeleton() }
@@ -479,8 +532,13 @@ private fun SearchBody(state: MapUiState, actions: MapActions, modifier: Modifie
 
 private fun androidx.compose.foundation.lazy.LazyListScope.resultSections(results: MapSearchResults, actions: MapActions) {
     item(key = "summary") {
-        val summary = stringResource(R.string.map_results_summary, results.buildings.size, results.rooms.size)
-        Box(modifier = Modifier.size(1.dp).semantics { liveRegion = LiveRegionMode.Polite; contentDescription = summary })
+        val summary = stringResource(R.string.map_results_summary, results.buildings.size, results.roomCount)
+        // 기기 안 검색은 글자마다 결과가 바뀐다. 입력이 멈춘 뒤에만 읽어 준다(서버 검색의 대기 시간과 같다).
+        val announced by produceState(initialValue = "", summary) {
+            delay(MapLogic.SEARCH_DEBOUNCE_MS)
+            value = summary
+        }
+        Box(modifier = Modifier.size(1.dp).semantics { liveRegion = LiveRegionMode.Polite; contentDescription = announced })
     }
     if (results.buildings.isNotEmpty()) {
         item(key = "h-buildings") { MapSectionHeader(stringResource(R.string.map_section_building), results.buildings.size, topPadding = 16.dp) }
@@ -491,12 +549,12 @@ private fun androidx.compose.foundation.lazy.LazyListScope.resultSections(result
                 icon = HyuabotIcons.CorporateFare,
                 description = stringResource(R.string.map_result_building_a11y, name),
                 divider = results.buildings.first() != building,
-                onClick = { actions.onSelectBuilding(building) },
+                onClick = { actions.onSelectSearchBuilding(building) },
             )
         }
     }
     if (results.rooms.isNotEmpty()) {
-        item(key = "h-rooms") { MapSectionHeader(stringResource(R.string.map_section_room), results.rooms.size, topPadding = 16.dp) }
+        item(key = "h-rooms") { MapSectionHeader(stringResource(R.string.map_section_room), results.roomCount, topPadding = 16.dp) }
         items(results.rooms, key = { "r-${it.building}-${it.number}-${it.name}" }) { room ->
             val title = roomTitleText(room)
             val building = rememberTranslated(room.building)
@@ -512,6 +570,47 @@ private fun androidx.compose.foundation.lazy.LazyListScope.resultSections(result
     }
 }
 
+/** 최근 검색: 건물 · 강의실 행은 검색 결과와 같고, 누르면 같은 검색 결과를 고른 것과 같다. 없으면 아무것도 두지 않는다. */
+private fun androidx.compose.foundation.lazy.LazyListScope.recentSection(recents: List<MapRecentItem>, actions: MapActions) {
+    if (recents.isEmpty()) return
+    item(key = "h-recents") { MapRecentHeader(onClear = actions.onClearRecents) }
+    items(
+        recents,
+        key = {
+            when (it) {
+                is MapRecentItem.Building -> "rb-${it.building.name}"
+                is MapRecentItem.Room -> "rr-${it.room.building}-${it.room.number}"
+            }
+        },
+    ) { recent ->
+        val divider = recents.first() != recent
+        when (recent) {
+            is MapRecentItem.Building -> {
+                val name = rememberTranslated(recent.building.name)
+                MapRow(
+                    title = name,
+                    icon = HyuabotIcons.CorporateFare,
+                    description = stringResource(R.string.map_result_building_a11y, name),
+                    divider = divider,
+                    onClick = { actions.onSelectSearchBuilding(recent.building) },
+                )
+            }
+            is MapRecentItem.Room -> {
+                val title = roomTitleText(recent.room)
+                val building = rememberTranslated(recent.room.building)
+                MapRow(
+                    title = title,
+                    subtitle = building,
+                    icon = HyuabotIcons.DoorFront,
+                    description = stringResource(R.string.map_result_room_a11y, "$building $title"),
+                    divider = divider,
+                    onClick = { actions.onSelectRecentRoom(recent.room) },
+                )
+            }
+        }
+    }
+}
+
 // ───────────────────────── 시트: 선택 블록 ─────────────────────────
 
 /** 건물·결과를 골랐을 때: 목록은 숨기고 엿보기 높이는 내용 높이다 (위 8 · 좌우 20 · 아래 [mapSheetBottomPadding]). */
@@ -520,7 +619,8 @@ private fun SelectionPanel(state: MapUiState, actions: MapActions) {
     val bottom = mapSheetBottomPadding()
     val modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = bottom)
     val result = state.result
-    val guideEnabled = MapLogic.guideUrl(state.selected?.url) != null
+    val info = remember(state.selected, state.catalog) { MapCatalogLogic.selectionInfo(state.selected, state.catalog) }
+    val guideEnabled = info.guideUrl != null
     if (state.mode == MapMode.Result && result != null) {
         MapSelectionBlock(
             title = roomTitleText(result),
@@ -533,6 +633,10 @@ private fun SelectionPanel(state: MapUiState, actions: MapActions) {
             onShowAll = actions.onShowAll,
             onGuide = actions.onOpenGuide,
             modifier = modifier,
+            roomsVisible = info.roomsVisible,
+            roomsEnabled = info.roomsEnabled,
+            noInfo = info.noInfo,
+            onRooms = actions.onOpenRooms,
         )
     } else {
         MapSelectionBlock(
@@ -546,6 +650,10 @@ private fun SelectionPanel(state: MapUiState, actions: MapActions) {
             onShowAll = actions.onShowAll,
             onGuide = actions.onOpenGuide,
             modifier = modifier,
+            roomsVisible = info.roomsVisible,
+            roomsEnabled = info.roomsEnabled,
+            noInfo = info.noInfo,
+            onRooms = actions.onOpenRooms,
         )
     }
 }

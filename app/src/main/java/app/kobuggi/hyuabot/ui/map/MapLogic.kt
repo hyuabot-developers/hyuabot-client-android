@@ -6,6 +6,8 @@ data class MapBuilding(
     val latitude: Double,
     val longitude: Double,
     val url: String? = null,
+    /** 건물이 아닌 핀(문의하기의 사무실). 건물 목록에서 찾지 않고 '강의실 보기'도 두지 않는다. */
+    val standalone: Boolean = false,
 )
 
 /** 지도 화면 모드. 안내 시트는 모드가 아니라 위에 겹치는 시트라 상태의 `guideOpen`으로 따로 둔다. 목록의 큰 단계는 시트 단계(`listExpanded`)다. */
@@ -29,8 +31,11 @@ data class MapMarkerSpec(
 /** [clustered]는 묶어도 되는 핀, [selected]는 묶지 않고 항상 보이는 핀(결과 모드에서는 이 핀 하나뿐). */
 data class MapMarkerPlan(val clustered: List<MapMarkerSpec>, val selected: MapMarkerSpec?)
 
-/** 검색 결과. 건물 칸은 이름이 검색어를 포함하는 건물, 강의실 칸은 서버가 돌려준 강의실이다. */
-data class MapSearchResults(val buildings: List<MapBuilding>, val rooms: List<RoomItem>) {
+/**
+ * 검색 결과. 건물 칸은 이름이 검색어를 포함하는 건물, 강의실 칸은 찾은 강의실이다.
+ * [roomCount]는 찾은 강의실 수로, 기기 안 검색이 [rooms]를 앞의 일부만 돌려줄 때 그보다 크다.
+ */
+data class MapSearchResults(val buildings: List<MapBuilding>, val rooms: List<RoomItem>, val roomCount: Int = rooms.size) {
     val isEmpty: Boolean get() = buildings.isEmpty() && rooms.isEmpty()
 }
 

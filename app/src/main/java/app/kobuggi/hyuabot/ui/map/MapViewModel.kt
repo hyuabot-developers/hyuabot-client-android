@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.kobuggi.hyuabot.MapPageQuery
 import app.kobuggi.hyuabot.MapPageSearchQuery
+import app.kobuggi.hyuabot.service.preferences.UserPreferencesRepository
 import app.kobuggi.hyuabot.ui.commuter.GeoPoint
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.cache.normalized.FetchPolicy
@@ -45,6 +46,12 @@ data class MapUiState(
     /** 목록의 큰 단계(둘러보기에서 시트를 위로 끈 상태). */
     val listExpanded: Boolean = false,
     val guideOpen: Boolean = false,
+    /** 강의실 보기 시트. 안내 시트처럼 모드가 아니라 위에 겹친다. */
+    val roomsOpen: Boolean = false,
+    /** 모든 건물과 강의실. 받기 전 · 받지 못했으면 null이고, 그동안 검색은 서버 검색을 쓴다. */
+    val catalog: List<CatalogBuilding>? = null,
+    /** 저장된 최근 검색(새것부터). 그릴 때 건물 목록에서 찾는다. */
+    val recents: List<MapRecent> = emptyList(),
     val camera: CameraRequest? = null,
     /** 마지막으로 확인한 내 위치. 있으면 지도에 파란 점으로 보인다. */
     val userLocation: GeoPoint? = null,
@@ -52,7 +59,11 @@ data class MapUiState(
 
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 @HiltViewModel
-class MapViewModel @Inject constructor(private val apolloClient: ApolloClient) : ViewModel() {
+class MapViewModel @Inject constructor(
+    private val apolloClient: ApolloClient,
+    private val catalogStore: MapBuildingCatalog,
+    private val userPreferencesRepository: UserPreferencesRepository,
+) : ViewModel() {
     private val _state = MutableStateFlow(MapUiState())
     val state: StateFlow<MapUiState> = _state.asStateFlow()
 
@@ -78,6 +89,14 @@ class MapViewModel @Inject constructor(private val apolloClient: ApolloClient) :
         viewModelScope.launch {
             searchRequests.debounce(MapLogic.SEARCH_DEBOUNCE_MS).collectLatest { runSearch(it) }
         }
+        viewModelScope.launch {
+            catalogStore.buildings.collect { if (it != null) onCatalog(it) }
+        }
+        viewModelScope.launch {
+            userPreferencesRepository.mapRecentSearches.collect { text ->
+                if (!isFixture) _state.update { it.copy(recents = MapCatalogLogic.decodeRecents(text)) }
+            }
+        }
     }
 
     /** 디버그 전용: 디자인 보드의 상태([MapFixture])를 그대로 보여 준다. */
@@ -97,10 +116,27 @@ class MapViewModel @Inject constructor(private val apolloClient: ApolloClient) :
                 mode = MapMode.Building,
                 buildings = emptyList(),
                 loadingBuildings = false,
-                selected = MapBuilding(name, latitude, longitude, null),
+                selected = MapBuilding(name, latitude, longitude, null, standalone = true),
                 camera = nextCamera(latitude, longitude, MapLogic.RESULT_ZOOM),
             )
         }
+    }
+
+    // ───────────── 건물 목록 (모든 건물과 강의실) ─────────────
+
+    /** 지도 화면이 뜰 때마다 부른다. 목록이 없거나 오래됐을 때만 받는다. */
+    fun loadCatalog() {
+        if (isFixture) return
+        viewModelScope.launch { catalogStore.refreshIfNeeded() }
+    }
+
+    /** 건물 목록이 도착했다. 검색 중이면 기다리던 서버 검색을 버리고 기기 안 검색으로 바꾼다. */
+    private fun onCatalog(catalog: List<CatalogBuilding>) {
+        if (isFixture) return
+        _state.update {
+            it.copy(catalog = catalog, search = if (it.mode == MapMode.Searching) searchState(it.query, catalog) else it.search)
+        }
+        searchRequests.tryEmit("")
     }
 
     // ───────────── 건물 (보이는 영역) ─────────────
@@ -147,37 +183,46 @@ class MapViewModel @Inject constructor(private val apolloClient: ApolloClient) :
                 listExpanded = true,
                 result = null,
                 selected = null,
-                search = if (MapLogic.isSearchVisible(it.query)) MapSearchState.Loading else MapSearchState.Idle,
+                search = searchState(it.query, it.catalog),
             )
         }
-        if (MapLogic.isSearchVisible(current.query)) searchRequests.tryEmit(current.query)
+        if (current.catalog == null && MapLogic.isSearchVisible(current.query)) searchRequests.tryEmit(current.query)
+    }
+
+    /** 건물 목록이 있으면 기다리지 않고 바로 찾고, 없으면 서버 검색을 기다린다. */
+    private fun searchState(query: String, catalog: List<CatalogBuilding>?): MapSearchState = when {
+        !MapLogic.isSearchVisible(query) -> MapSearchState.Idle
+        catalog != null -> MapSearchState.Done(MapCatalogLogic.search(query, catalog))
+        else -> MapSearchState.Loading
     }
 
     fun onQueryChange(text: String) {
-        val visible = MapLogic.isSearchVisible(text)
         _state.update {
             it.copy(
                 query = text,
                 mode = if (it.mode == MapMode.Result || it.mode == MapMode.Building) MapMode.Searching else it.mode,
-                search = if (visible) MapSearchState.Loading else MapSearchState.Idle,
+                search = searchState(text, it.catalog),
             )
         }
-        searchRequests.tryEmit(text)
+        // 건물 목록이 있으면 서버 검색은 하지 않는다(빈 값은 기다리던 요청만 취소한다).
+        searchRequests.tryEmit(if (_state.value.catalog == null) text else "")
     }
 
     fun retrySearch() {
         val query = _state.value.query
+        // 건물 목록을 받지 못해 서버 검색으로 돌아간 것이므로 목록도 다시 받아 본다.
+        loadCatalog()
         if (!MapLogic.isSearchVisible(query)) return
-        _state.update { it.copy(search = MapSearchState.Loading) }
-        searchRequests.tryEmit(query)
+        _state.update { it.copy(search = searchState(query, it.catalog)) }
+        if (_state.value.catalog == null) searchRequests.tryEmit(query)
     }
 
     private suspend fun runSearch(keyword: String) {
         if (!MapLogic.isSearchVisible(keyword)) return
         val response = apolloClient.query(MapPageSearchQuery(keyword)).fetchPolicy(FetchPolicy.CacheFirst).execute()
         val current = _state.value
-        // 검색을 끝냈거나 검색어가 바뀐 뒤의 응답은 버린다.
-        if (current.mode != MapMode.Searching || current.query != keyword) return
+        // 검색을 끝냈거나 검색어가 바뀐 뒤의 응답, 그사이 건물 목록이 도착해 기기 안에서 찾은 뒤의 응답은 버린다.
+        if (current.mode != MapMode.Searching || current.query != keyword || current.catalog != null) return
         val data = response.data?.building
         if (response.exception != null || data == null) {
             _state.update { it.copy(search = MapSearchState.Failed) }
@@ -221,8 +266,12 @@ class MapViewModel @Inject constructor(private val apolloClient: ApolloClient) :
 
     // ───────────── 선택 ─────────────
 
-    /** 핀·목록 행·건물 검색 결과를 눌렀다. [moveCamera]면 줌은 두고 중심만 옮긴다. */
-    fun selectBuilding(building: MapBuilding, moveCamera: Boolean) {
+    /**
+     * 핀·목록 행·건물 검색 결과를 눌렀다. [moveCamera]면 줌은 두고 중심만 옮긴다.
+     * [fromSearch]는 검색 결과 · 최근 검색에서 고른 것으로, 최근 검색에 남긴다(핀 · 둘러보기 목록은 남기지 않는다).
+     */
+    fun selectBuilding(building: MapBuilding, moveCamera: Boolean, fromSearch: Boolean = false) {
+        if (fromSearch) addRecent(MapCatalogLogic.recentOf(building.name, null, _state.value.catalog))
         _state.update {
             it.copy(
                 mode = MapMode.Building,
@@ -245,12 +294,14 @@ class MapViewModel @Inject constructor(private val apolloClient: ApolloClient) :
         _state.update { it.copy(mode = MapMode.Browse, selected = null, result = null, query = "", search = MapSearchState.Idle) }
     }
 
-    /** 강의실 검색 결과를 눌렀다: 검색 바에 호수, 시트에 결과 블록, 핀 하나. */
+    /** 강의실 검색 결과 · 최근 검색 · 강의실 보기의 강의실을 눌렀다: 검색 바에 호수, 시트에 결과 블록, 핀 하나. */
     fun selectResult(room: RoomItem) {
+        addRecent(MapCatalogLogic.recentOf(room.building, room.number, _state.value.catalog))
         _state.update {
             it.copy(
                 mode = MapMode.Result,
                 result = room,
+                roomsOpen = false,
                 listExpanded = false,
                 selected = MapBuilding(room.building, room.latitude, room.longitude, room.url),
                 query = room.number,
@@ -286,12 +337,50 @@ class MapViewModel @Inject constructor(private val apolloClient: ApolloClient) :
     // ───────────── 안내 시트 ─────────────
 
     fun openGuide() {
-        if (MapLogic.guideUrl(_state.value.selected?.url) == null) return
+        val current = _state.value
+        if (MapCatalogLogic.selectionInfo(current.selected, current.catalog).guideUrl == null) return
         _state.update { it.copy(guideOpen = true) }
     }
 
     fun closeGuide() {
         _state.update { it.copy(guideOpen = false) }
+    }
+
+    // ───────────── 강의실 보기 시트 ─────────────
+
+    fun openRooms() {
+        val current = _state.value
+        if (!MapCatalogLogic.selectionInfo(current.selected, current.catalog).roomsEnabled) return
+        _state.update { it.copy(roomsOpen = true) }
+    }
+
+    fun closeRooms() {
+        _state.update { it.copy(roomsOpen = false) }
+    }
+
+    // ───────────── 최근 검색 ─────────────
+
+    /** 건물 목록에서 찾지 못한 것(null)은 남기지 않는다. 디버그 픽스처에서는 저장하지 않고 화면에만 반영한다. */
+    private fun addRecent(recent: MapRecent?) {
+        if (recent == null) return
+        if (isFixture) {
+            _state.update { it.copy(recents = MapCatalogLogic.addRecent(it.recents, recent)) }
+            return
+        }
+        viewModelScope.launch {
+            userPreferencesRepository.updateMapRecentSearches { text ->
+                MapCatalogLogic.encodeRecents(MapCatalogLogic.addRecent(MapCatalogLogic.decodeRecents(text), recent))
+            }
+        }
+    }
+
+    /** '전체 삭제'. */
+    fun clearRecents() {
+        if (isFixture) {
+            _state.update { it.copy(recents = emptyList()) }
+            return
+        }
+        viewModelScope.launch { userPreferencesRepository.clearMapRecentSearches() }
     }
 
     /** 지도가 카메라 요청을 실행했다. 화면을 다시 만들 때 같은 요청이 되풀이되지 않게 비운다. */
