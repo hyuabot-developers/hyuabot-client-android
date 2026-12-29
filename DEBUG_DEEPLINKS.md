@@ -67,6 +67,15 @@ same display logic with a frozen 14:02 weekday clock: `default` (dormitory to Ha
 direction), `noperiod` (2/27 outside any service period), `loading`, and `error`. Dark mode and large text
 come from the device settings. Force-stop the app first when the page is already open.
 
+The campus map page accepts a debug-only fixture, for example
+`hyuabot://debug/map?state=rooms`. Supported states are `browse`, `list`, `building`, `noguide`,
+`search`, `empty`, `loading`, `result`, `sheet`, `searcherror`, `firstload`, and the building catalog
+states `noinfo` (a building with no rooms and no guide), `rooms` (room list opened from a building),
+`roomsresult` (room list opened from a room result), `recents` (recent searches on an empty query),
+and `local` (on-device search). `query=` sets the search text and `building=` the selected building.
+Fixtures use a fixed catalog and keep recent searches in memory only. Force-stop the app first when
+the page is already open.
+
 The bus realtime page accepts a debug-only fixture, for example
 `hyuabot://debug/bus?state=seoul`. Supported states are `default` (`city`), `seoul`,
 `suwon`, `campus`, `artist`, `gangnam`, `late`, `loading`, `error`, and the sheets

@@ -27,6 +27,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -234,6 +235,33 @@ internal fun MapSectionHeader(title: String, count: Int?, modifier: Modifier = M
     }
 }
 
+/** 최근 검색 머리: 왼쪽 제목, 오른쪽 '전체 삭제'(누르는 곳 40, 오른쪽 −12). 위 8 · 좌우 20. */
+@Composable
+internal fun MapRecentHeader(onClear: () -> Unit, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val clearLabel = stringResource(R.string.map_recent_clear_a11y)
+    Row(
+        modifier = modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(R.string.map_recent_title),
+            style = MapType.sectionHeader(),
+            color = scheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f).semantics { heading() },
+        )
+        TextButton(
+            onClick = onClear,
+            modifier = Modifier.negativeMargin(end = 12.dp).heightIn(min = 40.dp).semantics { contentDescription = clearLabel },
+            shape = RoundedCornerShape(20.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp),
+        ) {
+            Text(stringResource(R.string.map_recent_clear), style = MaterialTheme.typography.labelLarge, color = scheme.primary, maxLines = 1)
+        }
+    }
+}
+
 /** 검색 중 스켈레톤: 머리 '검색 중…' + 5행 (막대 폭 56/44/64/48/40%). */
 @Composable
 internal fun MapSearchSkeleton() {
@@ -295,7 +323,9 @@ internal fun MapMessageBlock(
 
 /**
  * 선택 블록(건물·결과). 머리: 타일 40 · 제목 18/24 B(최대 2줄) · 캡션 13/18(건물은 없음) · 닫기 X(48, 위 −4 · 오른쪽 −12).
- * 건물은 '건물 안내 보기' 한 줄, 결과는 '전체 건물 보기' + '건물 안내 보기' 두 열이다.
+ * [roomsVisible]이 아니면(건물이 아닌 핀) 건물은 '건물 안내 보기' 한 줄, 결과는 '전체 건물 보기' + '건물 안내 보기' 두 열이다.
+ * [roomsVisible]이면 '강의실 보기'가 채운 버튼이 되고 '건물 안내 보기'는 외곽선 버튼이 된다: 건물은 안내 + 강의실 두 열,
+ * 결과는 강의실 한 줄 아래에 전체 건물 + 안내 두 열. [noInfo]면 버튼 대신 안내 글 한 줄을 둔다.
  */
 @Composable
 internal fun MapSelectionBlock(
@@ -309,6 +339,10 @@ internal fun MapSelectionBlock(
     onShowAll: () -> Unit,
     onGuide: () -> Unit,
     modifier: Modifier = Modifier,
+    roomsVisible: Boolean = false,
+    roomsEnabled: Boolean = false,
+    noInfo: Boolean = false,
+    onRooms: () -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -335,40 +369,78 @@ internal fun MapSelectionBlock(
                 Icon(HyuabotIcons.Close, contentDescription = closeDescription, tint = scheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (showAllButton) {
-                OutlinedButton(
-                    onClick = onShowAll,
-                    modifier = Modifier.weight(1f).heightIn(min = 40.dp),
-                    shape = RoundedCornerShape(20.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, scheme.outline),
-                    contentPadding = PaddingValues(horizontal = 12.dp),
-                ) {
-                    Text(stringResource(R.string.map_show_all), style = MaterialTheme.typography.labelLarge, color = scheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        val guideLabel = stringResource(R.string.map_guide_open)
+        val showAllLabel = stringResource(R.string.map_show_all)
+        when {
+            noInfo -> {
+                Text(stringResource(R.string.map_no_indoor_info), style = MapType.caption(), color = scheme.onSurfaceVariant)
+                if (showAllButton) SelectionOutlinedButton(showAllLabel, onShowAll, Modifier.fillMaxWidth())
+            }
+            !roomsVisible -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (showAllButton) SelectionOutlinedButton(showAllLabel, onShowAll, Modifier.weight(1f))
+                SelectionFilledButton(guideLabel, HyuabotIcons.Description, guideEnabled, onGuide, Modifier.weight(1f))
+            }
+            showAllButton -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SelectionFilledButton(stringResource(R.string.map_rooms_open), HyuabotIcons.DoorFront, roomsEnabled, onRooms, Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    SelectionOutlinedButton(showAllLabel, onShowAll, Modifier.weight(1f))
+                    SelectionOutlinedButton(guideLabel, onGuide, Modifier.weight(1f), enabled = guideEnabled)
                 }
             }
-            Button(
-                onClick = onGuide,
-                enabled = guideEnabled,
-                modifier = Modifier.weight(1f).heightIn(min = 44.dp),
-                shape = RoundedCornerShape(22.dp),
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = scheme.primary,
-                    contentColor = scheme.onPrimary,
-                    disabledContainerColor = scheme.outlineVariant,
-                    disabledContentColor = scheme.onSurfaceVariant,
-                ),
-            ) {
-                Icon(HyuabotIcons.Description, contentDescription = null, modifier = Modifier.size(18.dp))
-                Text(
-                    stringResource(R.string.map_guide_open),
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 8.dp),
-                )
+            else -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                SelectionOutlinedButton(guideLabel, onGuide, Modifier.weight(1f), enabled = guideEnabled)
+                SelectionFilledButton(stringResource(R.string.map_rooms_open), HyuabotIcons.DoorFront, roomsEnabled, onRooms, Modifier.weight(1f))
             }
         }
+    }
+}
+
+/** 선택 블록의 외곽선 버튼: 최소 40 · r20 · 테두리 outline · brand 글자. */
+@Composable
+private fun SelectionOutlinedButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val scheme = MaterialTheme.colorScheme
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.heightIn(min = 40.dp),
+        shape = RoundedCornerShape(20.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, if (enabled) scheme.outline else scheme.outlineVariant),
+        contentPadding = PaddingValues(horizontal = 12.dp),
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (enabled) scheme.primary else scheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** 선택 블록의 채운 버튼: 최소 44 · r22 · 아이콘 18 + 글자. 꺼지면 outlineVariant 면. */
+@Composable
+private fun SelectionFilledButton(label: String, icon: ImageVector, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.heightIn(min = 44.dp),
+        shape = RoundedCornerShape(22.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = scheme.primary,
+            contentColor = scheme.onPrimary,
+            disabledContainerColor = scheme.outlineVariant,
+            disabledContentColor = scheme.onSurfaceVariant,
+        ),
+    ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+        Text(
+            label,
+            style = MaterialTheme.typography.titleSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = 8.dp),
+        )
     }
 }

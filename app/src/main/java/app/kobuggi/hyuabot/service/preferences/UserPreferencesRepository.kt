@@ -603,6 +603,35 @@ class UserPreferencesRepository @Inject constructor(private val userDataStorePre
         }
     }
 
+    /** 지도 최근 검색(글자로 묶은 목록). 읽기와 쓰기를 한 번의 edit에서 해 연속으로 골라도 순서가 섞이지 않는다. */
+    val mapRecentSearches: Flow<String> = userDataStorePreferences.data
+        .catch { exception ->
+            if (exception is IOException) {
+                emit(emptyPreferences())
+            } else {
+                throw exception
+            }
+        }
+        .map { preferences ->
+            preferences[MAP_RECENT_SEARCHES_KEY] ?: ""
+        }
+
+    suspend fun updateMapRecentSearches(transform: (String) -> String) {
+        Result.runCatching {
+            userDataStorePreferences.edit { preferences ->
+                preferences[MAP_RECENT_SEARCHES_KEY] = transform(preferences[MAP_RECENT_SEARCHES_KEY] ?: "")
+            }
+        }
+    }
+
+    suspend fun clearMapRecentSearches() {
+        Result.runCatching {
+            userDataStorePreferences.edit { preferences ->
+                preferences.remove(MAP_RECENT_SEARCHES_KEY)
+            }
+        }
+    }
+
     override fun coachmarkSeen(screen: String): Flow<Boolean> = userDataStorePreferences.data
         .catch { exception ->
             if (exception is IOException) {
@@ -692,6 +721,7 @@ class UserPreferencesRepository @Inject constructor(private val userDataStorePre
         private val COACHMARKS_SEEN_KEY = stringSetPreferencesKey("coachmarks_seen")
         private val COACHMARK_INITIALIZED_KEY = booleanPreferencesKey("coachmark_initialized")
         private val COACHMARK_RESET_KEYS_KEY = stringSetPreferencesKey("coachmark_reset_keys")
+        private val MAP_RECENT_SEARCHES_KEY = stringPreferencesKey("map_recent_searches")
     }
 }
 

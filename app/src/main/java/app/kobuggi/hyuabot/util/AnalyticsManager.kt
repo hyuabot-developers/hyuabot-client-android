@@ -54,6 +54,8 @@ enum class AnalyticsScreen(val id: String) {
 
     // Map
     MAP("map"),
+    MAP_INDOOR("map_indoor"),
+    MAP_ROUTE("map_route"),
 
     // Others
     READING_ROOM("reading_room"),
@@ -159,7 +161,14 @@ enum class AnalyticsItem(val id: String) {
     COMMUTER_EXPAND_STOPS("commuter_expand_stops"),
     COMMUTER_SELECT_MAP_APP("commuter_select_map_app"),
     MAP_SELECT_SEARCH_RESULT("map_select_search_result"),
+    MAP_SELECT_RECENT_ROOM("map_select_recent_room"),
+    MAP_SELECT_BUILDING_ROOM("map_select_building_room"),
     MAP_RECENTER("map_recenter"),
+    MAP_OPEN_INDOOR("map_open_indoor"),
+    MAP_OPEN_ROUTE("map_open_route"),
+    MAP_INDOOR_ROUTE_FROM("map_indoor_route_from"),
+    MAP_INDOOR_ROUTE_TO("map_indoor_route_to"),
+    MAP_ROUTE_FOUND("map_route_found"),
 
     // Setting
     SETTING_SELECT_ROW("setting_select_row"),

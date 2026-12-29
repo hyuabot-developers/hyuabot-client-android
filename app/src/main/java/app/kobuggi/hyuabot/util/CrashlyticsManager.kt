@@ -9,6 +9,11 @@ object CrashlyticsManager {
         FirebaseCrashlytics.getInstance().isCrashlyticsCollectionEnabled =
             userConsent && !isEmulator()
     }
+
+    /** Reports an error the app went on from. Nothing is sent while collection is off. */
+    fun recordNonFatal(error: Throwable) {
+        FirebaseCrashlytics.getInstance().recordException(error)
+    }
 }
 
 internal fun isEmulator(build: EmulatorBuild = EmulatorBuild.current()): Boolean =
